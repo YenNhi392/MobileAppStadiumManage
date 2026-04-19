@@ -1,51 +1,49 @@
 [README_Nhom16_SportCourtBooking.md](https://github.com/user-attachments/files/26852486/README_Nhom16_SportCourtBooking.md)
-# CONTRIBUTING GUIDE - SPORT COURT BOOKING MANAGEMENT
 
-Tài liệu này quy định cách làm việc chung của nhóm cho đồ án **Quản lý sân thể thao**. Nội dung được xây dựng dựa trên mô tả đồ án của nhóm, gồm các nghiệp vụ quản lý sân, dụng cụ, khách hàng, hóa đơn, báo cáo doanh thu và thay đổi quy định. 
+# StadiumManage — CONTRIBUTING GUIDE - SPORT COURT BOOKING MANAGEMENT
+
+Tài liệu này quy định cách làm việc chung của nhóm cho đồ án **Quản lý sân thể thao**. Nội dung được xây dựng dựa trên mô tả đồ án của nhóm, gồm các nghiệp vụ quản lý sân, dụng cụ, khách hàng, hóa đơn, báo cáo doanh thu và thay đổi quy định.
+
+**Cấu trúc repo hiện tại (khung SE104):** `docs/`, `frontend/mobile/` (React Native), `backend/api/`, `database/supabase/`, `database/erd/`.
 
 ---
 
 ## 1. Repository Structure
 
 ```text
-sport-court-booking-management/
+SE104_app/
 ├── README.md
 ├── docs/                        # tài liệu đồ án, ERD, API contract, quy trình
-├── mobile/                      # ứng dụng React Native
-│   ├── src/
-│   │   ├── api/                 # gọi API
-│   │   ├── assets/              # ảnh, icon, font
-│   │   ├── components/          # component dùng chung
-│   │   ├── constants/           # hằng số, config
-│   │   ├── hooks/               # custom hooks
-│   │   ├── navigation/          # khai báo navigation
-│   │   ├── screens/             # các màn hình
-│   │   │   ├── auth/
-│   │   │   ├── customer/
-│   │   │   ├── staff/
-│   │   │   └── admin/
-│   │   ├── store/               # state management
-│   │   ├── types/               # type/interface
-│   │   └── utils/               # hàm tiện ích
-│   ├── App.tsx
-│   └── package.json
-├── backend/                     # Node.js / Express API
-│   ├── src/
-│   │   ├── config/              # env, db, app config
-│   │   ├── controllers/         # nhận request, trả response
-│   │   ├── middlewares/         # auth, validate, error handler
-│   │   ├── models/              # model thao tác dữ liệu
-│   │   ├── repositories/        # query database
-│   │   ├── routes/              # định nghĩa route
-│   │   ├── services/            # nghiệp vụ chính
-│   │   ├── utils/               # helper
-│   │   ├── validations/         # schema validate
-│   │   └── server.js
-│   └── package.json
+├── frontend/
+│   └── mobile/                  # ứng dụng React Native (Android / iOS)
+│       ├── src/
+│       │   ├── services/        # gọi API
+│       │   ├── assets/          # ảnh, icon, font
+│       │   ├── components/      # component dùng chung
+│       │   ├── constants/       # hằng số, config
+│       │   ├── hooks/           # custom hooks
+│       │   ├── navigation/      # khai báo navigation
+│       │   ├── screens/         # các màn hình (auth, customer, staff, admin)
+│       │   ├── types/           # type/interface
+│       │   ├── locales/         # đa ngôn ngữ (nếu có)
+│       │   └── utils/           # hàm tiện ích
+│       ├── App.tsx
+│       └── package.json
+├── backend/
+│   └── api/                     # API (Node / TypeScript)
+│       ├── src/
+│       │   ├── config/
+│       │   ├── common/
+│       │   ├── middlewares/
+│       │   ├── routes/          # general, admin, staff, customer
+│       │   ├── controllers/
+│       │   ├── modules/
+│       │   ├── app.ts
+│       │   └── server.ts
+│       └── package.json
 ├── database/
-│   ├── schema/                  # script tạo bảng
-│   ├── seed/                    # dữ liệu mẫu
-│   └── policies/                # rule, rls, tham số hệ thống
+│   ├── supabase/                # migrations, schema.sql, seed.sql
+│   └── erd/                     # sơ đồ ERD (erd.png khi có)
 └── .github/
     └── pull_request_template.md
 ```
@@ -494,4 +492,3 @@ README này được dựng dựa trên tài liệu đồ án **Quản lý sân 
 - luồng dữ liệu cho từng biểu mẫu
 - thiết kế kiến trúc 3 lớp
 - thiết kế dữ liệu với các bảng như `SAN`, `PHIEUTHUESAN`, `DUNGCU`, `HOADON`, `THAMSO` và các bảng liên quan
-

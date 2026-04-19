@@ -1,4 +1,9 @@
 {
+  "scripts": {
+    "android": "cd frontend/mobile && npm run android",
+    "ios": "cd frontend/mobile && npm run ios",
+    "start": "cd frontend/mobile && npm run start"
+  },
   "dependencies": {
     "react-native-safe-area-context": "^5.7.0",
     "react-native-screens": "^4.24.0"
