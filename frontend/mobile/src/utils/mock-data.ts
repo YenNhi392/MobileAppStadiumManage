@@ -1,311 +1,402 @@
-import type { Facility, Field, Equipment, TimeSlot, User } from './types'
+type Facility = {
+  id: string
+  name: string
+  address: string
+  phone: string
+  openTime: string
+  closeTime: string
+  image: string
+  rating: number
+  totalFields: number
+}
+
+type Field = {
+  id: string
+  facilityId: string
+  name: string
+  type: '5-a-side' | '7-a-side' | '11-a-side'
+  pricePerHour: number
+  image: string
+  status: 'available' | 'maintenance'
+}
+
+type Equipment = {
+  id: string
+  facilityId: string
+  name: string
+  category: 'ball' | 'jersey' | 'shoes' | 'accessory'
+  pricePerHour: number
+  totalQuantity: number
+  image: string
+}
+
+type TimeSlot = {
+  id: string
+  fieldId: string
+  date: string
+  startTime: string
+  endTime: string
+  status: 'available' | 'booked' | 'pending'
+}
+
+type User = {
+  id: string
+  name: string
+  email: string
+  phone: string
+  role: 'customer' | 'staff' | 'admin'
+  avatar?: string
+}
 
 export const facilities: Facility[] = [
   {
-    id: 'facility-1',
-    name: 'Sân Bóng Thành Công',
-    address: '123 Nguyễn Văn Linh, Quận 7, TP.HCM',
-    phone: '0901234567',
-    openTime: '06:00',
-    closeTime: '23:00',
-    image: '/images/facility-1.jpg',
-    rating: 4.8,
-    totalFields: 6
-  },
-  {
-    id: 'facility-2',
-    name: 'Sân Bóng Phú Mỹ',
-    address: '456 Lê Văn Việt, Quận 9, TP.HCM',
-    phone: '0909876543',
-    openTime: '05:00',
+    id: 'CS001',
+    name: 'Cơ Sở Bóng Đá Thống Nhất WeSport',
+    address: '20/93 tổ 10, Khu Phố 6, Linh Xuân, Hồ Chí Minh',
+    phone: '19001234',
+    openTime: '05:30',
     closeTime: '22:00',
-    image: '/images/facility-2.jpg',
-    rating: 4.5,
-    totalFields: 4
+    image: '/resrc/pic/CS001_SAN001.png',
+    rating: 4.8,
+    totalFields: 3
   },
   {
-    id: 'facility-3',
-    name: 'Sân Bóng Tân Bình',
-    address: '789 Cộng Hòa, Quận Tân Bình, TP.HCM',
-    phone: '0912345678',
+    id: 'CS002',
+    name: 'Cơ Sở Bóng Chuyền Cà Phê Tre',
+    address: '218 Vườn Lài, Khu phố 2, An Phú Đông, Hồ Chí Minh.',
+    phone: '19001235',
     openTime: '06:00',
-    closeTime: '24:00',
-    image: '/images/facility-3.jpg',
+    closeTime: '22:00',
+    image: '/resrc/pic/CS002_SAN004.png',
     rating: 4.6,
-    totalFields: 5
+    totalFields: 1
+  },
+  {
+    id: 'CS003',
+    name: 'Cơ Sở Cầu Lông Tường Anh',
+    address: '56/1 Đ. Số 2, Trường Thọ, Thủ Đức, Hồ Chí Minh.',
+    phone: '19001236',
+    openTime: '06:00',
+    closeTime: '22:00',
+    image: '/resrc/pic/CS003_SAN005.png',
+    rating: 4.7,
+    totalFields: 2
+  },
+  {
+    id: 'CS004',
+    name: 'Cơ Sở KTX Liên Hợp',
+    address: 'Đ. Thánh Gióng, Bình An, Đông Hòa, Hồ Chí Minh.',
+    phone: '19001237',
+    openTime: '05:30',
+    closeTime: '22:00',
+    image: '/resrc/pic/CS004_SAN007.png',
+    rating: 4.9,
+    totalFields: 8
+  },
+  {
+    id: 'CS005',
+    name: 'Cơ Sở Pickleball Dĩ An Thức Sports',
+    address: 'Đông Hòa, Hồ Chí Minh.',
+    phone: '19001238',
+    openTime: '06:00',
+    closeTime: '22:00',
+    image: '/resrc/pic/CS005_SAN015.png',
+    rating: 4.8,
+    totalFields: 4
   }
 ]
 
 export const fields: Field[] = [
-  // Facility 1
   {
-    id: 'field-1-1',
-    facilityId: 'facility-1',
-    name: 'Sân A1',
+    id: 'SAN001',
+    facilityId: 'CS001',
+    name: 'Sân Bóng Đá Mini 1',
     type: '5-a-side',
-    pricePerHour: 300000,
-    image: '/images/field-5.jpg',
+    pricePerHour: 200000,
+    image: '/resrc/pic/CS001_SAN001.png',
     status: 'available'
   },
   {
-    id: 'field-1-2',
-    facilityId: 'facility-1',
-    name: 'Sân A2',
+    id: 'SAN002',
+    facilityId: 'CS001',
+    name: 'Sân Bóng Đá Mini 2',
     type: '5-a-side',
-    pricePerHour: 300000,
-    image: '/images/field-5.jpg',
+    pricePerHour: 220000,
+    image: '/resrc/pic/CS001_SAN002.png',
     status: 'available'
   },
   {
-    id: 'field-1-3',
-    facilityId: 'facility-1',
-    name: 'Sân B1',
-    type: '7-a-side',
-    pricePerHour: 500000,
-    image: '/images/field-7.jpg',
+    id: 'SAN003',
+    facilityId: 'CS001',
+    name: 'Sân Bóng Đá Mini 3',
+    type: '5-a-side',
+    pricePerHour: 200000,
+    image: '/resrc/pic/CS001_SAN003.png',
     status: 'available'
   },
   {
-    id: 'field-1-4',
-    facilityId: 'facility-1',
-    name: 'Sân B2',
-    type: '7-a-side',
-    pricePerHour: 500000,
-    image: '/images/field-7.jpg',
+    id: 'SAN004',
+    facilityId: 'CS002',
+    name: 'Sân Bóng Chuyền 1',
+    type: '5-a-side',
+    pricePerHour: 150000,
+    image: '/resrc/pic/CS002_SAN004.png',
+    status: 'available'
+  },
+  {
+    id: 'SAN005',
+    facilityId: 'CS003',
+    name: 'Sân Cầu Lông 1',
+    type: '5-a-side',
+    pricePerHour: 100000,
+    image: '/resrc/pic/CS003_SAN005.png',
+    status: 'available'
+  },
+  {
+    id: 'SAN006',
+    facilityId: 'CS003',
+    name: 'Sân Cầu Lông 2',
+    type: '5-a-side',
+    pricePerHour: 100000,
+    image: '/resrc/pic/CS003_SAN006.png',
+    status: 'available'
+  },
+  {
+    id: 'SAN007',
+    facilityId: 'CS004',
+    name: 'Sân Bóng Đá Mini 1',
+    type: '11-a-side',
+    pricePerHour: 250000,
+    image: '/resrc/pic/CS004_SAN007.png',
+    status: 'available'
+  },
+  {
+    id: 'SAN008',
+    facilityId: 'CS004',
+    name: 'Sân Bóng Đá Mini 2',
+    type: '11-a-side',
+    pricePerHour: 280000,
+    image: '/resrc/pic/CS004_SAN008.png',
+    status: 'available'
+  },
+  {
+    id: 'SAN009',
+    facilityId: 'CS004',
+    name: 'Sân Bóng Chuyền 1',
+    type: '5-a-side',
+    pricePerHour: 150000,
+    image: '/resrc/pic/CS004_SAN009.png',
     status: 'maintenance'
   },
   {
-    id: 'field-1-5',
-    facilityId: 'facility-1',
-    name: 'Sân C1',
+    id: 'SAN010',
+    facilityId: 'CS004',
+    name: 'Sân Bóng Chuyền 2',
     type: '11-a-side',
-    pricePerHour: 800000,
-    image: '/images/field-11.jpg',
+    pricePerHour: 150000,
+    image: '/resrc/pic/CS004_SAN010.png',
     status: 'available'
   },
   {
-    id: 'field-1-6',
-    facilityId: 'facility-1',
-    name: 'Sân C2',
-    type: '11-a-side',
-    pricePerHour: 850000,
-    image: '/images/field-11.jpg',
-    status: 'available'
-  },
-  // Facility 2
-  {
-    id: 'field-2-1',
-    facilityId: 'facility-2',
-    name: 'Sân Mini 1',
-    type: '5-a-side',
-    pricePerHour: 280000,
-    image: '/images/field-5.jpg',
-    status: 'available'
-  },
-  {
-    id: 'field-2-2',
-    facilityId: 'facility-2',
-    name: 'Sân Mini 2',
-    type: '5-a-side',
-    pricePerHour: 280000,
-    image: '/images/field-5.jpg',
-    status: 'available'
-  },
-  {
-    id: 'field-2-3',
-    facilityId: 'facility-2',
-    name: 'Sân Lớn 1',
+    id: 'SAN011',
+    facilityId: 'CS004',
+    name: 'Sân Bóng Chuyền 3',
     type: '7-a-side',
-    pricePerHour: 450000,
-    image: '/images/field-7.jpg',
+    pricePerHour: 150000,
+    image: '/resrc/pic/CS004_SAN011.png',
     status: 'available'
   },
   {
-    id: 'field-2-4',
-    facilityId: 'facility-2',
-    name: 'Sân Lớn 2',
-    type: '7-a-side',
-    pricePerHour: 480000,
-    image: '/images/field-7.jpg',
-    status: 'available'
-  },
-  // Facility 3
-  {
-    id: 'field-3-1',
-    facilityId: 'facility-3',
-    name: 'Sân 5 Số 1',
+    id: 'SAN012',
+    facilityId: 'CS004',
+    name: 'Sân Bóng Rổ',
     type: '5-a-side',
-    pricePerHour: 320000,
-    image: '/images/field-5.jpg',
+    pricePerHour: 120000,
+    image: '/resrc/pic/CS004_SAN012.png',
     status: 'available'
   },
   {
-    id: 'field-3-2',
-    facilityId: 'facility-3',
-    name: 'Sân 5 Số 2',
+    id: 'SAN013',
+    facilityId: 'CS004',
+    name: 'Sân Pickleball 1',
+    type: '7-a-side',
+    pricePerHour: 120000,
+    image: '/resrc/pic/CS004_SAN012.png',
+    status: 'available'
+  },
+  {
+    id: 'SAN014',
+    facilityId: 'CS004',
+    name: 'Sân Pickleball 2',
     type: '5-a-side',
-    pricePerHour: 320000,
-    image: '/images/field-5.jpg',
+    pricePerHour: 120000,
+    image: '/resrc/pic/CS004_SAN012.png',
     status: 'available'
   },
   {
-    id: 'field-3-3',
-    facilityId: 'facility-3',
-    name: 'Sân 7 Số 1',
+    id: 'SAN015',
+    facilityId: 'CS005',
+    name: 'Sân Pickleball 1',
     type: '7-a-side',
-    pricePerHour: 520000,
-    image: '/images/field-7.jpg',
+    pricePerHour: 120000,
+    image: '/resrc/pic/CS005_SAN015.png',
     status: 'available'
   },
   {
-    id: 'field-3-4',
-    facilityId: 'facility-3',
-    name: 'Sân 11',
-    type: '11-a-side',
-    pricePerHour: 900000,
-    image: '/images/field-11.jpg',
+    id: 'SAN016',
+    facilityId: 'CS005',
+    name: 'Sân Pickleball 2',
+    type: '5-a-side',
+    pricePerHour: 120000,
+    image: '/resrc/pic/CS005_SAN016.png',
     status: 'available'
   },
   {
-    id: 'field-3-5',
-    facilityId: 'facility-3',
-    name: 'Sân VIP',
+    id: 'SAN017',
+    facilityId: 'CS005',
+    name: 'Sân Pickleball 3',
     type: '7-a-side',
-    pricePerHour: 600000,
-    image: '/images/field-7.jpg',
+    pricePerHour: 120000,
+    image: '/resrc/pic/CS005_SAN017.png',
+    status: 'maintenance'
+  },
+  {
+    id: 'SAN018',
+    facilityId: 'CS005',
+    name: 'Sân Pickleball 4',
+    type: '5-a-side',
+    pricePerHour: 120000,
+    image: '/resrc/pic/CS005_SAN018.png',
     status: 'available'
   }
 ]
 
 export const equipment: Equipment[] = [
-  // Facility 1
   {
-    id: 'equip-1-1',
-    facilityId: 'facility-1',
-    name: 'Bóng Molten',
+    id: 'DC001',
+    facilityId: 'CS001',
+    name: 'Bóng Đá Select Numero 10',
     category: 'ball',
-    pricePerHour: 30000,
+    pricePerHour: 150000,
     totalQuantity: 10,
-    image: '/images/ball.jpg'
+    image: '/resrc/pic/CS001_SAN001.png'
   },
   {
-    id: 'equip-1-2',
-    facilityId: 'facility-1',
-    name: 'Bóng Nike',
+    id: 'DC002',
+    facilityId: 'CS001',
+    name: 'Bóng Đá Tập Adidas WC',
     category: 'ball',
-    pricePerHour: 50000,
-    totalQuantity: 5,
-    image: '/images/ball.jpg'
-  },
-  {
-    id: 'equip-1-3',
-    facilityId: 'facility-1',
-    name: 'Áo Bib Xanh (Bộ 10)',
-    category: 'jersey',
-    pricePerHour: 50000,
-    totalQuantity: 8,
-    image: '/images/jersey.jpg'
-  },
-  {
-    id: 'equip-1-4',
-    facilityId: 'facility-1',
-    name: 'Áo Bib Đỏ (Bộ 10)',
-    category: 'jersey',
-    pricePerHour: 50000,
-    totalQuantity: 8,
-    image: '/images/jersey.jpg'
-  },
-  {
-    id: 'equip-1-5',
-    facilityId: 'facility-1',
-    name: 'Giày Size 40-42',
-    category: 'shoes',
-    pricePerHour: 40000,
+    pricePerHour: 80000,
     totalQuantity: 15,
-    image: '/images/shoes.jpg'
+    image: '/resrc/pic/CS001_SAN002.png'
   },
   {
-    id: 'equip-1-6',
-    facilityId: 'facility-1',
-    name: 'Giày Size 43-45',
-    category: 'shoes',
-    pricePerHour: 40000,
-    totalQuantity: 10,
-    image: '/images/shoes.jpg'
-  },
-  {
-    id: 'equip-1-7',
-    facilityId: 'facility-1',
-    name: 'Băng Đội Trưởng',
+    id: 'DC003',
+    facilityId: 'CS001',
+    name: 'Áo Thi Đấu Nike Đỏ',
     category: 'accessory',
-    pricePerHour: 10000,
-    totalQuantity: 5,
-    image: '/images/accessory.jpg'
-  },
-  {
-    id: 'equip-1-8',
-    facilityId: 'facility-1',
-    name: 'Găng Tay Thủ Môn',
-    category: 'accessory',
-    pricePerHour: 25000,
-    totalQuantity: 4,
-    image: '/images/accessory.jpg'
-  },
-  // Facility 2
-  {
-    id: 'equip-2-1',
-    facilityId: 'facility-2',
-    name: 'Bóng Adidas',
-    category: 'ball',
-    pricePerHour: 40000,
+    pricePerHour: 50000,
     totalQuantity: 8,
-    image: '/images/ball.jpg'
+    image: '/resrc/pic/CS001_SAN003.png'
   },
   {
-    id: 'equip-2-2',
-    facilityId: 'facility-2',
-    name: 'Áo Bib Vàng (Bộ 10)',
-    category: 'jersey',
-    pricePerHour: 45000,
-    totalQuantity: 6,
-    image: '/images/jersey.jpg'
-  },
-  {
-    id: 'equip-2-3',
-    facilityId: 'facility-2',
-    name: 'Giày Size 38-40',
-    category: 'shoes',
-    pricePerHour: 35000,
-    totalQuantity: 12,
-    image: '/images/shoes.jpg'
-  },
-  // Facility 3
-  {
-    id: 'equip-3-1',
-    facilityId: 'facility-3',
-    name: 'Bóng Premier League',
+    id: 'DC004',
+    facilityId: 'CS002',
+    name: 'Bóng Chuyền Mikasa MVA200',
     category: 'ball',
-    pricePerHour: 60000,
-    totalQuantity: 6,
-    image: '/images/ball.jpg'
+    pricePerHour: 200000,
+    totalQuantity: 12,
+    image: '/resrc/pic/CS002_SAN004.png'
   },
   {
-    id: 'equip-3-2',
-    facilityId: 'facility-3',
-    name: 'Áo Bib Trắng (Bộ 10)',
-    category: 'jersey',
-    pricePerHour: 55000,
-    totalQuantity: 10,
-    image: '/images/jersey.jpg'
+    id: 'DC005',
+    facilityId: 'CS002',
+    name: 'Bóng Chuyền Tập Tachikara',
+    category: 'ball',
+    pricePerHour: 100000,
+    totalQuantity: 15,
+    image: '/resrc/pic/CS002_SAN004.png'
   },
   {
-    id: 'equip-3-3',
-    facilityId: 'facility-3',
-    name: 'Ống Đồng',
+    id: 'DC006',
+    facilityId: 'CS003',
+    name: 'Vợt Yonex Astrox 99 Pro',
     category: 'accessory',
-    pricePerHour: 15000,
+    pricePerHour: 500000,
+    totalQuantity: 10,
+    image: '/resrc/pic/CS003_SAN005.png'
+  },
+  {
+    id: 'DC007',
+    facilityId: 'CS003',
+    name: 'Vợt Victor Thruster K9900',
+    category: 'accessory',
+    pricePerHour: 350000,
+    totalQuantity: 8,
+    image: '/resrc/pic/CS003_SAN006.png'
+  },
+  {
+    id: 'DC008',
+    facilityId: 'CS003',
+    name: 'Cầu RSL Gold (hộp 12 cái)',
+    category: 'accessory',
+    pricePerHour: 120000,
+    totalQuantity: 24,
+    image: '/resrc/pic/CS003_SAN005.png'
+  },
+  {
+    id: 'DC009',
+    facilityId: 'CS004',
+    name: 'Bóng Đá Động Lực HS5',
+    category: 'ball',
+    pricePerHour: 120000,
+    totalQuantity: 15,
+    image: '/resrc/pic/CS004_SAN007.png'
+  },
+  {
+    id: 'DC010',
+    facilityId: 'CS004',
+    name: 'Bóng Chuyền Mikasa VLS300',
+    category: 'ball',
+    pricePerHour: 180000,
+    totalQuantity: 10,
+    image: '/resrc/pic/CS004_SAN010.png'
+  },
+  {
+    id: 'DC011',
+    facilityId: 'CS004',
+    name: 'Bóng Rổ Spalding NBA',
+    category: 'ball',
+    pricePerHour: 300000,
+    totalQuantity: 12,
+    image: '/resrc/pic/CS004_SAN012.png'
+  },
+  {
+    id: 'DC012',
+    facilityId: 'CS005',
+    name: 'Vợt Joola Ben Johns Hyperion',
+    category: 'accessory',
+    pricePerHour: 600000,
+    totalQuantity: 15,
+    image: '/resrc/pic/CS005_SAN015.png'
+  },
+  {
+    id: 'DC013',
+    facilityId: 'CS005',
+    name: 'Vợt Selkirk Amped S2',
+    category: 'accessory',
+    pricePerHour: 400000,
+    totalQuantity: 15,
+    image: '/resrc/pic/CS005_SAN016.png'
+  },
+  {
+    id: 'DC014',
+    facilityId: 'CS005',
+    name: 'Bóng Pickleball Dura Fast 40 (hộp)',
+    category: 'accessory',
+    pricePerHour: 80000,
     totalQuantity: 20,
-    image: '/images/accessory.jpg'
+    image: '/resrc/pic/CS005_SAN018.png'
   }
 ]
 
@@ -337,11 +428,11 @@ export function generateTimeSlots(fieldId: string, date: string): TimeSlot[] {
 
 export const mockUser: User = {
   id: 'user-1',
-  name: 'Nguyễn Văn A',
-  email: 'nguyenvana@email.com',
+  name: 'Cao Đăng Khôi',
+  email: 'cao.dang.khoi@example.com',
   phone: '0901234567',
   role: 'customer',
-  avatar: '/images/avatar.jpg'
+  avatar: '/resrc/pic/CS001_SAN001.png'
 }
 
 // Format price to VND
