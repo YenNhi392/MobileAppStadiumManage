@@ -1,4 +1,29 @@
-/** Application factory — plug in Express (or framework) when ready. */
-export function createApp(): void {
-  // TODO: return configured Express app
+import cors from 'cors';
+import express from 'express';
+import { env } from './config/env.js';
+import { errorHandler } from './middlewares/errorhandler.js';
+import { authRoutes } from './routes/general/auth.routes.js';
+import { superAdminAdminAccountRoutes } from './routes/superadmin/adminaccount.routes.js';
+
+/** Application factory for HTTP server */
+export function createApp() {
+  const app = express();
+
+  app.use(
+    cors({
+      origin: env.CORS_ORIGIN,
+    }),
+  );
+  app.use(express.json());
+
+  app.get('/health', (_req, res) => {
+    res.status(200).json({ ok: true });
+  });
+
+  app.use('/auth', authRoutes);
+  app.use('/superadmin/adminaccounts', superAdminAdminAccountRoutes);
+
+  app.use(errorHandler);
+
+  return app;
 }
