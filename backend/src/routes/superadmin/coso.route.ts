@@ -1,6 +1,6 @@
 import { Router } from "express";
 // Import controller
-import * as cosoController from "../../controllers/admin/coso.controller";
+import * as cosoController from "../../controllers/superadmin/coso.controller";
 
 const router = Router();
 
