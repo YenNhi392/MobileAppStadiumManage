@@ -11,7 +11,10 @@ export interface ICoso {
 // Lay danh sach
 export const getAllCoso = async () => {
   // Supabase auto query roi retrun data hoac error
-  const { data, error } = await supabase.from("coso").select("*");
+  const { data, error } = await supabase
+    .from("coso")
+    .select("*")
+    .eq("is_delete", 0);
 
   if (error) throw error;
   return data;
@@ -38,7 +41,10 @@ export const updateCoso = async (maCS: string, coso: Partial<ICoso>) => {
 
 // Xoa
 export const deleteCoso = async (maCS: string) => {
-  const { data, error } = await supabase.from("coso").delete().eq("macs", maCS);
+  const { data, error } = await supabase
+    .from("coso")
+    .update({ is_delete: 1 })
+    .eq("macs", maCS);
 
   if (error) throw error;
   return data;
