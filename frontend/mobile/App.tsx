@@ -1,16 +1,31 @@
-import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import AppNavigator from './src/navigation/AppNavigator'; // Đảm bảo đúng đường dẫn
-import { BookingProvider } from './src/utils/BookingContext'; // Nếu Khôi có dùng Context
+import React from 'react'
+import { SafeAreaView, StyleSheet, Text } from 'react-native'
 
 const App = () => {
   return (
-    <BookingProvider>
-      <NavigationContainer>
-        <AppNavigator />
-      </NavigationContainer>
-    </BookingProvider>
-  );
-};
+    <SafeAreaView style={styles.container}>
+      <Text style={styles.title}>Frontend reset mode</Text>
+      <Text style={styles.subtitle}>Mock data is ready in src/utils/mock-data.ts</Text>
+    </SafeAreaView>
+  )
+}
 
-export default App;
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#666',
+  },
+})
+
+export default App
