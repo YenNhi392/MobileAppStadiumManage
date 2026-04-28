@@ -3,11 +3,11 @@ import { asyncHandler } from '../../common/asynchandler.js';
 import { HttpError } from '../../common/httperror.js';
 import {
   createAdminAccount,
+  getAdminManagementOverview,
   getAdminAccountById,
-  searchAdminAccounts,
   softDeleteAdminAccount,
   updateAdminAccount,
-} from '../../service/adminaccount.service.js';
+} from '../../modules/adminaccount/adminaccount.service.js';
 
 export const createAdminAccountController = asyncHandler(
   async (req: Request, res: Response) => {
@@ -16,7 +16,8 @@ export const createAdminAccountController = asyncHandler(
       throw new HttpError(401, 'Unauthorized');
     }
 
-    const { email, password, hovaten, sdt, macs, hinhanh } = req.body as {
+    const { username, email, password, hovaten, sdt, macs, hinhanh } = req.body as {
+      username?: string;
       email?: string;
       password?: string;
       hovaten?: string;
@@ -25,11 +26,12 @@ export const createAdminAccountController = asyncHandler(
       hinhanh?: string;
     };
 
-    if (!email || !password || !hovaten || !sdt || !macs) {
-      throw new HttpError(400, 'email, password, hovaten, sdt, macs are required');
+    if (!username || !password || !hovaten || !sdt || !macs) {
+      throw new HttpError(400, 'username, password, hovaten, sdt, macs are required');
     }
 
     const created = await createAdminAccount(actorUserId, {
+      username,
       email,
       password,
       hovaten,
@@ -49,8 +51,8 @@ export const listAdminAccountsController = asyncHandler(async (req: Request, res
   }
 
   const search = typeof req.query.search === 'string' ? req.query.search : undefined;
-  const data = await searchAdminAccounts(actorUserId, search);
-  res.status(200).json({ items: data });
+  const data = await getAdminManagementOverview(actorUserId, search);
+  res.status(200).json(data);
 });
 
 export const getAdminAccountDetailController = asyncHandler(

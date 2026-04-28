@@ -5,6 +5,7 @@ import { HttpError } from '../common/httperror.js';
 export interface AuthUser {
   userId: string;
   email?: string;
+  role?: string;
 }
 
 declare global {
@@ -15,30 +16,41 @@ declare global {
   }
 }
 
-function getBearerToken(req: Request): string | null {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith('Bearer ')) {
-    return null;
+function getRequestUserId(req: Request): string | null {
+  const fromHeader = req.headers['x-user-id'];
+  if (typeof fromHeader === 'string' && fromHeader.trim()) {
+    return fromHeader.trim();
   }
-  return authHeader.replace('Bearer ', '').trim();
+  const fromQuery = typeof req.query.userId === 'string' ? req.query.userId.trim() : '';
+  return fromQuery || null;
 }
 
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
-  const token = getBearerToken(req);
-  if (!token) {
-    next(new HttpError(401, 'Missing bearer token'));
+  const userId = getRequestUserId(req);
+  if (!userId) {
+    next(new HttpError(401, 'Thiếu thông tin người dùng. Vui lòng gửi `x-user-id` hoặc `userId`.'));
     return;
   }
 
-  const { data, error } = await supabaseClient.auth.getUser(token);
-  if (error || !data.user) {
-    next(new HttpError(401, 'Invalid access token'));
+  const { data, error } = await supabaseClient
+    .from('taikhoan')
+    .select('userid, email, role, is_delete')
+    .eq('userid', userId)
+    .single();
+
+  if (error || !data) {
+    next(new HttpError(401, 'Người dùng không tồn tại.'));
+    return;
+  }
+  if (data.is_delete) {
+    next(new HttpError(403, 'Tài khoản đã bị vô hiệu hóa.'));
     return;
   }
 
   req.authUser = {
-    userId: data.user.id,
-    email: data.user.email,
+    userId: data.userid,
+    email: data.email ?? undefined,
+    role: data.role ?? undefined,
   };
   next();
 }

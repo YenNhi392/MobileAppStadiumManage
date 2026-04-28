@@ -1,7 +1,9 @@
-import { createApp } from './app.js';
-import { env } from './config/env.js';
+import { createApp } from "./app.js";
+
+const port = Number(process.env.PORT) || 3000;
 
 const app = createApp();
-app.listen(env.PORT, () => {
-  console.log(`se104-api running on port ${env.PORT}`);
+
+app.listen(port, () => {
+  console.log(`se104-api scaffold — port ${port}`);
 });

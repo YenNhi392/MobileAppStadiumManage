@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './middlewares/errorhandler.js';
 import { authRoutes } from './routes/general/auth.routes.js';
 import { superAdminAdminAccountRoutes } from './routes/superadmin/adminaccount.routes.js';
+import superAdminCosoRoutes from './routes/superadmin/coso.route.js';
 
 /** Application factory for HTTP server */
 export function createApp() {
@@ -22,6 +23,7 @@ export function createApp() {
 
   app.use('/auth', authRoutes);
   app.use('/superadmin/adminaccounts', superAdminAdminAccountRoutes);
+  app.use('/superadmin/coso', superAdminCosoRoutes);
 
   app.use(errorHandler);
 
