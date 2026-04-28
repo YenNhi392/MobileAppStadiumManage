@@ -1,20 +1,31 @@
-/** Application factory — plug in Express (or framework) when ready. */
-import express from "express";
-import cors from "cors"; // Middleware giup mo cua cho Frontend goi API
+import cors from 'cors';
+import express from 'express';
+import { env } from './config/env.js';
+import { errorHandler } from './middlewares/errorhandler.js';
+import { authRoutes } from './routes/general/auth.routes.js';
+import { superAdminAdminAccountRoutes } from './routes/superadmin/adminaccount.routes.js';
+import superAdminCosoRoutes from './routes/superadmin/coso.route.js';
 
-// import routes
-import adminCosoRoute from "./routes/superadmin/coso.route";
-
-export const createApp = () => {
-  // khoi tao Express
+/** Application factory for HTTP server */
+export function createApp() {
   const app = express();
 
-  // Cau hinh middleware
-  app.use(cors()); // Cho phep Frontend o dia chi khac goi API
-  app.use(express.json()); // Cho phep API nhan duoc du lieu dang JSON tu Frontend
+  app.use(
+    cors({
+      origin: env.CORS_ORIGIN,
+    }),
+  );
+  app.use(express.json());
 
-  // Dinh nghia route cho admin/coso
-  app.use("/api/superadmin/coso", adminCosoRoute);
+  app.get('/health', (_req, res) => {
+    res.status(200).json({ ok: true });
+  });
+
+  app.use('/auth', authRoutes);
+  app.use('/superadmin/adminaccounts', superAdminAdminAccountRoutes);
+  app.use('/superadmin/coso', superAdminCosoRoutes);
+
+  app.use(errorHandler);
 
   return app;
-};
+}
