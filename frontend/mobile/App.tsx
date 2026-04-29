@@ -1,8 +1,16 @@
 import React from 'react'
 import { RootNavigation } from './src/navigation/RootNavigation'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 const App = () => {
-  return <RootNavigation />
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <RootNavigation />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  )
 }
 
 export default App
