@@ -4,7 +4,6 @@ import supabase from "../config/supabase.config";
 export const getThongKeSan = async (macs?: string) => {
   let query = supabase.from("san").select("trangthai").eq("is_delete", 0);
 
-  // Nếu quản lý theo cơ sở thì truyền macs vào
   if (macs) query = query.eq("macs", macs);
 
   return await query;

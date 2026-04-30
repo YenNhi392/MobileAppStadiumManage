@@ -7,7 +7,9 @@ const router = Router();
 // Dinh nghia API lay danh sach co so
 router.get("/", cosoController.getDanhSach);
 
-// Dinh nghia API them moi co so
+router.get("/sports", cosoController.getDanhSachLoaiTheThao);
+router.get("/facility-sports", cosoController.getDanhSachLoaiTheThaoTheoCoSo);
+router.get("/:id/courts", cosoController.getDanhSachSanTheoCoSo);
 router.post("/", cosoController.themCoso);
 
 // Dinh nghia API cap nhat thong tin co so
