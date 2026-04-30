@@ -1,12 +1,34 @@
 import { Request, Response } from "express";
 import * as sanModel from "../../modules/san.model";
 
+// API GET (Lấy thống kê thông tin về các sân)
+export const getThongKe = async (req: Request, res: Response) => {
+  try {
+    const macs = req.query.macs as string;
+    const { data, error } = await sanModel.getThongKeSan(macs);
+    if (error) throw error;
+
+    // Đếm số lượng từ data trả về
+    const thongke = {
+      tongSo: data.length,
+      hoatDong: data.filter((s) => s.trangthai === "Hoạt động").length,
+      baoTri: data.filter((s) => s.trangthai === "Bảo trì").length,
+    };
+
+    res.status(200).json({ message: "Lay thong ke thanh cong", data: thongke });
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: "Loi khi lay thong ke", error: error.message });
+  }
+};
+
 // API GET (Lấy danh sách sân)
 export const getDanhSach = async (req: Request, res: Response) => {
   try {
     const { data, error } = await sanModel.findAll(req.query);
     if (error) throw error;
-    
+
     res.status(200).json({ message: "Lay data thanh cong", data: data });
   } catch (error: any) {
     res.status(500).json({ message: "Loi khi lay data", error: error.message });
@@ -22,11 +44,13 @@ export const getChiTiet = async (req: Request, res: Response) => {
 
     res.status(200).json({ message: "Lay chi tiet thanh cong", data: data });
   } catch (error: any) {
-    res.status(500).json({ message: "Loi khi lay chi tiet", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Loi khi lay chi tiet", error: error.message });
   }
 };
 
-// API POST 
+// API POST
 export const themSan = async (req: Request, res: Response) => {
   try {
     const dataMoi = req.body; // Lay data tu React/App gui len
@@ -39,21 +63,28 @@ export const themSan = async (req: Request, res: Response) => {
   }
 };
 
-// API PUT 
+// API PUT
 export const suaSan = async (req: Request, res: Response) => {
   try {
     const maSan = req.params.id as string; // Lay ID tren thanh URL
-    const dataCapNhat = req.body;
-    const { error } = await sanModel.update(maSan, dataCapNhat);
-    if (error) throw error;
+
+    const { danhSachKhungGio, ...dataCapNhatSan } = req.body;
+
+    await sanModel.updateSanVaKhungGio(
+      maSan,
+      dataCapNhatSan,
+      danhSachKhungGio || [],
+    );
 
     res.status(200).json({ message: "Cap nhat san thanh cong!" });
   } catch (error: any) {
-    res.status(500).json({ message: "Loi khi cap nhat san", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Loi khi cap nhat san", error: error.message });
   }
 };
 
-// API DELETE 
+// API DELETE
 export const xoaSan = async (req: Request, res: Response) => {
   try {
     const maSan = req.params.id as string;

@@ -6,6 +6,9 @@ const router = Router();
 // Dinh nghia API lay danh sach san
 router.get("/", sanController.getDanhSach);
 
+// Dinh nghia API lay thong ke
+router.get("/thong-ke", sanController.getThongKe);
+
 // Dinh nghia API lay chi tiet 1 san theo masan
 router.get("/:id", sanController.getChiTiet);
 
