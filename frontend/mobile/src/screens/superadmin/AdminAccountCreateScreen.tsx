@@ -266,20 +266,43 @@ function Field({
   keyboardType,
   secureTextEntry,
 }: FieldProps) {
+  const [isPasswordVisible, setIsPasswordVisible] = React.useState(false)
+
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#717783"
-        style={[styles.fieldInput, multiline ? styles.fieldTextarea : null]}
-        multiline={multiline}
-        keyboardType={keyboardType}
-        secureTextEntry={secureTextEntry}
-        textAlignVertical={multiline ? 'top' : 'center'}
-      />
+      <View style={styles.fieldInputWrap}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#717783"
+          style={[
+            styles.fieldInput,
+            multiline ? styles.fieldTextarea : null,
+            secureTextEntry ? styles.fieldInputWithToggle : null,
+          ]}
+          multiline={multiline}
+          keyboardType={keyboardType}
+          secureTextEntry={secureTextEntry ? !isPasswordVisible : false}
+          textAlignVertical={multiline ? 'top' : 'center'}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            style={styles.passwordToggle}
+            onPress={() => setIsPasswordVisible(current => !current)}
+            hitSlop={8}>
+            <Image
+              source={
+                isPasswordVisible
+                  ? require('../../assets/icon/eye.png')
+                  : require('../../assets/icon/closeeye.png')
+              }
+              style={styles.passwordToggleIcon}
+            />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   )
 }
@@ -330,6 +353,7 @@ const styles = StyleSheet.create({
   },
   fieldWrap: { gap: 4 },
   fieldLabel: { color: '#414752', fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.6 },
+  fieldInputWrap: { position: 'relative', justifyContent: 'center' },
   fieldInput: {
     backgroundColor: '#f4f4f5',
     borderRadius: 16,
@@ -338,11 +362,18 @@ const styles = StyleSheet.create({
     color: '#1a1c1e',
     fontSize: 14,
   },
+  fieldInputWithToggle: { paddingRight: 50 },
   fieldTextarea: {
     minHeight: 107,
     paddingTop: 13,
     paddingBottom: 13,
   },
+  passwordToggle: {
+    position: 'absolute',
+    right: 14,
+    alignSelf: 'center',
+  },
+  passwordToggleIcon: { width: 18, height: 18, tintColor: '#717783', resizeMode: 'contain' },
   selector: {
     backgroundColor: '#f4f4f5',
     borderRadius: 16,

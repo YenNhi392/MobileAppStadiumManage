@@ -99,7 +99,7 @@ export function CustomerProfileScreen() {
           {/* Edit Info Button */}
           <TouchableOpacity style={styles.editInfoButton} onPress={() => navigation.navigate('CustomerInformationEditing')}>
             <View style={styles.btnIconWrap}>
-              <Icon name="edit-2" size={20} color="#FFFFFF" />
+              <Icon name="edit-2" size={14} color="#FFFFFF" />
             </View>
             <Text style={styles.editInfoButtonText}>SỬA THÔNG TIN</Text>
           </TouchableOpacity>
@@ -107,7 +107,7 @@ export function CustomerProfileScreen() {
           {/* Logout Button */}
           <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
             <View style={styles.btnIconWrap}>
-              <Icon name="log-out" size={20} color="#FFFFFF" />
+              <Icon name="log-out" size={14} color="#FFFFFF" />
             </View>
             <Text style={styles.logoutButtonText}>ĐĂNG XUẤT</Text>
           </TouchableOpacity>
@@ -268,16 +268,16 @@ const styles = StyleSheet.create({
   },
   btnIconWrap: {
     position: 'absolute',
-    left: 20,
+    left: 14,
   },
   editInfoButton: {
     backgroundColor: '#005FAF',
-    borderRadius: 16,
+    borderRadius: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
-    marginBottom: 12,
+    paddingVertical: 11,
+    marginBottom: 8,
     shadowColor: '#005FAF',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   editInfoButtonText: {
-    fontSize: 20,
+    fontSize: 14,
     fontWeight: '600',
     color: '#FFFFFF',
     fontFamily: 'Lexend',
@@ -293,11 +293,11 @@ const styles = StyleSheet.create({
   },
   logoutButton: {
     backgroundColor: '#E53935',
-    borderRadius: 16,
+    borderRadius: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
+    paddingVertical: 11,
     shadowColor: '#E53935',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   logoutButtonText: {
-    fontSize: 20,
+    fontSize: 14,
     fontWeight: '600',
     color: '#FFFFFF',
     fontFamily: 'Lexend',

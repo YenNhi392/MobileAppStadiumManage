@@ -1,6 +1,5 @@
 import { http } from '../http'
 import { CreateFacilityPayload, FacilityCourt, SuperAdminFacility } from '../../types/superadmin'
-import { vnAddressService } from '../vn-address.service'
 
 interface CosoRecord {
   macs: string
@@ -46,6 +45,12 @@ interface GetFacilityCourtsResponse {
     sportCode?: string
     sportName?: string
   }>
+}
+
+interface ParsedAddress {
+  detailAddress: string
+  wardName: string
+  provinceName: string
 }
 
 const mapStatus = (
@@ -94,6 +99,27 @@ const mapStatusToDatabase = (
     return 'Ngưng hoạt động'
   }
   return 'Chưa rõ'
+}
+
+const parseAddress = (address?: string): ParsedAddress => {
+  const parts = (address ?? '')
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean)
+
+  if (parts.length >= 3) {
+    return {
+      detailAddress: parts.slice(0, -2).join(', '),
+      wardName: parts[parts.length - 2],
+      provinceName: parts[parts.length - 1],
+    }
+  }
+
+  return {
+    detailAddress: address?.trim() ?? '',
+    wardName: '',
+    provinceName: '',
+  }
 }
 
 const toMinutes = (value?: string | null): number | null => {
@@ -159,7 +185,7 @@ const mapFacility = (item: CosoRecord): SuperAdminFacility => {
     item.GioMC ?? undefined,
     item.GioDC ?? undefined,
   )
-  const parsedAddress = vnAddressService.parseAddress(item.diachi)
+  const parsedAddress = parseAddress(item.diachi)
 
   return {
     id: item.macs,

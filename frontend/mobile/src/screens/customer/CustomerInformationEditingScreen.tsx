@@ -295,7 +295,14 @@ export function CustomerInformationEditingScreen() {
                   autoCapitalize="none"
                 />
                 <TouchableOpacity style={s.eyeBtn} onPress={() => setShowCurrentPassword(!showCurrentPassword)}>
-                  <Icon name={showCurrentPassword ? 'eye' : 'eye-off'} size={20} color="#717783" />
+                  <Image
+                    source={
+                      showCurrentPassword
+                        ? require('../../assets/icon/eye.png')
+                        : require('../../assets/icon/closeeye.png')
+                    }
+                    style={[s.eyeIcon, !currentPasswordValid && { tintColor: '#C1C6D4' }]}
+                  />
                 </TouchableOpacity>
                 {currentPasswordValid && (
                   <View style={s.checkIcon}>
@@ -327,7 +334,14 @@ export function CustomerInformationEditingScreen() {
                   onPress={() => setShowNewPassword(!showNewPassword)}
                   disabled={!currentPasswordValid}
                 >
-                  <Icon name={showNewPassword ? 'eye' : 'eye-off'} size={20} color={currentPasswordValid ? "#717783" : "#C1C6D4"} />
+                  <Image
+                    source={
+                      showNewPassword
+                        ? require('../../assets/icon/eye.png')
+                        : require('../../assets/icon/closeeye.png')
+                    }
+                    style={[s.eyeIcon, !currentPasswordValid && { tintColor: '#C1C6D4' }]}
+                  />
                 </TouchableOpacity>
                 {newPasswordValid && (
                   <View style={s.checkIcon}>
@@ -359,7 +373,14 @@ export function CustomerInformationEditingScreen() {
                   onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                   disabled={!currentPasswordValid}
                 >
-                  <Icon name={showConfirmPassword ? 'eye' : 'eye-off'} size={20} color={currentPasswordValid ? "#717783" : "#C1C6D4"} />
+                  <Image
+                    source={
+                      showConfirmPassword
+                        ? require('../../assets/icon/eye.png')
+                        : require('../../assets/icon/closeeye.png')
+                    }
+                    style={[s.eyeIcon, !currentPasswordValid && { tintColor: '#C1C6D4' }]}
+                  />
                 </TouchableOpacity>
                 {confirmPasswordValid && (
                   <View style={s.checkIcon}>
@@ -527,6 +548,7 @@ const s = StyleSheet.create({
     padding: 6,
     marginLeft: 4,
   },
+  eyeIcon: { width: 18, height: 18, tintColor: '#717783', resizeMode: 'contain' },
   checkIcon: {
     marginLeft: 4,
   },
