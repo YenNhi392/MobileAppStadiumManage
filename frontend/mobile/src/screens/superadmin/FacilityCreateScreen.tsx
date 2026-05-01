@@ -4,31 +4,72 @@ import {
   FlatList,
   Image,
   Modal,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
+  StatusBar,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native'
+import Icon from 'react-native-vector-icons/Feather'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { facilityService } from '../../services/superadmin/facility.service'
-import { VnProvince, VnWard, vnAddressService } from '../../services/vn-address.service'
+import { PROVINCE_NAMES, PROVINCES_DATA } from '../../data/vietnamLocations'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
 
 type Props = NativeStackScreenProps<SuperAdminStackParamList, 'FacilityCreate'>
 type DropdownOption = {
   key: string
   label: string
+  selected?: boolean
   onPress: () => void
 }
 
-const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
-  const hour = String(Math.floor(index / 2)).padStart(2, '0')
-  const minute = index % 2 === 0 ? '00' : '30'
+const TIME_OPTIONS = Array.from({ length: 24 * 60 }, (_, index) => {
+  const hour = String(Math.floor(index / 60)).padStart(2, '0')
+  const minute = String(index % 60).padStart(2, '0')
   return `${hour}:${minute}`
 })
+const HOURS = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'))
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
+const androidStatusBarInset =
+  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
+
+const normalizeText = (value?: string) =>
+  (value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/^(tinh|thanh pho|phuong|xa)\s+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const parseAddress = (address?: string) => {
+  const parts = (address ?? '')
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean)
+
+  if (parts.length >= 3) {
+    return {
+      detailAddress: parts.slice(0, -2).join(', '),
+      wardName: parts[parts.length - 2],
+      provinceName: parts[parts.length - 1],
+    }
+  }
+
+  return {
+    detailAddress: address?.trim() ?? '',
+    wardName: '',
+    provinceName: '',
+  }
+}
 
 export function FacilityCreateScreen({ navigation, route }: Props) {
   const isEditMode = route.params?.mode === 'edit'
@@ -39,68 +80,46 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
   const [imageUrl, setImageUrl] = React.useState(route.params?.imageUrl ?? '')
   const [openTime, setOpenTime] = React.useState(route.params?.openTime?.slice(0, 5) ?? '')
   const [closeTime, setCloseTime] = React.useState(route.params?.closeTime?.slice(0, 5) ?? '')
-  const [provinces, setProvinces] = React.useState<VnProvince[]>([])
-  const [wards, setWards] = React.useState<VnWard[]>([])
-  const [selectedProvinceCode, setSelectedProvinceCode] = React.useState<number | null>(null)
-  const [selectedWardCode, setSelectedWardCode] = React.useState<number | null>(null)
-  const [isAddressLoading, setIsAddressLoading] = React.useState(true)
+  const [provinces] = React.useState<string[]>(PROVINCE_NAMES)
+  const [wards, setWards] = React.useState<string[]>([])
+  const [selectedProvinceName, setSelectedProvinceName] = React.useState('')
+  const [selectedWardName, setSelectedWardName] = React.useState('')
+  const [isAddressLoading] = React.useState(false)
   const [dropdownTitle, setDropdownTitle] = React.useState('')
   const [dropdownOptions, setDropdownOptions] = React.useState<DropdownOption[]>([])
   const [isDropdownVisible, setIsDropdownVisible] = React.useState(false)
+  const [timePickerVisible, setTimePickerVisible] = React.useState(false)
+  const [timePickerTarget, setTimePickerTarget] = React.useState<'open' | 'close'>('open')
+  const [pickerHour, setPickerHour] = React.useState('08')
+  const [pickerMinute, setPickerMinute] = React.useState('00')
 
   React.useEffect(() => {
-    let isMounted = true
-
-    const loadAddressData = async () => {
-      try {
-        const provinceList = await vnAddressService.getProvinces()
-        if (!isMounted) {
-          return
-        }
-
-        setProvinces(provinceList)
-
-        const parsedAddress = vnAddressService.parseAddress(route.params?.address)
-        if (!route.params?.detailAddress && parsedAddress.detailAddress) {
-          setDetailAddress(parsedAddress.detailAddress)
-        }
-
-        const initialProvinceName = route.params?.provinceName ?? parsedAddress.provinceName
-        const matchedProvince = vnAddressService.findProvinceByName(provinceList, initialProvinceName)
-        if (matchedProvince) {
-          setSelectedProvinceCode(matchedProvince.code)
-          const wardList = matchedProvince.wards ?? []
-          setWards(wardList)
-
-          const initialWardName = route.params?.wardName ?? parsedAddress.wardName
-          const matchedWard = vnAddressService.findWardByName(wardList, initialWardName)
-          if (matchedWard) {
-            setSelectedWardCode(matchedWard.code)
-          }
-        }
-      } catch {
-        if (isMounted) {
-          Alert.alert(
-            'Không tải được địa chỉ',
-            'Hiện chưa tải được dữ liệu tỉnh/thành và phường/xã. Vui lòng thử lại.',
-          )
-        }
-      } finally {
-        if (isMounted) {
-          setIsAddressLoading(false)
-        }
-      }
+    const parsedAddress = parseAddress(route.params?.address)
+    if (!route.params?.detailAddress && parsedAddress.detailAddress) {
+      setDetailAddress(parsedAddress.detailAddress)
     }
 
-    loadAddressData()
+    const initialProvinceName = route.params?.provinceName ?? parsedAddress.provinceName
+    const matchedProvince =
+      provinces.find(item => normalizeText(item) === normalizeText(initialProvinceName)) ?? ''
 
-    return () => {
-      isMounted = false
+    if (!matchedProvince) {
+      return
+    }
+
+    setSelectedProvinceName(matchedProvince)
+    const wardList = PROVINCES_DATA[matchedProvince] ?? []
+    setWards(wardList)
+
+    const initialWardName = route.params?.wardName ?? parsedAddress.wardName
+    const matchedWard = wardList.find(item => normalizeText(item) === normalizeText(initialWardName)) ?? ''
+    if (matchedWard) {
+      setSelectedWardName(matchedWard)
     }
   }, [route.params?.address, route.params?.detailAddress, route.params?.provinceName, route.params?.wardName])
 
-  const selectedProvince = provinces.find(item => item.code === selectedProvinceCode) ?? null
-  const selectedWard = wards.find(item => item.code === selectedWardCode) ?? null
+  const selectedProvince = selectedProvinceName || null
+  const selectedWard = selectedWardName || null
 
   const openDropdown = (title: string, options: DropdownOption[]) => {
     setDropdownTitle(title)
@@ -120,12 +139,13 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
     openDropdown(
       'Chọn tỉnh / thành phố',
       provinces.map(province => ({
-          key: String(province.code),
-          label: province.name,
+          key: province,
+          label: province,
+          selected: province === selectedProvinceName,
           onPress: () => {
-            setSelectedProvinceCode(province.code)
-            setWards(province.wards ?? [])
-            setSelectedWardCode(null)
+            setSelectedProvinceName(province)
+            setWards(PROVINCES_DATA[province] ?? [])
+            setSelectedWardName('')
             closeDropdown()
           },
         })),
@@ -133,7 +153,7 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
   }
 
   const openWardPicker = () => {
-    if (!selectedProvinceCode) {
+    if (!selectedProvinceName) {
       Alert.alert('Thông báo', 'Vui lòng chọn tỉnh / thành phố trước.')
       return
     }
@@ -141,10 +161,11 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
     openDropdown(
       'Chọn phường / xã',
       wards.map(ward => ({
-        key: String(ward.code),
-        label: ward.name,
+        key: ward,
+        label: ward,
+        selected: ward === selectedWardName,
         onPress: () => {
-          setSelectedWardCode(ward.code)
+          setSelectedWardName(ward)
           closeDropdown()
         },
       })),
@@ -152,25 +173,26 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
   }
 
   const openTimePicker = (target: 'open' | 'close') => {
-    openDropdown(
-      target === 'open' ? 'Chọn giờ mở cửa' : 'Chọn giờ đóng cửa',
-      TIME_OPTIONS.map(time => ({
-          key: `${target}-${time}`,
-          label: time,
-          onPress: () => {
-            if (target === 'open') {
-              setOpenTime(time)
-            } else {
-              setCloseTime(time)
-            }
-            closeDropdown()
-          },
-        })),
-    )
+    const currentValue = target === 'open' ? openTime : closeTime
+    const [hour, minute] = currentValue.split(':')
+    setTimePickerTarget(target)
+    setPickerHour(HOURS.includes(hour) ? hour : '08')
+    setPickerMinute(MINUTES.includes(minute) ? minute : '00')
+    setTimePickerVisible(true)
+  }
+
+  const confirmTimePicker = () => {
+    const value = `${pickerHour}:${pickerMinute}`
+    if (timePickerTarget === 'open') {
+      setOpenTime(value)
+    } else {
+      setCloseTime(value)
+    }
+    setTimePickerVisible(false)
   }
 
   const onSubmit = async () => {
-    const fullAddress = [detailAddress.trim(), selectedWard?.name, selectedProvince?.name]
+    const fullAddress = [detailAddress.trim(), selectedWard, selectedProvince]
       .filter(Boolean)
       .join(', ')
 
@@ -201,8 +223,8 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
             name: name.trim(),
             address: fullAddress,
             detailAddress: detailAddress.trim(),
-            wardName: selectedWard.name,
-            provinceName: selectedProvince.name,
+            wardName: selectedWard,
+            provinceName: selectedProvince,
             hotline: hotline.trim(),
             imageUrl: imageUrl.trim() || undefined,
             status: 'ACTIVE',
@@ -213,8 +235,8 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
             name: name.trim(),
             address: fullAddress,
             detailAddress: detailAddress.trim(),
-            wardName: selectedWard.name,
-            provinceName: selectedProvince.name,
+            wardName: selectedWard,
+            provinceName: selectedProvince,
             hotline: hotline.trim(),
             status: 'ACTIVE',
             imageUrl: imageUrl.trim() || undefined,
@@ -253,13 +275,85 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
               style={styles.modalList}
               renderItem={({ item }) => (
                 <Pressable style={styles.modalOption} onPress={item.onPress}>
-                  <Text style={styles.modalOptionText}>{item.label}</Text>
+                  <Text style={[styles.modalOptionText, item.selected && styles.modalOptionTextSelected]}>
+                    {item.label}
+                  </Text>
+                  {item.selected ? <Icon name="check" size={18} color="#59A2FF" /> : null}
                 </Pressable>
               )}
             />
             <Pressable style={styles.modalCancelButton} onPress={closeDropdown}>
               <Text style={styles.modalCancelButtonText}>Đóng</Text>
             </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal
+        visible={timePickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setTimePickerVisible(false)}>
+        <Pressable
+          style={styles.timeModalBackdrop}
+          onPress={() => setTimePickerVisible(false)}>
+          <Pressable style={styles.timeModalCard} onPress={() => undefined}>
+            <Text style={styles.timeModalTitle}>
+              {timePickerTarget === 'open' ? 'Chọn giờ mở cửa' : 'Chọn giờ đóng cửa'}
+            </Text>
+            <View style={styles.timePickerRow}>
+              <View style={styles.timePickerColumn}>
+                <Text style={styles.timePickerLabel}>Giờ</Text>
+                <ScrollView style={styles.timePickerList} showsVerticalScrollIndicator={false}>
+                  {HOURS.map(hour => (
+                    <Pressable
+                      key={hour}
+                      style={[styles.timePickerItem, pickerHour === hour && styles.timePickerItemActive]}
+                      onPress={() => setPickerHour(hour)}>
+                      <Text
+                        style={[
+                          styles.timePickerItemText,
+                          pickerHour === hour && styles.timePickerItemTextActive,
+                        ]}>
+                        {hour}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+              <Text style={styles.timePickerSeparator}>:</Text>
+              <View style={styles.timePickerColumn}>
+                <Text style={styles.timePickerLabel}>Phút</Text>
+                <ScrollView style={styles.timePickerList} showsVerticalScrollIndicator={false}>
+                  {MINUTES.map(minute => (
+                    <Pressable
+                      key={minute}
+                      style={[
+                        styles.timePickerItem,
+                        pickerMinute === minute && styles.timePickerItemActive,
+                      ]}
+                      onPress={() => setPickerMinute(minute)}>
+                      <Text
+                        style={[
+                          styles.timePickerItemText,
+                          pickerMinute === minute && styles.timePickerItemTextActive,
+                        ]}>
+                        {minute}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            </View>
+            <View style={styles.timePickerActions}>
+              <Pressable
+                style={styles.timePickerCancelButton}
+                onPress={() => setTimePickerVisible(false)}>
+                <Text style={styles.timePickerCancelText}>Hủy</Text>
+              </Pressable>
+              <Pressable style={styles.timePickerConfirmButton} onPress={confirmTimePicker}>
+                <Text style={styles.timePickerConfirmText}>Xác nhận</Text>
+              </Pressable>
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -271,9 +365,7 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
             style={styles.backIcon}
           />
         </Pressable>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.title}>{isEditMode ? 'CHỈNH SỬA CƠ SỞ' : 'THÊM CƠ SỞ'}</Text>
-        </View>
+        <Text style={styles.title}>{isEditMode ? 'CHỈNH SỬA CƠ SỞ' : 'THÊM CƠ SỞ'}</Text>
         <View style={styles.rightSpacer} />
       </View>
 
@@ -294,28 +386,38 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
           />
 
           <Text style={styles.label}>Tỉnh / Thành phố</Text>
-          <Pressable
+          <TouchableOpacity
             style={[styles.selector, isAddressLoading && styles.selectorDisabled]}
             onPress={openProvincePicker}
             disabled={isAddressLoading}>
-            <Text style={selectedProvince ? styles.selectorValue : styles.selectorPlaceholder}>
-              {isAddressLoading
-                ? 'Đang tải tỉnh / thành phố...'
-                : selectedProvince?.name ?? 'Chọn tỉnh / thành phố'}
-            </Text>
-          </Pressable>
+            <View style={styles.selectorRow}>
+              <Text style={selectedProvince ? styles.selectorValue : styles.selectorPlaceholder}>
+                {isAddressLoading
+                  ? 'Đang tải tỉnh / thành phố...'
+                  : selectedProvince ?? 'Chọn tỉnh / thành phố'}
+              </Text>
+              <Icon name="chevron-down" size={18} color="#414752" />
+            </View>
+          </TouchableOpacity>
 
           <Text style={styles.label}>Phường / Xã</Text>
-          <Pressable
-            style={[styles.selector, !selectedProvinceCode && styles.selectorDisabled]}
+          <TouchableOpacity
+            style={[styles.selector, !selectedProvinceName && styles.selectorDisabled]}
             onPress={openWardPicker}
-            disabled={!selectedProvinceCode}>
-            <Text style={selectedWard ? styles.selectorValue : styles.selectorPlaceholder}>
-              {!selectedProvinceCode
-                ? 'Chọn tỉnh / thành phố trước'
-                : selectedWard?.name ?? 'Chọn phường / xã'}
-            </Text>
-          </Pressable>
+            disabled={!selectedProvinceName}>
+            <View style={styles.selectorRow}>
+              <Text style={selectedWard ? styles.selectorValue : styles.selectorPlaceholder}>
+                {!selectedProvinceName
+                  ? 'Chọn tỉnh / thành phố trước'
+                  : selectedWard ?? 'Chọn phường / xã'}
+              </Text>
+              <Icon
+                name="chevron-down"
+                size={18}
+                color={selectedProvinceName ? '#414752' : '#c1c6d4'}
+              />
+            </View>
+          </TouchableOpacity>
 
           <Text style={styles.label}>Địa chỉ chi tiết</Text>
           <TextInput
@@ -336,18 +438,24 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
           />
 
           <Text style={styles.label}>Giờ mở cửa</Text>
-          <Pressable style={styles.selector} onPress={() => openTimePicker('open')}>
-            <Text style={openTime ? styles.selectorValue : styles.selectorPlaceholder}>
-              {openTime || 'Chọn giờ mở cửa'}
-            </Text>
-          </Pressable>
+          <TouchableOpacity style={styles.selector} onPress={() => openTimePicker('open')}>
+            <View style={styles.selectorRow}>
+              <Text style={openTime ? styles.selectorValue : styles.selectorPlaceholder}>
+                {openTime || 'Chọn giờ mở cửa'}
+              </Text>
+              <Icon name="clock" size={16} color="#717783" />
+            </View>
+          </TouchableOpacity>
 
           <Text style={styles.label}>Giờ đóng cửa</Text>
-          <Pressable style={styles.selector} onPress={() => openTimePicker('close')}>
-            <Text style={closeTime ? styles.selectorValue : styles.selectorPlaceholder}>
-              {closeTime || 'Chọn giờ đóng cửa'}
-            </Text>
-          </Pressable>
+          <TouchableOpacity style={styles.selector} onPress={() => openTimePicker('close')}>
+            <View style={styles.selectorRow}>
+              <Text style={closeTime ? styles.selectorValue : styles.selectorPlaceholder}>
+                {closeTime || 'Chọn giờ đóng cửa'}
+              </Text>
+              <Icon name="clock" size={16} color="#717783" />
+            </View>
+          </TouchableOpacity>
 
           <TextInput
             value={imageUrl}
@@ -374,8 +482,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#eef1f5' },
   header: {
     backgroundColor: '#59A2FF',
-    height: 68,
+    minHeight: 68 + androidStatusBarInset,
     paddingHorizontal: 16,
+    paddingTop: androidStatusBarInset,
     paddingBottom: 1,
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
@@ -394,17 +503,14 @@ const styles = StyleSheet.create({
     height: 16,
     tintColor: '#ffffff',
   },
-  headerTitleWrap: {
-    width: 236,
-    paddingRight: 40,
-    justifyContent: 'center',
-  },
   title: {
+    flex: 1,
     color: '#fff',
     fontSize: 20,
     lineHeight: 28,
     fontWeight: '600',
     letterSpacing: -0.45,
+    textAlign: 'center',
   },
   rightSpacer: {
     width: 40,
@@ -465,6 +571,12 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginBottom: 10,
   },
+  selectorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   selectorDisabled: {
     opacity: 0.6,
   },
@@ -511,15 +623,17 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    justifyContent: 'flex-end',
   },
   modalCard: {
     backgroundColor: '#fff',
-    borderRadius: 16,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     maxHeight: '70%',
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 24,
   },
   modalTitle: {
     color: '#1f2937',
@@ -531,6 +645,9 @@ const styles = StyleSheet.create({
     maxHeight: 360,
   },
   modalOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#eef1f5',
@@ -538,6 +655,10 @@ const styles = StyleSheet.create({
   modalOptionText: {
     color: '#1f2937',
     fontSize: 14,
+  },
+  modalOptionTextSelected: {
+    color: '#59A2FF',
+    fontWeight: '700',
   },
   modalCancelButton: {
     marginTop: 12,
@@ -550,5 +671,95 @@ const styles = StyleSheet.create({
   modalCancelButtonText: {
     color: '#1f2937',
     fontWeight: '700',
+  },
+  timeModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  timeModalCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+  },
+  timeModalTitle: {
+    color: '#191C21',
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  timePickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timePickerColumn: {
+    width: 96,
+    alignItems: 'center',
+  },
+  timePickerLabel: {
+    color: '#717783',
+    fontSize: 13,
+    marginBottom: 8,
+  },
+  timePickerList: {
+    height: 180,
+    width: '100%',
+  },
+  timePickerItem: {
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginBottom: 4,
+    alignItems: 'center',
+  },
+  timePickerItemActive: {
+    backgroundColor: '#59A2FF',
+  },
+  timePickerItemText: {
+    color: '#191C21',
+    fontSize: 18,
+  },
+  timePickerItemTextActive: {
+    color: '#fff',
+    fontWeight: '700',
+  },
+  timePickerSeparator: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#191C21',
+    marginHorizontal: 12,
+  },
+  timePickerActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 16,
+  },
+  timePickerCancelButton: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#F4F4F5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timePickerCancelText: {
+    color: '#414752',
+    fontWeight: '600',
+    fontSize: 15,
+  },
+  timePickerConfirmButton: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#005FAF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timePickerConfirmText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 15,
   },
 })

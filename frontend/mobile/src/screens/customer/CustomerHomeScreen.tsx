@@ -43,7 +43,7 @@ export function CustomerHomeScreen() {
 
         {/* Recommended Fields Section */}
         <View style={styles.recommendedSection}>
-          <Text style={styles.sectionTitle}>Recommended for you</Text>
+          <Text style={styles.sectionTitle}>Lên kèo ngay thôi bạn ơi</Text>
 
           {/* Field Card 1 */}
           <View style={styles.fieldCard}>
@@ -98,11 +98,11 @@ export function CustomerHomeScreen() {
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerSearch' as never)}>
           <Icon name="compass" size={24} color="#A1A1AA" />
-          <Text style={styles.navText}>Explore</Text>
+          <Text style={styles.navText}>Khám phá</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerHistory' as never)}>
           <Icon name="clock" size={24} color="#A1A1AA" />
-          <Text style={styles.navText}>History</Text>
+          <Text style={styles.navText}>Lịch sử</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerProfile' as never)}>
           <Icon name="user" size={24} color="#A1A1AA" />
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#005FAF',
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 99,
+    borderRadius: 12,
   },
   bookButtonText: {
     color: '#FFFFFF',

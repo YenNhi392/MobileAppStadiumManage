@@ -148,10 +148,10 @@ export function CustomerSearchResultScreen() {
           <Icon name="home" size={24} color="#A1A1AA" /><Text style={s.navText}>Trang chủ</Text>
         </TouchableOpacity>
         <TouchableOpacity style={s.navItem} onPress={() => navigation.navigate('CustomerSearch' as never)}>
-          <Icon name="compass" size={24} color="#489CFF" /><Text style={[s.navText, s.navActive]}>Explore</Text>
+          <Icon name="compass" size={24} color="#489CFF" /><Text style={[s.navText, s.navActive]}>Khám phá</Text>
         </TouchableOpacity>
         <TouchableOpacity style={s.navItem} onPress={() => navigation.navigate('CustomerHistory' as never)}>
-          <Icon name="clock" size={24} color="#A1A1AA" /><Text style={s.navText}>History</Text>
+          <Icon name="clock" size={24} color="#A1A1AA" /><Text style={s.navText}>Lịch sử</Text>
         </TouchableOpacity>
         <TouchableOpacity style={s.navItem} onPress={() => navigation.navigate('CustomerProfile' as never)}>
           <Icon name="user" size={24} color="#A1A1AA" /><Text style={s.navText}>Cá nhân</Text>
@@ -190,7 +190,7 @@ const s = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'baseline' },
   priceValue: { fontSize: 15, fontWeight: '700', color: '#005FAF', fontFamily: 'Lexend' },
   priceLabel: { fontSize: 13, color: '#717783', fontFamily: 'Lexend' },
-  bookBtn: { backgroundColor: '#005FAF', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 99 },
+  bookBtn: { backgroundColor: '#005FAF', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12 },
   bookBtnText: { color: '#FFF', fontSize: 13, fontWeight: '600', fontFamily: 'Lexend' },
   // Availability Bar
   availBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#E8F8EF', paddingHorizontal: 14, paddingVertical: 10 },

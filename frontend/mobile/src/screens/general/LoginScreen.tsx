@@ -53,6 +53,7 @@ const LoginScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const orbSize = width * 0.8;
   const quickRoles = ['superadmin', 'admin', 'customer'] as const;
@@ -152,7 +153,24 @@ const LoginScreen: React.FC = () => {
               <Text style={styles.inputLabel}>MẬT KHẨU</Text>
               <View style={styles.inputWrapper}>
                 <Icon name="lock" size={20} color="#757777" style={styles.inputIcon} />
-                <TextInput style={styles.input} placeholder="••••••••" placeholderTextColor="#ACADAD" secureTextEntry value={password} onChangeText={setPassword} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="••••••••"
+                  placeholderTextColor="#ACADAD"
+                  secureTextEntry={!showPassword}
+                  value={password}
+                  onChangeText={setPassword}
+                />
+                <TouchableOpacity style={styles.passwordToggle} onPress={() => setShowPassword(prev => !prev)}>
+                  <Image
+                    source={
+                      showPassword
+                        ? require('../../assets/icon/eye.png')
+                        : require('../../assets/icon/closeeye.png')
+                    }
+                    style={styles.passwordToggleIcon}
+                  />
+                </TouchableOpacity>
               </View>
               <TouchableOpacity
                 style={styles.forgotPasswordBtn}
@@ -237,6 +255,8 @@ const styles = StyleSheet.create({
   inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', height: 64, borderRadius: 9999, borderWidth: 0.5, borderColor: '#59A2FF', paddingHorizontal: 20 },
   inputIcon: { marginRight: 12 },
   input: { flex: 1, fontSize: 16, color: '#2D2F2F', height: '100%' },
+  passwordToggle: { padding: 6, marginLeft: 8 },
+  passwordToggleIcon: { width: 18, height: 18, tintColor: '#717783', resizeMode: 'contain' },
   forgotPasswordBtn: { alignSelf: 'flex-end', marginTop: 12, paddingRight: 4 },
   forgotPasswordText: { fontSize: 12, fontWeight: '700', color: '#59A2FF' },
   actionContainer: { width: '100%', alignItems: 'center' },

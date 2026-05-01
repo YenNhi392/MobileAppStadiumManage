@@ -15,7 +15,7 @@ import {
 } from 'react-native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
-import { VnProvince, VnWard, vnAddressService } from '../../services/vn-address.service'
+import { PROVINCE_NAMES, PROVINCES_DATA } from '../../data/vietnamLocations'
 import { facilityService } from '../../services/superadmin/facility.service'
 
 type FilterValue = 'ALL' | 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE'
@@ -23,6 +23,7 @@ type Props = NativeStackScreenProps<SuperAdminStackParamList, 'FacilityFilter'>
 type DropdownOption = {
   key: string
   label: string
+  selected?: boolean
   onPress: () => void
 }
 
@@ -39,17 +40,15 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
   const [selectedFilter, setSelectedFilter] = React.useState<FilterValue>(
     route.params?.selectedFilter ?? 'ALL',
   )
-  const [provinces, setProvinces] = React.useState<VnProvince[]>([])
-  const [wards, setWards] = React.useState<VnWard[]>([])
-  const [selectedProvinceCode, setSelectedProvinceCode] = React.useState<number | null>(null)
-  const [selectedWardCode, setSelectedWardCode] = React.useState<number | null>(null)
+  const [provinces] = React.useState<string[]>(PROVINCE_NAMES)
+  const [wards, setWards] = React.useState<string[]>([])
   const [selectedProvinceName, setSelectedProvinceName] = React.useState(
     route.params?.selectedProvinceName ?? '',
   )
   const [selectedWardName, setSelectedWardName] = React.useState(
     route.params?.selectedWardName ?? '',
   )
-  const [isAddressLoading, setIsAddressLoading] = React.useState(false)
+  const [isAddressLoading] = React.useState(false)
   const [sportOptions, setSportOptions] = React.useState<string[]>([])
   const [isSportLoading, setIsSportLoading] = React.useState(true)
   const [selectedSport, setSelectedSport] = React.useState<string>(
@@ -59,8 +58,8 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
   const [dropdownOptions, setDropdownOptions] = React.useState<DropdownOption[]>([])
   const [isDropdownVisible, setIsDropdownVisible] = React.useState(false)
 
-  const selectedProvince = provinces.find(item => item.code === selectedProvinceCode) ?? null
-  const selectedWard = wards.find(item => item.code === selectedWardCode) ?? null
+  const selectedProvince = selectedProvinceName || null
+  const selectedWard = selectedWardName || null
 
   React.useEffect(() => {
     let isMounted = true
@@ -86,45 +85,13 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
     }
   }, [])
 
-  const ensureProvincesLoaded = React.useCallback(async () => {
-    if (provinces.length > 0) {
-      return provinces
+  React.useEffect(() => {
+    if (!selectedProvinceName) {
+      setWards([])
+      return
     }
-    setIsAddressLoading(true)
-    try {
-      const provinceList = await vnAddressService.getProvinces()
-      setProvinces(provinceList)
-
-      if (route.params?.selectedProvinceName && !selectedProvinceCode) {
-        const initialProvince = vnAddressService.findProvinceByName(
-          provinceList,
-          route.params.selectedProvinceName,
-        )
-        if (initialProvince) {
-          setSelectedProvinceCode(initialProvince.code)
-          const wardList = initialProvince.wards ?? []
-          setWards(wardList)
-          if (route.params?.selectedWardName) {
-            const initialWard = vnAddressService.findWardByName(
-              wardList,
-              route.params.selectedWardName,
-            )
-            if (initialWard) {
-              setSelectedWardCode(initialWard.code)
-            }
-          }
-        }
-      }
-      return provinceList
-    } finally {
-      setIsAddressLoading(false)
-    }
-  }, [
-    provinces,
-    route.params?.selectedProvinceName,
-    route.params?.selectedWardName,
-    selectedProvinceCode,
-  ])
+    setWards(PROVINCES_DATA[selectedProvinceName] ?? [])
+  }, [selectedProvinceName])
 
   const openDropdown = (title: string, options: DropdownOption[]) => {
     setDropdownTitle(title)
@@ -134,18 +101,16 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
 
   const closeDropdown = () => setIsDropdownVisible(false)
 
-  const openProvincePicker = async () => {
-    const provinceList = await ensureProvincesLoaded()
+  const openProvincePicker = () => {
     openDropdown(
       'Chọn tỉnh / thành phố',
-      provinceList.map(province => ({
-        key: String(province.code),
-        label: province.name,
+      provinces.map(province => ({
+        key: province,
+        label: province,
+        selected: province === selectedProvinceName,
         onPress: () => {
-          setSelectedProvinceCode(province.code)
-          setSelectedProvinceName(province.name)
-          setWards(province.wards ?? [])
-          setSelectedWardCode(null)
+          setSelectedProvinceName(province)
+          setWards(PROVINCES_DATA[province] ?? [])
           setSelectedWardName('')
           closeDropdown()
         },
@@ -154,17 +119,17 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
   }
 
   const openWardPicker = () => {
-    if (!selectedProvinceCode) {
+    if (!selectedProvinceName) {
       return
     }
     openDropdown(
       'Chọn quận / huyện',
       wards.map(ward => ({
-        key: String(ward.code),
-        label: ward.name,
+        key: ward,
+        label: ward,
+        selected: ward === selectedWardName,
         onPress: () => {
-          setSelectedWardCode(ward.code)
-          setSelectedWardName(ward.name)
+          setSelectedWardName(ward)
           closeDropdown()
         },
       })),
@@ -176,8 +141,8 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
       name: 'FacilityManagement',
       params: {
         selectedFilter,
-        selectedProvinceName: selectedProvince?.name ?? selectedProvinceName,
-        selectedWardName: selectedWard?.name ?? selectedWardName,
+        selectedProvinceName: selectedProvince ?? selectedProvinceName,
+        selectedWardName: selectedWard ?? selectedWardName,
         selectedSport,
       },
       merge: true,
@@ -186,9 +151,9 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
 
   const clearFilter = () => {
     setSelectedFilter('ALL')
-    setSelectedProvinceCode(null)
-    setSelectedWardCode(null)
+    setSelectedProvinceName('')
     setWards([])
+    setSelectedWardName('')
     setSelectedSport('')
     navigation.navigate({
       name: 'FacilityManagement',
@@ -218,7 +183,9 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
               style={styles.modalList}
               renderItem={({ item }) => (
                 <Pressable style={styles.modalOption} onPress={item.onPress}>
-                  <Text style={styles.modalOptionText}>{item.label}</Text>
+                  <Text style={[styles.modalOptionText, item.selected && styles.modalOptionTextSelected]}>
+                    {item.label}
+                  </Text>
                 </Pressable>
               )}
             />
@@ -284,19 +251,19 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
               <Text style={selectedProvince ? styles.regionText : styles.regionPlaceholderText}>
                 {isAddressLoading
                   ? 'Đang tải tỉnh / thành...'
-                  : (selectedProvince?.name ?? selectedProvinceName) ||
+                  : selectedProvince ||
                     'Chọn tỉnh / thành'}
               </Text>
               <Text style={styles.regionChevron}>⌄</Text>
             </Pressable>
             <Pressable
-              style={[styles.regionSelect, !selectedProvinceCode && styles.regionSelectDisabled]}
+              style={[styles.regionSelect, !selectedProvinceName && styles.regionSelectDisabled]}
               onPress={openWardPicker}
-              disabled={!selectedProvinceCode}>
+              disabled={!selectedProvinceName}>
               <Text style={selectedWard ? styles.regionText : styles.regionPlaceholderText}>
-                {!selectedProvinceCode
+                {!selectedProvinceName
                   ? selectedWardName || 'Chọn quận / huyện'
-                  : selectedWard?.name ?? selectedWardName ?? 'Chọn quận / huyện'}
+                  : selectedWard ?? selectedWardName ?? 'Chọn quận / huyện'}
               </Text>
               <Text style={styles.regionChevron}>⌄</Text>
             </Pressable>
@@ -482,6 +449,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#eef1f5',
   },
   modalOptionText: { color: '#1f2937', fontSize: 14 },
+  modalOptionTextSelected: { color: '#59A2FF', fontWeight: '700' },
   modalCancelButton: {
     marginTop: 12,
     alignSelf: 'flex-end',

@@ -20,5 +20,6 @@ export type CustomerHomeStackParamList = {
     CustomerSearchTuning: undefined;
     CustomerSearchResult: undefined;
     CustomerEquipmentAdding: undefined;
+    CustomerInformationEditing: undefined;
     // Add other customer screens here later, e.g.:
 };

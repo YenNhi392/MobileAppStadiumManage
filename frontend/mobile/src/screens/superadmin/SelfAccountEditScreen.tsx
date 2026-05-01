@@ -2,32 +2,29 @@ import React from 'react'
 import {
   Alert,
   Image,
-  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
-  StatusBar,
   Text,
   TextInput,
   View,
 } from 'react-native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
 import { http } from '../../services/http'
 
 type Props = NativeStackScreenProps<SuperAdminStackParamList, 'SelfAccountEdit'>
 
-const androidStatusBarInset =
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
-
 export function SelfAccountEditScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets()
   const [fullName, setFullName] = React.useState('')
   const [username, setUsername] = React.useState('')
   const [phone, setPhone] = React.useState('')
   const [oldPassword, setOldPassword] = React.useState('')
   const [newPassword, setNewPassword] = React.useState('')
-  const [showPasswordForm, setShowPasswordForm] = React.useState(false)
+  const [confirmNewPassword, setConfirmNewPassword] = React.useState('')
   const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   React.useEffect(() => {
@@ -62,13 +59,42 @@ export function SelfAccountEditScreen({ navigation }: Props) {
       Alert.alert('Thiếu thông tin', 'Vui lòng nhập họ tên, tên đăng nhập và số điện thoại.')
       return
     }
+    const hasAnyPasswordInput =
+      Boolean(oldPassword) || Boolean(newPassword) || Boolean(confirmNewPassword)
+    if (hasAnyPasswordInput) {
+      if (!oldPassword || !newPassword || !confirmNewPassword) {
+        Alert.alert(
+          'Thiếu thông tin',
+          'Vui lòng nhập mật khẩu hiện tại, mật khẩu mới và xác nhận mật khẩu mới.',
+        )
+        return
+      }
+      if (newPassword !== confirmNewPassword) {
+        Alert.alert(
+          'Mật khẩu chưa khớp',
+          'Mật khẩu mới và xác nhận mật khẩu mới phải giống nhau.',
+        )
+        return
+      }
+    }
     try {
       setIsSubmitting(true)
+      if (hasAnyPasswordInput) {
+        await http.patch('/auth/me/change-password', {
+          oldPassword,
+          newPassword,
+        })
+      }
       await http.patch('/auth/me', {
         fullName: fullName.trim(),
         username: username.trim(),
         phone: phone.trim(),
+        hovaten: fullName.trim(),
+        sdt: phone.trim(),
       })
+      setOldPassword('')
+      setNewPassword('')
+      setConfirmNewPassword('')
       Alert.alert('Thành công', 'Đã cập nhật thông tin tài khoản.', [
         { text: 'OK', onPress: () => navigation.goBack() },
       ])
@@ -84,43 +110,9 @@ export function SelfAccountEditScreen({ navigation }: Props) {
     }
   }
 
-  const onChangePassword = async () => {
-    if (isSubmitting) {
-      return
-    }
-    if (!showPasswordForm) {
-      setShowPasswordForm(true)
-      return
-    }
-    if (!oldPassword || !newPassword) {
-      Alert.alert('Thiếu thông tin', 'Vui lòng nhập mật khẩu hiện tại và mật khẩu mới.')
-      return
-    }
-    try {
-      setIsSubmitting(true)
-      await http.patch('/auth/me/change-password', {
-        oldPassword,
-        newPassword,
-      })
-      setOldPassword('')
-      setNewPassword('')
-      setShowPasswordForm(false)
-      Alert.alert('Thành công', 'Đổi mật khẩu thành công.')
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.error ??
-        error?.response?.data?.message ??
-        error?.message ??
-        'Không thể đổi mật khẩu.'
-      Alert.alert('Đổi mật khẩu thất bại', message)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top, minHeight: 64 + insets.top }]}>
         <Pressable style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={12}>
           <Image source={require('../../assets/icon/arrow.png')} style={styles.backIcon} />
         </Pressable>
@@ -154,24 +146,27 @@ export function SelfAccountEditScreen({ navigation }: Props) {
             placeholder="Ví dụ: 0123456789"
             keyboardType="phone-pad"
           />
-          {showPasswordForm ? (
-            <>
-              <Field
-                label="MẬT KHẨU HIỆN TẠI"
-                value={oldPassword}
-                onChangeText={setOldPassword}
-                placeholder="••••••••"
-                secureTextEntry
-              />
-              <Field
-                label="MẬT KHẨU MỚI"
-                value={newPassword}
-                onChangeText={setNewPassword}
-                placeholder="••••••••"
-                secureTextEntry
-              />
-            </>
-          ) : null}
+          <Field
+            label="MẬT KHẨU HIỆN TẠI"
+            value={oldPassword}
+            onChangeText={setOldPassword}
+            placeholder="••••••••"
+            secureTextEntry
+          />
+          <Field
+            label="MẬT KHẨU MỚI"
+            value={newPassword}
+            onChangeText={setNewPassword}
+            placeholder="••••••••"
+            secureTextEntry
+          />
+          <Field
+            label="XÁC NHẬN MẬT KHẨU MỚI"
+            value={confirmNewPassword}
+            onChangeText={setConfirmNewPassword}
+            placeholder="••••••••"
+            secureTextEntry
+          />
         </View>
       </ScrollView>
 
@@ -181,13 +176,6 @@ export function SelfAccountEditScreen({ navigation }: Props) {
           onPress={onSave}
           disabled={isSubmitting}>
           <Text style={styles.saveButtonText}>LƯU THAY ĐỔI</Text>
-        </Pressable>
-
-        <Pressable
-          style={[styles.changePasswordButton, isSubmitting && styles.buttonDisabled]}
-          onPress={onChangePassword}
-          disabled={isSubmitting}>
-          <Text style={styles.changePasswordButtonText}>ĐỔI MẬT KHẨU</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -211,18 +199,37 @@ function Field({
   keyboardType,
   secureTextEntry,
 }: FieldProps) {
+  const [isPasswordVisible, setIsPasswordVisible] = React.useState(false)
+
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#717783"
-        style={styles.fieldInput}
-        keyboardType={keyboardType}
-        secureTextEntry={secureTextEntry}
-      />
+      <View style={styles.fieldInputWrap}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#717783"
+          style={[styles.fieldInput, secureTextEntry ? styles.fieldInputWithToggle : null]}
+          keyboardType={keyboardType}
+          secureTextEntry={secureTextEntry ? !isPasswordVisible : false}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            style={styles.passwordToggle}
+            onPress={() => setIsPasswordVisible(current => !current)}
+            hitSlop={8}>
+            <Image
+              source={
+                isPasswordVisible
+                  ? require('../../assets/icon/eye.png')
+                  : require('../../assets/icon/closeeye.png')
+              }
+              style={styles.passwordToggleIcon}
+            />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   )
 }
@@ -230,12 +237,10 @@ function Field({
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f4f4f5' },
   header: {
-    minHeight: 64 + androidStatusBarInset,
     backgroundColor: '#59A2FF',
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
     paddingHorizontal: 16,
-    paddingTop: androidStatusBarInset,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -248,6 +253,7 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     fontWeight: '600',
     letterSpacing: -0.45,
+    textAlign: 'center',
   },
   headerSpacer: { width: 40 },
   content: { paddingHorizontal: 20, paddingTop: 26, paddingBottom: 132, gap: 14 },
@@ -278,6 +284,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   fieldWrap: { gap: 4 },
+  fieldInputWrap: { position: 'relative', justifyContent: 'center' },
   fieldLabel: {
     color: '#414752',
     fontSize: 12,
@@ -293,6 +300,13 @@ const styles = StyleSheet.create({
     color: '#1a1c1e',
     fontSize: 14,
   },
+  fieldInputWithToggle: { paddingRight: 50 },
+  passwordToggle: {
+    position: 'absolute',
+    right: 14,
+    alignSelf: 'center',
+  },
+  passwordToggleIcon: { width: 18, height: 18, tintColor: '#717783', resizeMode: 'contain' },
   bottomActionBar: {
     position: 'absolute',
     left: 0,
@@ -315,21 +329,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   saveButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    lineHeight: 16,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-  },
-  changePasswordButton: {
-    width: '100%',
-    height: 34,
-    borderRadius: 999,
-    backgroundColor: '#C81F41',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  changePasswordButtonText: {
     color: '#fff',
     fontSize: 16,
     lineHeight: 16,
