@@ -1,0 +1,586 @@
+import React, { useState } from 'react'
+import {
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Image,
+  Alert,
+  StatusBar,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native'
+import Icon from 'react-native-vector-icons/Feather'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useNavigation } from '@react-navigation/native'
+import { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { CustomerHomeStackParamList } from '../../navigation/customer/types'
+
+type NavigationProp = NativeStackNavigationProp<CustomerHomeStackParamList, 'CustomerInformationEditing'>
+
+// Mock current password for demo validation
+const MOCK_CURRENT_PASSWORD = '123456'
+
+export function CustomerInformationEditingScreen() {
+  const insets = useSafeAreaInsets()
+  const navigation = useNavigation<NavigationProp>()
+
+  // Personal info state
+  const [fullName, setFullName] = useState('Nguyễn Văn An')
+  const [phone, setPhone] = useState('0901234567')
+  const [email, setEmail] = useState('nguyenvanan@gmail.com')
+
+  // Avatar state
+  const [avatarUri, setAvatarUri] = useState<any>(require('../../assets/icon/profile.png'))
+
+  // Account state
+  const [username, setUsername] = useState('CHOKHOI')
+
+  // Password state
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+
+  // Password visibility toggles
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  // Validation state
+  const [currentPasswordError, setCurrentPasswordError] = useState('')
+  const [currentPasswordValid, setCurrentPasswordValid] = useState(false)
+  const [newPasswordError, setNewPasswordError] = useState('')
+  const [newPasswordValid, setNewPasswordValid] = useState(false)
+  const [confirmPasswordError, setConfirmPasswordError] = useState('')
+  const [confirmPasswordValid, setConfirmPasswordValid] = useState(false)
+
+  const handlePickImage = () => {
+    // Simulated image picking
+    Alert.alert(
+      'Chọn ảnh',
+      'Bạn muốn chọn ảnh từ đâu?',
+      [
+        { text: 'Máy ảnh', onPress: () => console.log('Camera') },
+        { text: 'Thư viện', onPress: () => {
+          // Mock a change to a different image or just notify
+          Alert.alert('Thông báo', 'Đã chọn ảnh mới (Demo preview)')
+          // In a real app, we'd use ImagePicker and setAvatarUri({ uri: result.uri })
+        }},
+        { text: 'Hủy', style: 'cancel' }
+      ]
+    )
+  }
+
+  const validateCurrentPassword = (text: string) => {
+    setCurrentPassword(text)
+    if (text.length === 0) {
+      setCurrentPasswordError('')
+      setCurrentPasswordValid(false)
+      setNewPassword('')
+      setConfirmPassword('')
+      return
+    }
+    if (text === MOCK_CURRENT_PASSWORD) {
+      setCurrentPasswordError('')
+      setCurrentPasswordValid(true)
+    } else {
+      setCurrentPasswordError('Mật khẩu hiện tại không đúng, vui lòng nhập lại')
+      setCurrentPasswordValid(false)
+      setNewPassword('')
+      setConfirmPassword('')
+    }
+  }
+
+  const validateNewPassword = (text: string) => {
+    setNewPassword(text)
+    if (text.length === 0) {
+      setNewPasswordError('')
+      setNewPasswordValid(false)
+      // Also re-validate confirm
+      if (confirmPassword.length > 0) {
+        setConfirmPasswordError('Mật khẩu mới không trùng khớp, vui lòng nhập lại')
+        setConfirmPasswordValid(false)
+      }
+      return
+    }
+    // Password rules: at least 6 characters
+    if (text.length < 6) {
+      setNewPasswordError('Mật khẩu phải có ít nhất 6 ký tự')
+      setNewPasswordValid(false)
+    } else {
+      setNewPasswordError('')
+      setNewPasswordValid(true)
+    }
+    // Re-validate confirm password if already entered
+    if (confirmPassword.length > 0) {
+      if (confirmPassword === text) {
+        setConfirmPasswordError('')
+        setConfirmPasswordValid(true)
+      } else {
+        setConfirmPasswordError('Mật khẩu mới không trùng khớp, vui lòng nhập lại')
+        setConfirmPasswordValid(false)
+      }
+    }
+  }
+
+  const validateConfirmPassword = (text: string) => {
+    setConfirmPassword(text)
+    if (text.length === 0) {
+      setConfirmPasswordError('')
+      setConfirmPasswordValid(false)
+      return
+    }
+    if (text === newPassword && newPasswordValid) {
+      setConfirmPasswordError('')
+      setConfirmPasswordValid(true)
+    } else {
+      setConfirmPasswordError('Mật khẩu mới không trùng khớp, vui lòng nhập lại')
+      setConfirmPasswordValid(false)
+    }
+  }
+
+  const handleSave = () => {
+    // Validate password change if any password field is filled
+    const isChangingPassword = currentPassword.length > 0 || newPassword.length > 0 || confirmPassword.length > 0
+    if (isChangingPassword) {
+      if (!currentPasswordValid) {
+        Alert.alert('Lỗi', 'Vui lòng nhập đúng mật khẩu hiện tại')
+        return
+      }
+      if (!newPasswordValid) {
+        Alert.alert('Lỗi', 'Mật khẩu mới không hợp lệ')
+        return
+      }
+      if (!confirmPasswordValid) {
+        Alert.alert('Lỗi', 'Mật khẩu nhập lại không trùng khớp')
+        return
+      }
+    }
+
+    Alert.alert(
+      'Thành công',
+      'LƯU THÔNG TIN THÀNH CÔNG!',
+      [
+        {
+          text: 'OK',
+          onPress: () => navigation.goBack(),
+        },
+      ]
+    )
+  }
+
+  const handleCancel = () => {
+    navigation.navigate('CustomerHome')
+  }
+
+  return (
+    <View style={[s.root, { paddingTop: insets.top }]}>
+      <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
+
+      {/* Header */}
+      <View style={s.header}>
+        <TouchableOpacity style={s.backBtn} onPress={() => navigation.goBack()}>
+          <Icon name="chevron-left" size={28} color="#FFF" />
+        </TouchableOpacity>
+        <Text style={s.headerTitle}>CHỈNH SỬA THÔNG TIN</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView style={s.body} contentContainerStyle={s.bodyContent} keyboardShouldPersistTaps="handled">
+
+          {/* Profile Photo */}
+          <View style={s.photoSection}>
+            <View style={s.avatarContainer}>
+              <View style={s.avatarBorder}>
+                <View style={s.avatarWrapper}>
+                  <Image
+                    source={avatarUri}
+                    style={s.avatarImage}
+                  />
+                </View>
+              </View>
+              <TouchableOpacity style={s.cameraBtn} onPress={handlePickImage}>
+                <Icon name="camera" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Personal Information Section */}
+          <View style={s.sectionCard}>
+            <Text style={s.sectionTitle}>THÔNG TIN CÁ NHÂN</Text>
+
+            <View style={s.fieldGroup}>
+              <Text style={s.fieldLabel}>Họ và tên</Text>
+              <View style={s.inputContainer}>
+                <TextInput
+                  style={s.textInput}
+                  value={fullName}
+                  onChangeText={setFullName}
+                  placeholder="Nhập họ và tên"
+                  placeholderTextColor="#A1A1AA"
+                />
+              </View>
+            </View>
+
+            <View style={s.fieldGroup}>
+              <Text style={s.fieldLabel}>Số điện thoại</Text>
+              <View style={s.inputContainer}>
+                <TextInput
+                  style={s.textInput}
+                  value={phone}
+                  onChangeText={setPhone}
+                  placeholder="Nhập số điện thoại"
+                  placeholderTextColor="#A1A1AA"
+                  keyboardType="phone-pad"
+                />
+              </View>
+            </View>
+
+            <View style={s.fieldGroup}>
+              <Text style={s.fieldLabel}>Email</Text>
+              <View style={s.inputContainer}>
+                <TextInput
+                  style={s.textInput}
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="Nhập email"
+                  placeholderTextColor="#A1A1AA"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
+            </View>
+          </View>
+
+          {/* Account Section */}
+          <View style={s.sectionCard}>
+            <Text style={s.sectionTitle}>TÀI KHOẢN</Text>
+
+            <View style={s.fieldGroup}>
+              <Text style={s.fieldLabel}>Tên đăng nhập</Text>
+              <View style={s.inputContainer}>
+                <TextInput
+                  style={s.textInput}
+                  value={username}
+                  onChangeText={setUsername}
+                  placeholder="Nhập tên đăng nhập"
+                  placeholderTextColor="#A1A1AA"
+                  autoCapitalize="none"
+                />
+              </View>
+            </View>
+
+            <View style={[s.divider, { marginLeft: 0, marginBottom: 20 }]} />
+
+            {/* Change Password Part */}
+            <Text style={[s.fieldLabel, { marginBottom: 12, fontWeight: '700' }]}>Đổi mật khẩu</Text>
+
+            {/* Current Password */}
+            <View style={s.fieldGroup}>
+              <Text style={s.fieldLabel}>Mật khẩu hiện tại</Text>
+              <View style={[s.inputContainer, currentPasswordError ? s.inputError : null, currentPasswordValid ? s.inputValid : null]}>
+                <TextInput
+                  style={s.textInput}
+                  value={currentPassword}
+                  onChangeText={validateCurrentPassword}
+                  placeholder="Nhập mật khẩu hiện tại"
+                  placeholderTextColor="#A1A1AA"
+                  secureTextEntry={!showCurrentPassword}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity style={s.eyeBtn} onPress={() => setShowCurrentPassword(!showCurrentPassword)}>
+                  <Icon name={showCurrentPassword ? 'eye' : 'eye-off'} size={20} color="#717783" />
+                </TouchableOpacity>
+                {currentPasswordValid && (
+                  <View style={s.checkIcon}>
+                    <Icon name="check-circle" size={20} color="#22C55E" />
+                  </View>
+                )}
+              </View>
+              {currentPasswordError ? (
+                <Text style={s.errorText}>{currentPasswordError}</Text>
+              ) : null}
+            </View>
+
+            {/* New Password */}
+            <View style={s.fieldGroup}>
+              <Text style={s.fieldLabel}>Mật khẩu mới</Text>
+              <View style={[s.inputContainer, newPasswordError ? s.inputError : null, newPasswordValid ? s.inputValid : null]}>
+                <TextInput
+                  style={[s.textInput, !currentPasswordValid && { opacity: 0.5 }]}
+                  value={newPassword}
+                  onChangeText={validateNewPassword}
+                  placeholder="Nhập mật khẩu mới"
+                  placeholderTextColor="#A1A1AA"
+                  secureTextEntry={!showNewPassword}
+                  autoCapitalize="none"
+                  editable={currentPasswordValid}
+                />
+                <TouchableOpacity 
+                  style={s.eyeBtn} 
+                  onPress={() => setShowNewPassword(!showNewPassword)}
+                  disabled={!currentPasswordValid}
+                >
+                  <Icon name={showNewPassword ? 'eye' : 'eye-off'} size={20} color={currentPasswordValid ? "#717783" : "#C1C6D4"} />
+                </TouchableOpacity>
+                {newPasswordValid && (
+                  <View style={s.checkIcon}>
+                    <Icon name="check-circle" size={20} color="#22C55E" />
+                  </View>
+                )}
+              </View>
+              {newPasswordError ? (
+                <Text style={s.errorText}>{newPasswordError}</Text>
+              ) : null}
+            </View>
+
+            {/* Confirm New Password */}
+            <View style={s.fieldGroup}>
+              <Text style={s.fieldLabel}>Nhập lại mật khẩu mới</Text>
+              <View style={[s.inputContainer, confirmPasswordError ? s.inputError : null, confirmPasswordValid ? s.inputValid : null]}>
+                <TextInput
+                  style={[s.textInput, !currentPasswordValid && { opacity: 0.5 }]}
+                  value={confirmPassword}
+                  onChangeText={validateConfirmPassword}
+                  placeholder="Nhập lại mật khẩu mới"
+                  placeholderTextColor="#A1A1AA"
+                  secureTextEntry={!showConfirmPassword}
+                  autoCapitalize="none"
+                  editable={currentPasswordValid}
+                />
+                <TouchableOpacity 
+                  style={s.eyeBtn} 
+                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                  disabled={!currentPasswordValid}
+                >
+                  <Icon name={showConfirmPassword ? 'eye' : 'eye-off'} size={20} color={currentPasswordValid ? "#717783" : "#C1C6D4"} />
+                </TouchableOpacity>
+                {confirmPasswordValid && (
+                  <View style={s.checkIcon}>
+                    <Icon name="check-circle" size={20} color="#22C55E" />
+                  </View>
+                )}
+              </View>
+              {confirmPasswordError ? (
+                <Text style={s.errorText}>{confirmPasswordError}</Text>
+              ) : null}
+            </View>
+          </View>
+
+          {/* Action Buttons */}
+          <View style={s.actionSection}>
+            <TouchableOpacity style={s.saveBtn} onPress={handleSave}>
+              <Text style={s.saveBtnText}>LƯU THAY ĐỔI</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={s.cancelBtn} onPress={handleCancel}>
+              <Text style={s.cancelBtnText}>HỦY</Text>
+            </TouchableOpacity>
+          </View>
+
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
+  )
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#59A2FF' },
+  header: {
+    backgroundColor: '#59A2FF',
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  backBtn: { width: 40, height: 40, justifyContent: 'center' },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFF',
+    fontFamily: 'Plus Jakarta Sans',
+    textAlign: 'center',
+    textTransform: 'uppercase',
+  },
+  body: { flex: 1, backgroundColor: '#F5F7FA' },
+  bodyContent: { paddingBottom: 40 },
+
+  // Profile Photo
+  photoSection: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    backgroundColor: '#F5F7FA',
+  },
+  avatarContainer: {
+    position: 'relative',
+  },
+  avatarBorder: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#E0E2EA',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  avatarWrapper: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  cameraBtn: {
+    position: 'absolute',
+    bottom: 2,
+    right: 2,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#59A2FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    elevation: 4,
+  },
+
+  // Section Card
+  sectionCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#191C21',
+    fontFamily: 'Plus Jakarta Sans',
+    marginBottom: 20,
+    textTransform: 'uppercase',
+  },
+
+  // Fields
+  fieldGroup: {
+    marginBottom: 16,
+  },
+  fieldLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#414752',
+    fontFamily: 'Lexend',
+    marginBottom: 8,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F7FA',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E2EA',
+    paddingHorizontal: 16,
+    height: 50,
+  },
+  inputError: {
+    borderColor: '#E53935',
+    borderWidth: 1.5,
+  },
+  inputValid: {
+    borderColor: '#22C55E',
+    borderWidth: 1.5,
+  },
+  textInput: {
+    flex: 1,
+    fontSize: 15,
+    color: '#191C21',
+    fontFamily: 'Lexend',
+    height: '100%',
+  },
+  eyeBtn: {
+    padding: 6,
+    marginLeft: 4,
+  },
+  checkIcon: {
+    marginLeft: 4,
+  },
+  errorText: {
+    fontSize: 12,
+    color: '#E53935',
+    fontFamily: 'Lexend',
+    marginTop: 6,
+    marginLeft: 4,
+  },
+
+  // Actions
+  actionSection: {
+    paddingHorizontal: 16,
+    marginTop: 8,
+    marginBottom: 20,
+    gap: 12,
+  },
+  saveBtn: {
+    backgroundColor: '#005FAF',
+    borderRadius: 16,
+    height: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#005FAF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  saveBtnText: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    fontFamily: 'Lexend',
+    textTransform: 'uppercase',
+  },
+  cancelBtn: {
+    backgroundColor: '#E0E2EA',
+    borderRadius: 16,
+    height: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelBtnText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#414752',
+    fontFamily: 'Plus Jakarta Sans',
+    textTransform: 'uppercase',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#F0F0F0',
+    marginVertical: 10,
+  },
+})

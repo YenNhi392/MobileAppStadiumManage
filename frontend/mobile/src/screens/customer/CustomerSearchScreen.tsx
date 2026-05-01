@@ -156,11 +156,11 @@ export function CustomerSearchScreen() {
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem}>
           <Icon name="compass" size={24} color="#489CFF" />
-          <Text style={[styles.navText, styles.navTextActive]}>Explore</Text>
+          <Text style={[styles.navText, styles.navTextActive]}>Khám phá</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerHistory' as never)}>
           <Icon name="clock" size={24} color="#A1A1AA" />
-          <Text style={styles.navText}>History</Text>
+          <Text style={styles.navText}>Lịch sử</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerProfile' as never)}>
           <Icon name="user" size={24} color="#A1A1AA" />
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#005FAF',
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 99,
+    borderRadius: 12,
   },
   bookButtonText: {
     color: '#FFFFFF',

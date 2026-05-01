@@ -526,15 +526,15 @@ const styles = StyleSheet.create({
   },
   confirmButton: {
     backgroundColor: '#005FAF',
-    borderRadius: 99,
+    borderRadius: 16,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',
   },
   confirmButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '600',
     fontFamily: 'Lexend',
   },
 })
