@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 // vao module/coso de goi file coso.model.ts
-import * as cosoModel from "../../modules/coso/coso.model";
+import * as cosoModel from "../../modules/coso.model";
 
 type CosoWithOperatingState = {
   trangthai?: string | null;

@@ -307,18 +307,37 @@ function Field({
   keyboardType,
   secureTextEntry,
 }: FieldProps) {
+  const [isPasswordVisible, setIsPasswordVisible] = React.useState(false)
+
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#717783"
-        style={styles.fieldInput}
-        keyboardType={keyboardType}
-        secureTextEntry={secureTextEntry}
-      />
+      <View style={styles.fieldInputWrap}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#717783"
+          style={[styles.fieldInput, secureTextEntry ? styles.fieldInputWithToggle : null]}
+          keyboardType={keyboardType}
+          secureTextEntry={secureTextEntry ? !isPasswordVisible : false}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            style={styles.passwordToggle}
+            onPress={() => setIsPasswordVisible(current => !current)}
+            hitSlop={8}>
+            <Image
+              source={
+                isPasswordVisible
+                  ? require('../../assets/icon/eye.png')
+                  : require('../../assets/icon/closeeye.png')
+              }
+              style={styles.passwordToggleIcon}
+            />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   )
 }
@@ -369,6 +388,7 @@ const styles = StyleSheet.create({
   },
   fieldWrap: { gap: 4 },
   fieldLabel: { color: '#414752', fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.6 },
+  fieldInputWrap: { position: 'relative', justifyContent: 'center' },
   fieldInput: {
     backgroundColor: '#f4f4f5',
     borderRadius: 16,
@@ -377,6 +397,13 @@ const styles = StyleSheet.create({
     color: '#1a1c1e',
     fontSize: 14,
   },
+  fieldInputWithToggle: { paddingRight: 50 },
+  passwordToggle: {
+    position: 'absolute',
+    right: 14,
+    alignSelf: 'center',
+  },
+  passwordToggleIcon: { width: 18, height: 18, tintColor: '#717783', resizeMode: 'contain' },
   selector: {
     backgroundColor: '#f4f4f5',
     borderRadius: 16,
