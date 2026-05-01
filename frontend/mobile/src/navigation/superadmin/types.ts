@@ -38,6 +38,8 @@ export type SuperAdminStackParamList = {
         fullName?: string
         username?: string
         phone?: string
+        password?: string
+        confirmPassword?: string
         facilityId?: string
         facilityName?: string
       }
