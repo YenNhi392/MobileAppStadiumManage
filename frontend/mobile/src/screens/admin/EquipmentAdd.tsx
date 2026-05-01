@@ -1,0 +1,278 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  SafeAreaView,
+  ScrollView,
+  TextInput,
+  Platform,
+  Dimensions,
+  ViewStyle,
+  TextStyle,
+  ImageStyle,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
+import { useNavigation } from '@react-navigation/native';
+
+const { width } = Dimensions.get('window');
+
+const EquipmentAdd: React.FC = () => {
+  const navigation = useNavigation();
+
+  // --- 1. State quản lý Form ---
+  const [equipmentName, setEquipmentName] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [price, setPrice] = useState('');
+  const [brand, setBrand] = useState('');
+  const [description, setDescription] = useState('');
+
+  // Hàm xử lý tăng/giảm số lượng
+  const updateQuantity = (type: 'plus' | 'minus') => {
+    if (type === 'plus') setQuantity(quantity + 1);
+    else if (type === 'minus' && quantity > 0) setQuantity(quantity - 1);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Header Bar */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <Icon name="chevron-left" size={26} color="white" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>THÊM DỤNG CỤ</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        
+        {/* 2. Khung thêm hình ảnh (Dashed Border) */}
+        <TouchableOpacity style={styles.uploadCard} activeOpacity={0.7}>
+          <View style={styles.uploadContent}>
+            <View style={styles.iconPlaceholder}>
+              <Icon name="image" size={30} color="#414752" />
+            </View>
+            <Text style={styles.uploadText}>Thêm hình ảnh</Text>
+          </View>
+        </TouchableOpacity>
+
+        {/* 3. Form nhập liệu */}
+        <View style={styles.formSection}>
+          {/* Tên dụng cụ */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Tên dụng cụ</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Ví dụ: Bóng rổ Spalding"
+              placeholderTextColor="#717783"
+              value={equipmentName}
+              onChangeText={setEquipmentName}
+            />
+          </View>
+
+          {/* Số lượng (Selector +/-) */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Số lượng</Text>
+            <View style={styles.quantitySelector}>
+              <TouchableOpacity style={styles.qtyBtn} onPress={() => updateQuantity('minus')}>
+                <Icon name="minus" size={18} color="#414752" />
+              </TouchableOpacity>
+              
+              <View style={styles.qtyValueContainer}>
+                <Text style={styles.qtyText}>{quantity}</Text>
+              </View>
+
+              <TouchableOpacity style={styles.qtyBtn} onPress={() => updateQuantity('plus')}>
+                <Icon name="plus" size={18} color="#414752" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Đơn giá nhập */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Đơn giá nhập (VND)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="0"
+              placeholderTextColor="#717783"
+              keyboardType="numeric"
+              value={price}
+              onChangeText={setPrice}
+            />
+          </View>
+
+          {/* Hãng / Thương hiệu */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Hãng / thương hiệu</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Ví dụ: Nike, Spalding..."
+              placeholderTextColor="#717783"
+              value={brand}
+              onChangeText={setBrand}
+            />
+          </View>
+
+          {/* Mô tả */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Mô tả</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              placeholder="Nhập mô tả chi tiết về dụng cụ..."
+              placeholderTextColor="#717783"
+              multiline
+              numberOfLines={4}
+              value={description}
+              onChangeText={setDescription}
+            />
+          </View>
+        </View>
+
+        {/* 4. Nút hành động */}
+        <View style={styles.bottomActions}>
+          <TouchableOpacity style={styles.saveBtn} activeOpacity={0.8}>
+            <Text style={styles.saveBtnText}>LƯU DỤNG CỤ</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.cancelBtn} 
+            activeOpacity={0.8}
+            onPress={() => navigation.goBack()}
+          >
+            <Text style={styles.cancelBtnText}>HỦY</Text>
+          </TouchableOpacity>
+        </View>
+
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#F4F4F5' },
+  header: {
+    height: 64,
+    backgroundColor: '#59A2FF',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
+      android: { elevation: 4 },
+    }),
+  } as ViewStyle,
+  headerTitle: { 
+    color: 'white', 
+    fontSize: 20, 
+    fontFamily: 'Lexend', 
+    fontWeight: '700',
+    textAlign: 'center' 
+  } as TextStyle,
+  backBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
+  scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 60 },
+
+  // Upload Section
+  uploadCard: {
+    height: 192,
+    backgroundColor: 'white',
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#C1C6D4',
+    borderStyle: 'dashed',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  uploadContent: { alignItems: 'center', gap: 8 },
+  iconPlaceholder: { width: 30, height: 30, justifyContent: 'center', alignItems: 'center' },
+  uploadText: { 
+    fontSize: 12, 
+    fontFamily: 'Lexend', 
+    fontWeight: '700', 
+    color: '#414752', 
+    letterSpacing: 0.6 
+  } as TextStyle,
+
+  // Form Section
+  formSection: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    padding: 16,
+    gap: 24,
+    marginBottom: 32,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06 },
+      android: { elevation: 2 },
+    }),
+  },
+  inputGroup: { gap: 4 },
+  inputLabel: { 
+    fontSize: 14, 
+    fontFamily: 'Lexend', 
+    fontWeight: '700', 
+    color: '#414752', 
+    letterSpacing: 0.6 
+  } as TextStyle,
+  input: {
+    backgroundColor: '#F4F4F5',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    height: 48,
+    fontSize: 14,
+    fontFamily: 'Lexend',
+    color: '#191C21',
+  },
+  textArea: { height: 120, textAlignVertical: 'top', paddingTop: 12 },
+
+  // Quantity Selector
+  quantitySelector: {
+    flexDirection: 'row',
+    height: 48,
+    backgroundColor: '#F4F4F5',
+    borderRadius: 16,
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    justifyContent: 'space-between',
+  },
+  qtyBtn: { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
+  qtyValueContainer: { width: 48, alignItems: 'center' },
+  qtyText: { fontSize: 14, fontFamily: 'Lexend', color: '#191C21' } as TextStyle,
+
+  // Action Buttons
+  bottomActions: { gap: 12 },
+  saveBtn: { 
+    height: 42, 
+    backgroundColor: '#59A2FF', 
+    borderRadius: 9999, 
+    justifyContent: 'center', 
+    alignItems: 'center',
+    paddingHorizontal: 21,
+  } as ViewStyle,
+  saveBtnText: { 
+    color: 'white', 
+    fontSize: 18, 
+    fontFamily: 'Lexend', 
+    fontWeight: '700', 
+    textTransform: 'uppercase',
+    letterSpacing: 0.5
+  },
+  cancelBtn: { 
+    height: 42, 
+    backgroundColor: 'rgba(193, 198, 212, 0.84)', 
+    borderRadius: 9999, 
+    justifyContent: 'center', 
+    alignItems: 'center' 
+  } as ViewStyle,
+  cancelBtnText: { 
+    color: '#2D2F2F', 
+    fontSize: 18, 
+    fontFamily: 'Lexend', 
+    fontWeight: '700', 
+    textTransform: 'uppercase',
+    letterSpacing: 0.5
+  },
+});
+
+export default EquipmentAdd;

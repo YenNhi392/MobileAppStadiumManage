@@ -211,25 +211,29 @@ const AdminVenue: React.FC = () => {
 };
 
 /** Component con hiển thị từng dòng Hóa đơn */
-const InvoiceItem = ({ id, date, amount }: { id: string, date: string, amount: string }) => (
-    <View style={styles.invoiceItem}>
-        <View style={styles.invoiceLeft}>
-            <View style={styles.invoiceIconBg}>
-                <Icon name="file-text" size={20} color="#A1A1AA" />
+const InvoiceItem = ({ id, date, amount }: { id: string, date: string, amount: string }) => {
+    const navigation = useNavigation<any>();
+
+    return (
+        <View style={styles.invoiceItem}>
+            <View style={styles.invoiceLeft}>
+                <View style={styles.invoiceIconBg}>
+                    <Icon name="file-text" size={20} color="#A1A1AA" />
+                </View>
+                <View>
+                    <Text style={styles.invoiceId}>{id}</Text>  
+                    <Text style={styles.invoiceDate}>{date}</Text>
+                </View>
             </View>
-            <View>
-                <Text style={styles.invoiceId}>{id}</Text>
-                <Text style={styles.invoiceDate}>{date}</Text>
+            <View style={styles.invoiceRight}>
+                <Text style={styles.invoiceAmount}>{amount}</Text>
+                <TouchableOpacity style={styles.detailsBadge} onPress={() => navigation.navigate('InvoiceDetail')}>
+                    <Text style={styles.detailsText}>Chi tiết</Text>
+                </TouchableOpacity>
             </View>
         </View>
-        <View style={styles.invoiceRight}>
-            <Text style={styles.invoiceAmount}>{amount}</Text>
-            <TouchableOpacity style={styles.detailsBadge}>
-                <Text style={styles.detailsText}>Chi tiết</Text>
-            </TouchableOpacity>
-        </View>
-    </View>
-);
+    );
+};
 
 const styles = StyleSheet.create({
     container: {

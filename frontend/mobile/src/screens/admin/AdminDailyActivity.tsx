@@ -14,9 +14,11 @@ import {
     ImageStyle,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather'; // Sử dụng thư viện icon Feather [cite: 640]
+import { useNavigation } from '@react-navigation/native';
 
 const AdminDailyActivity: React.FC = () => {
     const [search, setSearch] = useState('');
+    const navigation = useNavigation<any>();
 
     // Dữ liệu mẫu danh sách hoạt động theo bản thiết kế
     const activityList = [
@@ -68,7 +70,7 @@ const AdminDailyActivity: React.FC = () => {
 
                 <View style={styles.listContainer}>
                     {activityList.map((item) => (
-                        <TouchableOpacity key={item.id} style={styles.activityCard}>
+                        <TouchableOpacity key={item.id} style={styles.activityCard} onPress={() => (navigation as any).navigate('TempInvoiceDetail')}>
                             {/* Khung ảnh sân [cite: 697] */}
                             <View style={styles.imageFrame}>
                                 <Image source={{ uri: 'https://placehold.co/80x80' }} style={styles.courtImg} />

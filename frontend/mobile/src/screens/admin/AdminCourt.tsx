@@ -14,9 +14,12 @@ import {
     ImageStyle,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
+import { useNavigation } from '@react-navigation/native';
+
 
 const AreaCourt: React.FC = () => {
     const [search, setSearch] = useState('');
+    const navigation = useNavigation<any>();
 
     // Dữ liệu mẫu danh sách sân (Giữ nguyên từ thiết kế của bạn)
     const courtList = [
@@ -70,7 +73,7 @@ const AreaCourt: React.FC = () => {
                 {/* 5. Danh sách Title & Nút Thêm */}
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Danh sách</Text>
-                    <TouchableOpacity style={styles.addBtn}>
+                    <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('AddCourt')}>
                         <Icon name="plus" size={14} color="white" />
                         <Text style={styles.addBtnText}>Thêm</Text>
                     </TouchableOpacity>
@@ -79,7 +82,7 @@ const AreaCourt: React.FC = () => {
                 {/* 6. Court List với Khung Ảnh Mới */}
                 <View style={styles.listContainer}>
                     {courtList.map((court) => (
-                        <TouchableOpacity key={court.id} style={styles.courtCard}>
+                        <TouchableOpacity key={court.id} style={styles.courtCard} onPress={() => navigation.navigate('CourtDetail')}>
                             {/* Khung ảnh sân (Image Frame) */}
                             <View style={styles.imageFrame}>
                                 <Image
@@ -96,8 +99,10 @@ const AreaCourt: React.FC = () => {
                                     <View style={[styles.statusDot, { backgroundColor: court.color }]} />
                                     <Text style={[styles.statusText, { color: court.color }]}>{court.status}</Text>
                                 </View>
-                            </View>
-                            <Icon name="chevron-right" size={20} color="#A1A1AA" />
+                            </View> 
+                            <TouchableOpacity>
+                                <Icon name="chevron-right" size={20} color="#A1A1AA" />
+                            </TouchableOpacity>
                         </TouchableOpacity>
                     ))}
                 </View>

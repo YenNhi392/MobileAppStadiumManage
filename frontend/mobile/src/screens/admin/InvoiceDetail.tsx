@@ -8,6 +8,7 @@ import {
   ScrollView,
   Image,
   Platform,
+  Dimensions,
   ViewStyle,
   TextStyle,
   ImageStyle,
@@ -15,7 +16,9 @@ import {
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
 
-const InvoiceDetail: React.FC = () => {
+const { width } = Dimensions.get('window');
+
+const TempInvoiceDetail: React.FC = () => {
   const navigation = useNavigation();
 
   return (
@@ -28,7 +31,7 @@ const InvoiceDetail: React.FC = () => {
         >
           <Icon name="chevron-left" size={28} color="white" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>CHI TIẾT HÓA ĐƠN</Text>
+        <Text style={styles.headerTitle}>CHI TIẾT HÓA ĐƠN TẠM</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -51,7 +54,6 @@ const InvoiceDetail: React.FC = () => {
               <View>
                 <Text style={styles.courtTitle}>Sân Pickleball 1</Text>
                 <Text style={styles.courtSubTitle}>Đơn giá: 150.000 VNĐ/ 1 giờ</Text>
-                
               </View>
               <View style={styles.blueIconBg}>
                 <Icon name="info" size={20} color="#59A2FF" />
@@ -78,8 +80,11 @@ const InvoiceDetail: React.FC = () => {
           </View>
         </View>
 
-        {/* 4. Dụng cụ đã thuê */}
-        <Text style={styles.sectionLabel}>DỤNG CỤ ĐÃ THUÊ</Text>
+        {/* 4. Dụng cụ đã thuê & Nút thao tác phiếu trả */}
+        <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionLabel}>DỤNG CỤ ĐÃ THUÊ</Text>
+        </View>
+
         <View style={styles.equipmentCard}>
           <EquipmentItem 
             name="Training Ball (x2)" 
@@ -94,6 +99,16 @@ const InvoiceDetail: React.FC = () => {
             icon="shield" 
             iconColor="#33663D" 
           />
+          
+          {/* Nút Thêm/Xem phiếu trả dụng cụ (MỚI THÊM) */}
+          <TouchableOpacity 
+            style={styles.returnSlipBtn}
+            activeOpacity={0.8}
+            onPress={() => {/* Điều hướng sang màn hình Phiếu trả */}}
+          >
+            <Icon name="file-text" size={18} color="white" />
+            <Text style={styles.returnSlipBtnText}>THÊM/XEM PHIẾU TRẢ DỤNG CỤ</Text>
+          </TouchableOpacity>
         </View>
 
         {/* 5. Phương thức thanh toán */}
@@ -182,8 +197,6 @@ const styles = StyleSheet.create({
   courtNameRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   courtTitle: { fontSize: 24, fontFamily: 'Space Grotesk', fontWeight: '700', color: '#2D2F2F' } as TextStyle,
   courtSubTitle: { fontSize: 16, fontFamily: 'Be Vietnam Pro', color: '#5A5C5C', marginVertical: 4 } as TextStyle,
-  addressRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  addressText: { fontSize: 16, fontFamily: 'Be Vietnam Pro', color: '#5A5C5C' } as TextStyle,
   blueIconBg: { padding: 12, backgroundColor: 'rgba(89, 162, 255, 0.10)', borderRadius: 9999 },
 
   dateTimeRow: { flexDirection: 'row', gap: 32, marginTop: 24, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#F0F1F1' },
@@ -192,7 +205,9 @@ const styles = StyleSheet.create({
   valIconRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   dateTimeValue: { fontSize: 16, fontFamily: 'Be Vietnam Pro', fontWeight: '700', color: '#2D2F2F' } as TextStyle,
 
-  sectionLabel: { fontSize: 12, fontFamily: 'Space Grotesk', fontWeight: '700', color: '#5A5C5C', letterSpacing: 2, marginBottom: 16, marginLeft: 8 },
+  sectionHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, paddingHorizontal: 8 },
+  sectionLabel: { fontSize: 12, fontFamily: 'Space Grotesk', fontWeight: '700', color: '#5A5C5C', letterSpacing: 2 },
+  
   equipmentCard: {
     backgroundColor: '#F0F1F1',
     borderRadius: 48,
@@ -206,6 +221,25 @@ const styles = StyleSheet.create({
   equipName: { fontSize: 16, fontFamily: 'Be Vietnam Pro', fontWeight: '700', color: '#2D2F2F' } as TextStyle,
   equipQty: { fontSize: 12, fontFamily: 'Be Vietnam Pro', color: '#5A5C5C' } as TextStyle,
   equipPrice: { fontSize: 15, fontFamily: 'Be Vietnam Pro', fontWeight: '700', color: '#2D2F2F', textAlign: 'right' } as TextStyle,
+
+  // Style cho nút Phiếu trả (MỚI)
+  returnSlipBtn: {
+    flexDirection: 'row',
+    backgroundColor: '#59A2FF',
+    borderRadius: 24,
+    height: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+  } as ViewStyle,
+  returnSlipBtnText: {
+    color: 'white',
+    fontSize: 12,
+    fontFamily: 'Plus Jakarta Sans',
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  } as TextStyle,
 
   paymentMethodCard: {
     backgroundColor: '#E7E8E8',
@@ -238,4 +272,4 @@ const styles = StyleSheet.create({
   grandTotalValue: { fontSize: 24, fontFamily: 'Be Vietnam Pro', fontWeight: '900', color: '#59A2FF' } as TextStyle,
 });
 
-export default InvoiceDetail;
+export default TempInvoiceDetail;

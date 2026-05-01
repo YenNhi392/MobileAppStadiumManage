@@ -14,9 +14,12 @@ import {
   ImageStyle,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
+import { useNavigation } from '@react-navigation/native';
+import EquipmentAdd from './EquipmentAdd';
 
 const AdminSportEquipment: React.FC = () => {
   const [search, setSearch] = useState('');
+  const navigation = useNavigation();
 
   // Dữ liệu mẫu danh sách dụng cụ bám sát thiết kế mới của bạn
   const equipmentList = [
@@ -94,7 +97,7 @@ const AdminSportEquipment: React.FC = () => {
         {/* 5. Section Header & Nút Thêm */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Danh sách</Text>
-          <TouchableOpacity style={styles.addBtn}>
+          <TouchableOpacity style={styles.addBtn} onPress={() => (navigation as any).navigate('EquipmentAdd')}>
             <Icon name="plus" size={14} color="white" />
             <Text style={styles.addBtnText}>Thêm</Text>
           </TouchableOpacity>
@@ -124,7 +127,7 @@ const AdminSportEquipment: React.FC = () => {
                     <Text style={[styles.statusText, { color: item.color }]}>{item.status}</Text>
                   </View>
 
-                  <TouchableOpacity style={styles.detailBtn}>
+                  <TouchableOpacity style={styles.detailBtn} onPress={() => (navigation as any).navigate('EquipmentDetail')}>
                     <Text style={styles.detailText}>Chi tiết</Text>
                   </TouchableOpacity>
                 </View>
