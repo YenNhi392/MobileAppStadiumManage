@@ -52,8 +52,10 @@ export function CustomerBookingScreen() {
   ]
 
   const timeSlots = [
-    '07:00', '08:00', '09:00', '10:00', '11:00', '12:00',
-    '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'
+    '00:00', '01:00', '02:00', '03:00', '04:00', '05:00',
+    '06:00', '07:00', '08:00', '09:00', '10:00', '11:00',
+    '12:00', '13:00', '14:00', '15:00', '16:00', '17:00',
+    '18:00', '19:00', '20:00', '21:00', '22:00', '23:00'
   ]
 
   const handleSelectDate = (date: Date) => {
@@ -516,7 +518,7 @@ const styles = StyleSheet.create({
   },
   ctaButton: {
     backgroundColor: '#005FAF',
-    borderRadius: 99,
+    borderRadius: 16,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',
@@ -526,8 +528,8 @@ const styles = StyleSheet.create({
   },
   ctaButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '600',
     fontFamily: 'Lexend',
   },
 })

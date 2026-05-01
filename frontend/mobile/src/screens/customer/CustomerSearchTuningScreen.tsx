@@ -87,8 +87,19 @@ export function CustomerSearchTuningScreen() {
   }
   const confirmTimePicker = () => {
     const val = `${pickerHour}:${pickerMinute}`
-    if (timePickerTarget === 'from') setTimeFrom(val)
-    else setTimeTo(val)
+    if (timePickerTarget === 'from') {
+      if (timeTo && val >= timeTo) {
+        Alert.alert('Lỗi', 'Giờ bắt đầu phải nhỏ hơn giờ kết thúc')
+        return
+      }
+      setTimeFrom(val)
+    } else {
+      if (timeFrom && val <= timeFrom) {
+        Alert.alert('Lỗi', 'Giờ kết thúc phải lớn hơn giờ bắt đầu')
+        return
+      }
+      setTimeTo(val)
+    }
     setTimePickerVisible(false)
   }
 
@@ -210,7 +221,7 @@ export function CustomerSearchTuningScreen() {
       {/* Bottom CTA */}
       <View style={[s.bottomCta, { paddingBottom: Math.max(insets.bottom, 20) }]}>
         <TouchableOpacity style={s.searchBtn} onPress={handleSearch}>
-          <Text style={s.searchBtnText}>Tìm kiếm</Text>
+          <Text style={s.searchBtnText}>TÌM KIẾM</Text>
         </TouchableOpacity>
       </View>
 
@@ -366,8 +377,8 @@ const s = StyleSheet.create({
   selectBtnDisabled: { backgroundColor: '#F4F4F5', borderColor: '#E8E8E8' },
   selectBtnText: { fontSize: 15, color: '#191C21', fontFamily: 'Lexend' },
   bottomCta: { backgroundColor: '#FFF', paddingTop: 16, paddingHorizontal: 20, borderTopWidth: 1, borderTopColor: '#F0F0F0', elevation: 8 },
-  searchBtn: { backgroundColor: '#005FAF', borderRadius: 99, height: 54, alignItems: 'center', justifyContent: 'center' },
-  searchBtnText: { color: '#FFF', fontSize: 16, fontWeight: '700', fontFamily: 'Lexend' },
+  searchBtn: { backgroundColor: '#005FAF', borderRadius: 16, height: 54, alignItems: 'center', justifyContent: 'center' },
+  searchBtnText: { color: '#FFF', fontSize: 20, fontWeight: '600', fontFamily: 'Lexend' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
   // Calendar
   calendarModal: { backgroundColor: '#FFF', borderRadius: 16, padding: 20, width: '100%' },

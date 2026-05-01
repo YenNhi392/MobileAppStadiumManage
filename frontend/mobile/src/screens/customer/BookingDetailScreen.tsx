@@ -12,6 +12,7 @@ import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native'
 import { CustomerHomeStackParamList } from '../../navigation/customer/types'
+import { MOCK_BOOKINGS } from '../../data/mockBookings'
 
 type BookingDetailRouteProp = RouteProp<CustomerHomeStackParamList, 'BookingDetail'>
 
@@ -20,8 +21,10 @@ export function BookingDetailScreen() {
   const navigation = useNavigation()
   const route = useRoute<BookingDetailRouteProp>()
   
-  // You can use route.params.bookingId to fetch real data later
-  const bookingId = route.params?.bookingId || '#161'
+  const bookingId = route.params?.bookingId || '#123456'
+  
+  // Find the booking in mock data
+  const booking = MOCK_BOOKINGS.find(b => b.id === bookingId) || MOCK_BOOKINGS[0]
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
@@ -47,8 +50,8 @@ export function BookingDetailScreen() {
             />
           </View>
           <View style={styles.customerInfo}>
-            <Text style={styles.customerName}>Nguyễn Văn An</Text>
-            <Text style={styles.customerPhone}>090 123 4567</Text>
+            <Text style={styles.customerName}>{booking.customerName}</Text>
+            <Text style={styles.customerPhone}>{booking.customerPhone}</Text>
           </View>
         </View>
 
@@ -58,10 +61,10 @@ export function BookingDetailScreen() {
           <View style={styles.bookingHeader}>
             <View>
               <Text style={styles.bookingLabel}>MÃ LỊCH</Text>
-              <Text style={styles.bookingIdValue}>{bookingId}</Text>
+              <Text style={styles.bookingIdValue}>{booking.id}</Text>
             </View>
-            <View style={[styles.statusBadge, { backgroundColor: '#8DFC71' }]}>
-              <Text style={[styles.statusText, { color: '#2D5A24' }]}>Đã xác nhận</Text>
+            <View style={[styles.statusBadge, { backgroundColor: booking.statusColor }]}>
+              <Text style={[styles.statusText, { color: booking.statusTextColor }]}>{booking.statusText}</Text>
             </View>
           </View>
 
@@ -70,10 +73,10 @@ export function BookingDetailScreen() {
           {/* Field Details */}
           <View style={styles.fieldSection}>
             <View style={styles.fieldInfo}>
-              <Text style={styles.fieldName}>Pickleball Elite Club</Text>
+              <Text style={styles.fieldName}>{booking.stadiumName}</Text>
               <View style={styles.addressRow}>
                 <Icon name="map-pin" size={14} color="#C1C6D4" />
-                <Text style={styles.addressText}>123 Đường Thể Thao, Quận 7, TP.HCM</Text>
+                <Text style={styles.addressText}>{booking.address}</Text>
               </View>
             </View>
             <TouchableOpacity style={styles.actionButton}>
@@ -85,47 +88,38 @@ export function BookingDetailScreen() {
           <View style={styles.timeSection}>
             <View style={styles.dateRow}>
               <Icon name="calendar" size={16} color="#414752" />
-              <Text style={styles.dateText}>25/04/2026</Text>
+              <Text style={styles.dateText}>{booking.date}</Text>
             </View>
             
             <View style={styles.courtRow}>
               <View style={styles.courtTag}>
-                <Text style={styles.courtTagText}>Sân 5</Text>
+                <Text style={styles.courtTagText}>{booking.courtName}</Text>
               </View>
               <View style={styles.timeDetail}>
                 <Icon name="clock" size={14} color="#414752" />
-                <Text style={styles.timeDetailText}>12:30 - 14:00 (1.5 giờ / sân)</Text>
-              </View>
-            </View>
-
-            <View style={styles.courtRow}>
-              <View style={styles.courtTag}>
-                <Text style={styles.courtTagText}>Sân 7</Text>
-              </View>
-              <View style={styles.timeDetail}>
-                <Icon name="clock" size={14} color="#414752" />
-                <Text style={styles.timeDetailText}>12:30 - 14:00 (1.5 giờ / sân)</Text>
+                <Text style={styles.timeDetailText}>{booking.timeRange} ({booking.duration} / sân)</Text>
               </View>
             </View>
           </View>
 
-          {/* Pricing Summary */}
+          {/* Pricing Details */}
           <View style={styles.pricingSection}>
             <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>Tổng thời gian (3 sân)</Text>
-              <Text style={styles.pricingValue}>4h30p</Text>
+              <Text style={styles.pricingLabel}>Tiền sân ({booking.duration})</Text>
+              <Text style={styles.pricingValue}>{booking.totalPrice}</Text>
             </View>
             <View style={styles.pricingRow}>
               <Text style={styles.pricingLabel}>Giảm giá</Text>
-              <Text style={styles.discountValue}>0đ</Text>
+              <Text style={styles.discountValue}>-0đ</Text>
             </View>
+            
             <View style={[styles.pricingRow, styles.totalRow]}>
-              <Text style={styles.totalLabel}>Tổng thanh toán</Text>
-              <Text style={styles.totalValue}>360.000đ</Text>
+              <Text style={styles.totalLabel}>TỔNG CỘNG</Text>
+              <Text style={styles.totalValue}>{booking.totalPrice}</Text>
             </View>
           </View>
-
         </View>
+
       </ScrollView>
     </View>
   )
@@ -141,7 +135,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F7FA',
   },
   scrollContent: {
-    padding: 20,
+    padding: 16,
     paddingBottom: 40,
   },
   header: {
@@ -151,11 +145,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
   },
   backButton: {
     width: 40,
@@ -167,7 +156,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: '#FFFFFF',
-    fontFamily: 'Plus Jakarta Sans',
+    fontFamily: 'Lexend',
     textAlign: 'center',
     textTransform: 'uppercase',
   },
@@ -180,7 +169,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 16,
-    marginBottom: 20,
+    marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -188,29 +177,28 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   customerAvatarBorder: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#EBF4FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-    overflow: 'hidden',
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 2,
+    borderColor: '#EBF4FF',
+    padding: 2,
+    marginRight: 12,
   },
   customerAvatarImage: {
     width: '100%',
     height: '100%',
-    resizeMode: 'cover',
+    borderRadius: 25,
   },
   customerInfo: {
-    flex: 1,
+    justifyContent: 'center',
   },
   customerName: {
     fontSize: 16,
     fontWeight: '700',
     color: '#191C21',
-    marginBottom: 4,
     fontFamily: 'Lexend',
+    marginBottom: 4,
   },
   customerPhone: {
     fontSize: 14,
@@ -220,7 +208,7 @@ const styles = StyleSheet.create({
   bookingCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    padding: 20,
+    padding: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -230,14 +218,13 @@ const styles = StyleSheet.create({
   bookingHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   bookingLabel: {
     fontSize: 12,
     color: '#717783',
-    fontWeight: '500',
-    marginBottom: 4,
     fontFamily: 'Lexend',
+    marginBottom: 4,
   },
   bookingIdValue: {
     fontSize: 18,
@@ -273,7 +260,7 @@ const styles = StyleSheet.create({
   fieldName: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#59A2FF',
+    color: '#005FAF',
     marginBottom: 8,
     fontFamily: 'Lexend',
   },
@@ -283,7 +270,7 @@ const styles = StyleSheet.create({
   },
   addressText: {
     fontSize: 13,
-    color: '#C1C6D4',
+    color: '#717783',
     marginLeft: 6,
     flex: 1,
     fontFamily: 'Lexend',
@@ -292,10 +279,10 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#59A2FF',
+    backgroundColor: '#005FAF',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#59A2FF',
+    shadowColor: '#005FAF',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
@@ -335,7 +322,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   courtTagText: {
-    color: '#59A2FF',
+    color: '#005FAF',
     fontWeight: '600',
     fontSize: 13,
     fontFamily: 'Lexend',
@@ -362,13 +349,13 @@ const styles = StyleSheet.create({
   },
   pricingLabel: {
     fontSize: 14,
-    color: '#654752',
+    color: '#414752',
     fontFamily: 'Lexend',
   },
   pricingValue: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#654752',
+    color: '#414752',
     fontFamily: 'Lexend',
   },
   discountValue: {
@@ -393,7 +380,7 @@ const styles = StyleSheet.create({
   totalValue: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#59A2FF',
+    color: '#005FAF',
     fontFamily: 'Lexend',
   },
 })

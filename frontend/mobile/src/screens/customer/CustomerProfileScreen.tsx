@@ -96,10 +96,20 @@ export function CustomerProfileScreen() {
             </View>
           </View>
 
+          {/* Edit Info Button */}
+          <TouchableOpacity style={styles.editInfoButton} onPress={() => navigation.navigate('CustomerInformationEditing')}>
+            <View style={styles.btnIconWrap}>
+              <Icon name="edit-2" size={20} color="#FFFFFF" />
+            </View>
+            <Text style={styles.editInfoButtonText}>SỬA THÔNG TIN</Text>
+          </TouchableOpacity>
+
           {/* Logout Button */}
           <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Icon name="log-out" size={20} color="#570008" />
-            <Text style={styles.logoutButtonText}>Đăng xuất</Text>
+            <View style={styles.btnIconWrap}>
+              <Icon name="log-out" size={20} color="#FFFFFF" />
+            </View>
+            <Text style={styles.logoutButtonText}>ĐĂNG XUẤT</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -112,11 +122,11 @@ export function CustomerProfileScreen() {
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerSearch')}>
           <Icon name="compass" size={24} color="#A1A1AA" />
-          <Text style={styles.navText}>Explore</Text>
+          <Text style={styles.navText}>Khám phá</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerHistory')}>
           <Icon name="clock" size={24} color="#A1A1AA" />
-          <Text style={styles.navText}>History</Text>
+          <Text style={styles.navText}>Lịch sử</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem}>
           <Icon name="user" size={24} color="#489CFF" />
@@ -256,25 +266,50 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0F0F0',
     marginLeft: 48,
   },
-  logoutButton: {
-    backgroundColor: '#FB5151',
+  btnIconWrap: {
+    position: 'absolute',
+    left: 20,
+  },
+  editInfoButton: {
+    backgroundColor: '#005FAF',
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 16,
-    shadowColor: '#FB5151',
+    marginBottom: 12,
+    shadowColor: '#005FAF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  editInfoButtonText: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    fontFamily: 'Lexend',
+    textTransform: 'uppercase',
+  },
+  logoutButton: {
+    backgroundColor: '#E53935',
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    shadowColor: '#E53935',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 4,
   },
   logoutButtonText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#570008',
-    marginLeft: 8,
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#FFFFFF',
     fontFamily: 'Lexend',
+    textTransform: 'uppercase',
   },
   bottomNav: {
     position: 'absolute',

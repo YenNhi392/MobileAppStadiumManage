@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CustomerHomeStackParamList } from '../../navigation/customer/types'
+import { MOCK_BOOKINGS } from '../../data/mockBookings'
 
 type NavigationProp = NativeStackNavigationProp<CustomerHomeStackParamList, 'CustomerHistory'>
 
@@ -46,111 +47,38 @@ export function CustomerHistoryScreen() {
 
         {/* Booking List */}
         <View style={styles.bookingList}>
-          
-          {/* Confirmed Booking Card */}
-          <TouchableOpacity style={styles.bookingCard} onPress={() => navigation.navigate('BookingDetail', { bookingId: '#123456' })}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.bookingId}>#123456</Text>
-              <View style={[styles.statusBadge, { backgroundColor: '#8DFC71' }]}>
-                <Text style={[styles.statusText, { color: '#2D5A24' }]}>Đã xác nhận</Text>
+          {MOCK_BOOKINGS.map((booking) => (
+            <TouchableOpacity 
+              key={booking.id}
+              style={styles.bookingCard} 
+              onPress={() => navigation.navigate('BookingDetail', { bookingId: booking.id })}
+            >
+              <View style={styles.cardHeader}>
+                <Text style={styles.bookingId}>{booking.id}</Text>
+                <View style={[styles.statusBadge, { backgroundColor: booking.statusColor }]}>
+                  <Text style={[styles.statusText, { color: booking.statusTextColor }]}>
+                    {booking.statusText}
+                  </Text>
+                </View>
               </View>
-            </View>
-            <Text style={styles.stadiumName}>Sân Pickleball Thụy Khuê</Text>
-            
-            <View style={styles.infoRow}>
-              <Icon name="map-pin" size={14} color="#717783" />
-              <Text style={styles.infoText}>20 Thụy Khuê, Tây Hồ, Hà Nội</Text>
-            </View>
-            
-            <View style={styles.cardFooter}>
-              <View style={styles.dateTimeContainer}>
-                <Icon name="calendar" size={14} color="#414752" />
-                <Text style={styles.dateTimeText}>25/04/2026 • 18:00 - 20:00</Text>
+              <Text style={styles.stadiumName}>{booking.stadiumName}</Text>
+              
+              <View style={styles.infoRow}>
+                <Icon name="map-pin" size={14} color="#717783" />
+                <Text style={styles.infoText}>{booking.address}</Text>
               </View>
-              <View style={styles.actionButton}>
-                <Icon name="chevron-right" size={20} color="#005FAF" />
+              
+              <View style={styles.cardFooter}>
+                <View style={styles.dateTimeContainer}>
+                  <Icon name="calendar" size={14} color="#414752" />
+                  <Text style={styles.dateTimeText}>{booking.date} • {booking.timeRange}</Text>
+                </View>
+                <View style={styles.actionButton}>
+                  <Icon name="chevron-right" size={20} color="#005FAF" />
+                </View>
               </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* Pending Booking Card */}
-          <TouchableOpacity style={styles.bookingCard} onPress={() => navigation.navigate('BookingDetail', { bookingId: '#123489' })}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.bookingId}>#123489</Text>
-              <View style={[styles.statusBadge, { backgroundColor: '#D99200' }]}>
-                <Text style={[styles.statusText, { color: '#4E3200' }]}>Chờ xác nhận</Text>
-              </View>
-            </View>
-            <Text style={styles.stadiumName}>Cụm sân Tennis Bách Khoa</Text>
-            
-            <View style={styles.infoRow}>
-              <Icon name="map-pin" size={14} color="#717783" />
-              <Text style={styles.infoText}>42 Tạ Quang Bửu, Hai Bà Trưng</Text>
-            </View>
-            
-            <View style={styles.cardFooter}>
-              <View style={styles.dateTimeContainer}>
-                <Icon name="calendar" size={14} color="#414752" />
-                <Text style={styles.dateTimeText}>27/04/2026 • 06:00 - 08:00</Text>
-              </View>
-              <View style={styles.actionButton}>
-                <Icon name="chevron-right" size={20} color="#005FAF" />
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* Cancelled Booking Card */}
-          <TouchableOpacity style={styles.bookingCard} onPress={() => navigation.navigate('BookingDetail', { bookingId: '#123412' })}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.bookingId}>#123412</Text>
-              <View style={[styles.statusBadge, { backgroundColor: '#FFD3CE' }]}>
-                <Text style={[styles.statusText, { color: '#93000A' }]}>Đã huỷ</Text>
-              </View>
-            </View>
-            <Text style={styles.stadiumName}>Sân Cầu lông Mỹ Đình</Text>
-            
-            <View style={styles.infoRow}>
-              <Icon name="map-pin" size={14} color="#717783" />
-              <Text style={styles.infoText}>Lê Đức Thọ, Nam Từ Liêm, Hà Nội</Text>
-            </View>
-            
-            <View style={styles.cardFooter}>
-              <View style={styles.dateTimeContainer}>
-                <Icon name="calendar" size={14} color="#414752" />
-                <Text style={styles.dateTimeText}>20/04/2026 • 19:00 - 21:00</Text>
-              </View>
-              <View style={styles.actionButton}>
-                <Icon name="chevron-right" size={20} color="#005FAF" />
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* Confirmed Booking Card 2 */}
-          <TouchableOpacity style={styles.bookingCard} onPress={() => navigation.navigate('BookingDetail', { bookingId: '#123501' })}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.bookingId}>#123501</Text>
-              <View style={[styles.statusBadge, { backgroundColor: '#8DFC71' }]}>
-                <Text style={[styles.statusText, { color: '#2D5A24' }]}>Đã xác nhận</Text>
-              </View>
-            </View>
-            <Text style={styles.stadiumName}>Sân Bóng Đá Thượng Đình</Text>
-            
-            <View style={styles.infoRow}>
-              <Icon name="map-pin" size={14} color="#717783" />
-              <Text style={styles.infoText}>129 Nguyễn Trãi, Thanh Xuân</Text>
-            </View>
-            
-            <View style={styles.cardFooter}>
-              <View style={styles.dateTimeContainer}>
-                <Icon name="calendar" size={14} color="#414752" />
-                <Text style={styles.dateTimeText}>30/04/2026 • 17:00 - 19:00</Text>
-              </View>
-              <View style={styles.actionButton}>
-                <Icon name="chevron-right" size={20} color="#005FAF" />
-              </View>
-            </View>
-          </TouchableOpacity>
-
+            </TouchableOpacity>
+          ))}
         </View>
       </ScrollView>
 
@@ -162,11 +90,11 @@ export function CustomerHistoryScreen() {
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerSearch')}>
           <Icon name="compass" size={24} color="#A1A1AA" />
-          <Text style={styles.navText}>Explore</Text>
+          <Text style={styles.navText}>Khám phá</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem}>
           <Icon name="clock" size={24} color="#489CFF" />
-          <Text style={[styles.navText, styles.navTextActive]}>History</Text>
+          <Text style={[styles.navText, styles.navTextActive]}>Lịch sử</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerProfile')}>
           <Icon name="user" size={24} color="#A1A1AA" />
@@ -205,7 +133,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: '#FFFFFF',
-    fontFamily: 'Plus Jakarta Sans',
+    fontFamily: 'Lexend',
     textAlign: 'center',
     textTransform: 'uppercase',
   },
