@@ -6,6 +6,7 @@ import { authRoutes } from "./routes/general/auth.routes.js";
 import { superAdminAdminAccountRoutes } from "./routes/superadmin/adminaccount.routes.js";
 import superAdminCosoRoutes from "./routes/superadmin/coso.route.js";
 import sanRoute from "./routes/admin/san.route";
+import datSanCustomerRoute from "./routes/customer/datsan.route";
 
 /** Application factory for HTTP server */
 export function createApp() {
@@ -27,6 +28,8 @@ export function createApp() {
 
   app.use("/superadmin/coso", superAdminCosoRoutes);
   app.use("/admin/san", sanRoute);
+
+  app.use("/customer/datsan", datSanCustomerRoute);
 
   app.use(errorHandler);
 
