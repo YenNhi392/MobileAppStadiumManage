@@ -1,0 +1,24 @@
+export type EquipmentItem = {
+    id: string;
+    name: string;
+    price: number;
+    unit: string;
+    quantity: number;
+};
+
+export type CustomerHomeStackParamList = {
+    CustomerHome: undefined;
+    CustomerProfile: undefined;
+    CustomerHistory: undefined;
+    BookingDetail: { bookingId: string };
+    CustomerBooking: undefined;
+    CustomerBookingConfirm: { equipment?: EquipmentItem[] } | undefined;
+    CustomerTransaction: undefined;
+    CustomerTransactionSuccess: undefined;
+    CustomerWaitingConfirmBookingDetail: undefined;
+    CustomerSearch: undefined;
+    CustomerSearchTuning: undefined;
+    CustomerSearchResult: undefined;
+    CustomerEquipmentAdding: undefined;
+    // Add other customer screens here later, e.g.:
+};
