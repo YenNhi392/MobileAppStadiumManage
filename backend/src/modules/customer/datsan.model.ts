@@ -35,7 +35,7 @@ export const getKhungGioDaDat = async (maSan: string, ngayDat: string) => {
 export const getTatCaSanVaKhungGio = async () => {
   return await supabase
     .from("san")
-    .select("*, khunggio(*)") // Lấy thông tin sân, kèm theo tất cả khung giờ của nó
+    .select("*, khunggio(*), loaithethao(tenloaithethao)") // Lấy thông tin sân, kèm theo tất cả khung giờ của nó
     .eq("is_delete", 0)
     .eq("khunggio.is_delete", 0)
     .order("masan", { ascending: true });
@@ -49,6 +49,7 @@ export const getTatCaKhungGioDaDatTrongNgay = async (ngayDat: string) => {
       `
       masan,
       giobd,
+      giokt,
       phieuthue!inner (ngaylap, trangthai)
     `,
     )

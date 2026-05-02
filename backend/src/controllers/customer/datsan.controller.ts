@@ -68,16 +68,25 @@ export const layToanBoSanVaKhungGio = async (req: Request, res: Response) => {
 
     const danhSachHienThi = sanRes.data.map((san: any) => {
       // Lọc ra những giờ đã đặt CHỈ THUỘC VỀ SÂN NÀY
-      const gioDaDatCuaSanNay = daDatRes.data
-        .filter((item: any) => item.masan === san.masan)
-        .map((item: any) => item.giobd);
+      const chiTietDatCuaSanNay = daDatRes.data.filter(
+        (item: any) => item.masan === san.masan,
+      );
 
-      // Dán nhãn isBooked cho từng khung giờ của sân này
+      // Dán nhãn isBooked cho từng khung giờ
       const khungGioDaXuLy = (san.khunggio || [])
-        .map((kg: any) => ({
-          ...kg,
-          isBooked: gioDaDatCuaSanNay.includes(kg.giobatdau),
-        }))
+        .map((kg: any) => {
+          // Dùng hàm .some() để kiểm tra: Khung giờ này có bị trùng với BẤT KỲ phiếu thuê nào không?
+          const biTrung = chiTietDatCuaSanNay.some((ct: any) => {
+            // Logic: Khung giờ Admin bị khóa NẾU giờ bắt đầu của nó nằm từ [Giờ BĐ của khách] cho đến sát [Giờ KT của khách]
+            // Ví dụ khách đá 16:00 -> 18:00. Thì khung 16:00 và 17:00 sẽ bị dính (>= 16 và < 18).
+            return kg.giobatdau >= ct.giobd && kg.giobatdau < ct.giokt;
+          });
+
+          return {
+            ...kg,
+            isBooked: biTrung,
+          };
+        })
         .sort((a: any, b: any) => a.giobatdau.localeCompare(b.giobatdau)); // Sắp xếp giờ từ sáng đến tối cho đẹp
 
       // Trả về cấu trúc 1 sân bao gồm mảng khung giờ bên trong
