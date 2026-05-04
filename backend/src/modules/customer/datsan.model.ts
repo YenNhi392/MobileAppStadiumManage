@@ -32,10 +32,11 @@ export const getKhungGioDaDat = async (maSan: string, ngayDat: string) => {
 };
 
 // Lấy tất cả sân và gộp luôn mảng khunggio của từng sân vào
-export const getTatCaSanVaKhungGio = async () => {
+export const getTatCaSanVaKhungGio = async (macs:string) => {
   return await supabase
     .from("san")
     .select("*, khunggio(*), loaithethao(tenloaithethao)") // Lấy thông tin sân, kèm theo tất cả khung giờ của nó
+    .eq('macs', macs)
     .eq("is_delete", 0)
     .eq("khunggio.is_delete", 0)
     .order("masan", { ascending: true });

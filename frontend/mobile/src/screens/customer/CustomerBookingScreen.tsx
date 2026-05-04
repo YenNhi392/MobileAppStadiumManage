@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useRoute, useNavigation } from '@react-navigation/native';
 import { useBooking } from '../../context/BookingContext';
 import { datSanService } from '../../services/customer/datsan.service';
 import { SanHienThi } from '../../types/customer';
@@ -25,6 +25,10 @@ export function CustomerBookingScreen() {
   const [selectedSlots, setSelectedSlots] = useState<Record<string, string[]>>(
     {},
   );
+  const route = useRoute();
+
+  // Lấy macs từ màn hình trước gửi sang
+  const { macs } = route.params as { macs: string };
 
   const [courtsData, setCourtsData] = useState<SanHienThi[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -69,11 +73,14 @@ export function CustomerBookingScreen() {
         const day = String(selectedDate.getDate()).padStart(2, '0');
         const formattedDate = `${year}-${month}-${day}`;
 
-        const data = await datSanService.layDanhSachSanTheoNgay(formattedDate);
+        const data = await datSanService.layDanhSachSanTheoNgay(
+          `${formattedDate}&macs=${macs}`,
+        );
         setCourtsData(data);
       } catch (error) {
+        console.error(error);
       } finally {
-        setIsLoading(false);
+        // setIsLoading(false);
       }
     };
 
@@ -196,7 +203,7 @@ export function CustomerBookingScreen() {
           <View key={court.masan} style={styles.courtCard}>
             {/* Field Information Card */}
             <View style={styles.fieldInfoContainer}>
-              {/* 1. Phần hình ảnh tràn viền */}
+              {/* Phần hình ảnh tràn viền */}
               {court.hinhanh ? (
                 <Image
                   source={{ uri: court.hinhanh }}
@@ -209,7 +216,7 @@ export function CustomerBookingScreen() {
                 </View>
               )}
 
-              {/* 2. Phần chi tiết tên và Tag nằm bên dưới */}
+              {/* Phần chi tiết tên và Tag nằm bên dưới */}
               <View style={styles.fieldDetails}>
                 <Text style={styles.fieldName}>{court.tensan}</Text>
 
@@ -224,7 +231,6 @@ export function CustomerBookingScreen() {
 
                   <View style={styles.tag}>
                     <Icon name="maximize" size={14} color="#414752" />
-                    {/* Chỗ này mình đang set cứng kích thước, nếu DB bạn có cột kichthuoc thì lôi ra nhé */}
                     <Text style={styles.tagText}>10m x 20m</Text>
                   </View>
                 </View>
@@ -514,7 +520,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fieldInfoContainer: {
-    // Xóa flexDirection: 'row' và padding cũ đi để ảnh tràn viền
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
   },
@@ -572,7 +577,8 @@ const styles = StyleSheet.create({
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
+    gap: 12,
   },
   slotItem: {
     width: '31%',
