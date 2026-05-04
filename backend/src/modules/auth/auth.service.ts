@@ -12,7 +12,6 @@ const OTP_COOLDOWN_SECONDS = 60;
 const OTP_VERIFIED_TTL_MINUTES = 10;
 const OTP_PURPOSES = ['register', 'reset_password'] as const;
 export type OtpPurpose = (typeof OTP_PURPOSES)[number];
-
 export interface RegisterInput {
   fullName: string;
   username: string;
