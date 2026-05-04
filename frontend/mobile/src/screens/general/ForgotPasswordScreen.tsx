@@ -11,11 +11,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/types';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { http } from '../../services/http';
 
 const { width, height } = Dimensions.get('window');
 
@@ -54,8 +57,10 @@ const ForgotPasswordScreen: React.FC = () => {
     newPassword: '',
     confirmPassword: '',
   });
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
 
   const orbSize = width * 0.8;
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
@@ -68,6 +73,104 @@ const ForgotPasswordScreen: React.FC = () => {
     }
     navigation.navigate('Login');
   };
+
+  const updateField = (field: keyof typeof formData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (field === 'email') {
+      setOtpVerified(false);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    if (isSendingOtp) return;
+
+    const email = formData.email.trim().toLowerCase();
+    if (!email) {
+      Alert.alert('Thiếu email', 'Vui lòng nhập email để nhận OTP.');
+      return;
+    }
+
+    try {
+      setIsSendingOtp(true);
+      await http.post('/auth/otp/send', {
+        email,
+        purpose: 'reset_password',
+      });
+      setOtpVerified(false);
+      Alert.alert('Đã gửi OTP', 'Vui lòng kiểm tra email của bạn.');
+    } catch (error: any) {
+      const message = error?.response?.data?.error ?? error?.message ?? 'Không thể gửi OTP.';
+      Alert.alert('Gửi OTP thất bại', message);
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (isVerifyingOtp) return;
+
+    const email = formData.email.trim().toLowerCase();
+    const otp = formData.otp.trim();
+    if (!email || !otp) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập email và OTP.');
+      return;
+    }
+
+    try {
+      setIsVerifyingOtp(true);
+      await http.post('/auth/otp/verify', {
+        email,
+        purpose: 'reset_password',
+        otp,
+      });
+      setOtpVerified(true);
+      Alert.alert('Xác thực thành công', 'OTP hợp lệ. Bạn có thể đặt lại mật khẩu.');
+    } catch (error: any) {
+      setOtpVerified(false);
+      const message = error?.response?.data?.error ?? error?.message ?? 'Không thể xác thực OTP.';
+      Alert.alert('Xác thực OTP thất bại', message);
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (isSubmitting) return;
+
+    const email = formData.email.trim().toLowerCase();
+    const newPassword = formData.newPassword.trim();
+    const confirmPassword = formData.confirmPassword.trim();
+
+    if (!email || !newPassword || !confirmPassword) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập đầy đủ email và mật khẩu mới.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      Alert.alert('Mật khẩu chưa khớp', 'Mật khẩu mới và xác nhận mật khẩu phải giống nhau.');
+      return;
+    }
+    if (!otpVerified) {
+      Alert.alert('Chưa xác thực OTP', 'Vui lòng xác thực OTP trước khi đổi mật khẩu.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await http.post('/auth/reset-password-by-otp', {
+        email,
+        newPassword,
+        confirmPassword,
+      });
+      Alert.alert('Thành công', 'Đổi mật khẩu thành công.', [{ text: 'OK', onPress: goToLogin }]);
+    } catch (error: any) {
+      const message =
+        error?.response?.data?.error ?? error?.message ?? 'Không thể đặt lại mật khẩu.';
+      Alert.alert('Đổi mật khẩu thất bại', message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" />
@@ -110,6 +213,8 @@ const ForgotPasswordScreen: React.FC = () => {
                   placeholder="+1 (555) 000-0000"
                   placeholderTextColor="rgba(90, 92, 92, 0.40)"
                   keyboardType="phone-pad"
+                  value={formData.phone}
+                  onChangeText={(value) => updateField('phone', value)}
                 />
               </View>
             </View>
@@ -120,15 +225,26 @@ const ForgotPasswordScreen: React.FC = () => {
                 <Icon name="mail" size={18} color="#008BFF" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="+1 (555) 000-0000"
+                  placeholder="example@email.com"
                   placeholderTextColor="rgba(90, 92, 92, 0.40)"
                   keyboardType="email-address"
+                  autoCapitalize="none"
+                  value={formData.email}
+                  onChangeText={(value) => updateField('email', value)}
                 />
               </View>
             </View>
 
-            <TouchableOpacity style={styles.otpActionBtn}>
-              <Text style={styles.otpActionText}>GỬI MÃ OTP</Text>
+            <TouchableOpacity
+              style={[styles.otpActionBtn, isSendingOtp && styles.otpActionBtnDisabled]}
+              onPress={handleSendOtp}
+              disabled={isSendingOtp}
+            >
+              {isSendingOtp ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.otpActionText}>GỬI MÃ OTP</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.inputGroup}>
@@ -140,12 +256,22 @@ const ForgotPasswordScreen: React.FC = () => {
                   placeholder="Nhập mã gồm 6 số"
                   placeholderTextColor="rgba(90, 92, 92, 0.40)"
                   keyboardType="number-pad"
+                  value={formData.otp}
+                  onChangeText={(value) => updateField('otp', value)}
                 />
               </View>
             </View>
 
-            <TouchableOpacity style={styles.otpActionBtn}>
-              <Text style={styles.otpActionText}>XÁC NHẬN OTP</Text>
+            <TouchableOpacity
+              style={[styles.otpActionBtn, isVerifyingOtp && styles.otpActionBtnDisabled]}
+              onPress={handleVerifyOtp}
+              disabled={isVerifyingOtp}
+            >
+              {isVerifyingOtp ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.otpActionText}>{otpVerified ? 'OTP ĐÃ XÁC THỰC' : 'XÁC NHẬN OTP'}</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.inputGroup}>
@@ -157,6 +283,8 @@ const ForgotPasswordScreen: React.FC = () => {
                   placeholder="••••••••"
                   secureTextEntry={!showNewPassword}
                   placeholderTextColor="rgba(90, 92, 92, 0.40)"
+                  value={formData.newPassword}
+                  onChangeText={(value) => updateField('newPassword', value)}
                 />
                 <TouchableOpacity style={styles.passwordToggle} onPress={() => setShowNewPassword(prev => !prev)}>
                   <Image
@@ -180,6 +308,8 @@ const ForgotPasswordScreen: React.FC = () => {
                   placeholder="••••••••"
                   secureTextEntry={!showConfirmPassword}
                   placeholderTextColor="rgba(90, 92, 92, 0.40)"
+                  value={formData.confirmPassword}
+                  onChangeText={(value) => updateField('confirmPassword', value)}
                 />
                 <TouchableOpacity style={styles.passwordToggle} onPress={() => setShowConfirmPassword(prev => !prev)}>
                   <Image
@@ -195,8 +325,16 @@ const ForgotPasswordScreen: React.FC = () => {
             </View>
           </View>
 
-          <TouchableOpacity style={styles.submitBtn} onPress={goToLogin}>
-            <Text style={styles.submitBtnText}>XÁC NHẬN</Text>
+          <TouchableOpacity
+            style={[styles.submitBtn, isSubmitting && styles.submitBtnDisabled]}
+            onPress={handleResetPassword}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.submitBtnText}>XÁC NHẬN</Text>
+            )}
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -226,8 +364,10 @@ const styles = StyleSheet.create({
   passwordToggle: { padding: 6, marginLeft: 8 },
   passwordToggleIcon: { width: 18, height: 18, tintColor: '#717783', resizeMode: 'contain' },
   otpActionBtn: { backgroundColor: '#59A2FF', height: 28, borderRadius: 14, alignSelf: 'flex-end', paddingHorizontal: 15, justifyContent: 'center', marginBottom: 15 },
+  otpActionBtnDisabled: { opacity: 0.7 },
   otpActionText: { color: 'white', fontSize: 16, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.9 },
   submitBtn: { height: 50, backgroundColor: '#008BFF', borderRadius: 30, justifyContent: 'center', alignItems: 'center', marginTop: 30, elevation: 5, shadowColor: '#59A2FF', shadowOpacity: 0.2, shadowRadius: 10 },
+  submitBtnDisabled: { opacity: 0.7 },
   submitBtnText: { color: 'white', fontSize: 24, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.9, fontFamily: 'Plus Jakarta Sans' },
 });
 

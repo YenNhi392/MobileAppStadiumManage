@@ -6,7 +6,10 @@ import {
   getProfileByUserId,
   loginWithPassword,
   registerWithPassword,
+  resetPasswordByOtp,
+  sendEmailOtp,
   updateProfileByUserId,
+  verifyEmailOtp,
 } from '../../modules/auth/auth.service.js';
 
 export const registerController = asyncHandler(async (req: Request, res: Response) => {
@@ -93,5 +96,27 @@ export const changeMyPasswordController = asyncHandler(async (req: Request, res:
   };
 
   const result = await changePasswordByUserId(userId, oldPassword ?? '', newPassword ?? '');
+  res.status(200).json(result);
+});
+
+export const sendOtpController = asyncHandler(async (req: Request, res: Response) => {
+  const { email, purpose } = req.body as { email?: string; purpose?: string };
+  const result = await sendEmailOtp(email ?? '', purpose ?? '');
+  res.status(200).json(result);
+});
+
+export const verifyOtpController = asyncHandler(async (req: Request, res: Response) => {
+  const { email, purpose, otp } = req.body as { email?: string; purpose?: string; otp?: string };
+  const result = await verifyEmailOtp(email ?? '', purpose ?? '', otp ?? '');
+  res.status(200).json(result);
+});
+
+export const resetPasswordByOtpController = asyncHandler(async (req: Request, res: Response) => {
+  const { email, newPassword, confirmPassword } = req.body as {
+    email?: string;
+    newPassword?: string;
+    confirmPassword?: string;
+  };
+  const result = await resetPasswordByOtp(email ?? '', newPassword ?? '', confirmPassword ?? '');
   res.status(200).json(result);
 });

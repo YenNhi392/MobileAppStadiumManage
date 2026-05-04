@@ -1,9 +1,17 @@
 import { HttpError } from '../../common/httperror.js';
-import { supabaseClient } from '../../config/supabase.js';
+import { supabaseAdminClient as supabaseClient } from '../../config/supabase.js';
 import { createHash, randomBytes } from 'crypto';
+import { sendOtpMail } from '../../mail/mail.service.js';
 
 const ACCOUNT_TABLE = 'taikhoan';
+const OTP_TABLE = 'email_otps';
 const CUSTOMER_ROLE = 'customer';
+const OTP_EXPIRES_MINUTES = 5;
+const OTP_MAX_ATTEMPTS = 5;
+const OTP_COOLDOWN_SECONDS = 60;
+const OTP_VERIFIED_TTL_MINUTES = 10;
+const OTP_PURPOSES = ['register', 'reset_password'] as const;
+export type OtpPurpose = (typeof OTP_PURPOSES)[number];
 
 export interface RegisterInput {
   fullName: string;
@@ -18,9 +26,25 @@ function hashPasswordSha256(rawPassword: string) {
   return createHash('sha256').update(rawPassword).digest('hex');
 }
 
+function hashOtp(rawOtp: string) {
+  return createHash('sha256').update(rawOtp).digest('hex');
+}
+
 function generateUserId(prefix = 'TK') {
   const randomPart = randomBytes(6).toString('hex').toUpperCase();
   return `${prefix}${randomPart}`;
+}
+
+function generateOtpCode() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+function normalizeOtpPurpose(purpose: string): OtpPurpose {
+  const normalized = purpose.trim().toLowerCase() as OtpPurpose;
+  if (!OTP_PURPOSES.includes(normalized)) {
+    throw new HttpError(400, 'purpose không hợp lệ.');
+  }
+  return normalized;
 }
 
 function normalizeRole(role?: string) {
@@ -50,6 +74,28 @@ function mapSupabaseError(message?: string) {
   return message ?? 'Đã xảy ra lỗi từ Supabase.';
 }
 
+async function assertRecentVerifiedOtp(email: string, purpose: OtpPurpose) {
+  const verifiedAfter = new Date(Date.now() - OTP_VERIFIED_TTL_MINUTES * 60 * 1000).toISOString();
+  const { data, error } = await supabaseClient
+    .from(OTP_TABLE)
+    .select('id')
+    .eq('email', email)
+    .eq('purpose', purpose)
+    .eq('is_used', true)
+    .not('used_at', 'is', null)
+    .gte('used_at', verifiedAfter)
+    .order('used_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    throw new HttpError(400, mapSupabaseError(error.message));
+  }
+  if (!data) {
+    throw new HttpError(400, 'Vui lòng xác thực OTP trước khi tiếp tục.');
+  }
+}
+
 export async function registerWithPassword(input: RegisterInput) {
   const fullName = input.fullName.trim();
   const username = input.username.trim();
@@ -63,6 +109,8 @@ export async function registerWithPassword(input: RegisterInput) {
   if (input.password !== input.confirmPassword) {
     throw new HttpError(400, 'Mật khẩu và xác nhận mật khẩu phải trùng khớp.');
   }
+
+  await assertRecentVerifiedOtp(email, 'register');
 
   const { data: existedProfile, error: existedProfileError } = await supabaseClient
     .from(ACCOUNT_TABLE)
@@ -102,6 +150,165 @@ export async function registerWithPassword(input: RegisterInput) {
   }
 
   return createdProfile;
+}
+
+export async function sendEmailOtp(emailInput: string, purposeInput: string) {
+  const email = emailInput.trim().toLowerCase();
+  const purpose = normalizeOtpPurpose(purposeInput);
+
+  if (!email) {
+    throw new HttpError(400, 'Email là bắt buộc.');
+  }
+
+  const cooldownTime = new Date(Date.now() - OTP_COOLDOWN_SECONDS * 1000).toISOString();
+  const { data: recentOtp, error: recentOtpError } = await supabaseClient
+    .from(OTP_TABLE)
+    .select('id')
+    .eq('email', email)
+    .eq('purpose', purpose)
+    .gte('created_at', cooldownTime)
+    .limit(1)
+    .maybeSingle();
+
+  if (recentOtpError) {
+    throw new HttpError(400, mapSupabaseError(recentOtpError.message));
+  }
+  if (recentOtp) {
+    throw new HttpError(429, `Vui lòng chờ ${OTP_COOLDOWN_SECONDS} giây trước khi gửi lại OTP.`);
+  }
+
+  const otpCode = generateOtpCode();
+  const expiresAt = new Date(Date.now() + OTP_EXPIRES_MINUTES * 60 * 1000).toISOString();
+
+  const { error: insertError } = await supabaseClient.from(OTP_TABLE).insert({
+    email,
+    purpose,
+    otp_hash: hashOtp(otpCode),
+    expires_at: expiresAt,
+    attempt_count: 0,
+    is_used: false,
+  });
+
+  if (insertError) {
+    throw new HttpError(400, mapSupabaseError(insertError.message));
+  }
+
+  await sendOtpMail(email, otpCode, purpose);
+
+  return {
+    success: true,
+    expiresInSeconds: OTP_EXPIRES_MINUTES * 60,
+    cooldownSeconds: OTP_COOLDOWN_SECONDS,
+  };
+}
+
+export async function verifyEmailOtp(emailInput: string, purposeInput: string, otpInput: string) {
+  const email = emailInput.trim().toLowerCase();
+  const purpose = normalizeOtpPurpose(purposeInput);
+  const otp = otpInput.trim();
+
+  if (!email || !otp) {
+    throw new HttpError(400, 'Email và OTP là bắt buộc.');
+  }
+
+  const { data: latestOtp, error: latestOtpError } = await supabaseClient
+    .from(OTP_TABLE)
+    .select('id, otp_hash, expires_at, attempt_count, is_used')
+    .eq('email', email)
+    .eq('purpose', purpose)
+    .eq('is_used', false)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (latestOtpError) {
+    throw new HttpError(400, mapSupabaseError(latestOtpError.message));
+  }
+  if (!latestOtp) {
+    throw new HttpError(404, 'Không tìm thấy OTP hợp lệ.');
+  }
+
+  if (latestOtp.attempt_count >= OTP_MAX_ATTEMPTS) {
+    throw new HttpError(429, 'OTP đã bị khóa do nhập sai quá nhiều lần.');
+  }
+
+  if (new Date(latestOtp.expires_at).getTime() < Date.now()) {
+    throw new HttpError(400, 'OTP đã hết hạn.');
+  }
+
+  const isCorrectOtp = hashOtp(otp) === latestOtp.otp_hash;
+  if (!isCorrectOtp) {
+    await supabaseClient
+      .from(OTP_TABLE)
+      .update({ attempt_count: (latestOtp.attempt_count ?? 0) + 1 })
+      .eq('id', latestOtp.id);
+
+    throw new HttpError(400, 'OTP không chính xác.');
+  }
+
+  const { error: updateError } = await supabaseClient
+    .from(OTP_TABLE)
+    .update({
+      is_used: true,
+      used_at: new Date().toISOString(),
+    })
+    .eq('id', latestOtp.id);
+
+  if (updateError) {
+    throw new HttpError(400, mapSupabaseError(updateError.message));
+  }
+
+  return { success: true, verified: true };
+}
+
+export async function resetPasswordByOtp(
+  emailInput: string,
+  newPasswordInput: string,
+  confirmPasswordInput: string,
+) {
+  const email = emailInput.trim().toLowerCase();
+  const newPassword = newPasswordInput.trim();
+  const confirmPassword = confirmPasswordInput.trim();
+
+  if (!email || !newPassword || !confirmPassword) {
+    throw new HttpError(400, 'Email, mật khẩu mới và xác nhận mật khẩu là bắt buộc.');
+  }
+  if (newPassword.length < 6) {
+    throw new HttpError(400, 'Mật khẩu mới phải có ít nhất 6 ký tự.');
+  }
+  if (newPassword !== confirmPassword) {
+    throw new HttpError(400, 'Mật khẩu mới và xác nhận mật khẩu phải trùng khớp.');
+  }
+
+  await assertRecentVerifiedOtp(email, 'reset_password');
+
+  const { data: account, error: accountError } = await supabaseClient
+    .from(ACCOUNT_TABLE)
+    .select('userid, is_delete')
+    .eq('email', email)
+    .maybeSingle();
+
+  if (accountError) {
+    throw new HttpError(400, mapSupabaseError(accountError.message));
+  }
+  if (!account) {
+    throw new HttpError(404, 'Không tìm thấy tài khoản theo email này.');
+  }
+  if (account.is_delete) {
+    throw new HttpError(403, 'Tài khoản đã bị vô hiệu hóa.');
+  }
+
+  const { error: updateError } = await supabaseClient
+    .from(ACCOUNT_TABLE)
+    .update({ passwordhash: hashPasswordSha256(newPassword) })
+    .eq('userid', account.userid)
+    .eq('is_delete', 0);
+
+  if (updateError) {
+    throw new HttpError(400, mapSupabaseError(updateError.message));
+  }
+
+  return { success: true };
 }
 
 export async function loginWithPassword(accountOrPhone: string, password: string) {
