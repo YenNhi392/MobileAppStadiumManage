@@ -69,8 +69,9 @@ const RegisterScreen: React.FC = () => {
     confirmPassword: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
 
   const orbSize = width * 0.8;
   const updateField = (field: keyof typeof formData, value: string) => {
@@ -78,6 +79,63 @@ const RegisterScreen: React.FC = () => {
       ...prev,
       [field]: value,
     }));
+
+    if (field === 'email') {
+      setOtpVerified(false);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    if (isSendingOtp) return;
+
+    const email = formData.email.trim().toLowerCase();
+    if (!email) {
+      Alert.alert('Thiếu email', 'Vui lòng nhập email để nhận OTP.');
+      return;
+    }
+
+    try {
+      setIsSendingOtp(true);
+      await http.post('/auth/otp/send', {
+        email,
+        purpose: 'register',
+      });
+      setOtpVerified(false);
+      Alert.alert('Đã gửi OTP', 'Vui lòng kiểm tra email của bạn.');
+    } catch (error: any) {
+      const message = error?.response?.data?.error ?? error?.message ?? 'Không thể gửi OTP.';
+      Alert.alert('Gửi OTP thất bại', message);
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (isVerifyingOtp) return;
+
+    const email = formData.email.trim().toLowerCase();
+    const otp = formData.otp.trim();
+    if (!email || !otp) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập email và mã OTP.');
+      return;
+    }
+
+    try {
+      setIsVerifyingOtp(true);
+      await http.post('/auth/otp/verify', {
+        email,
+        purpose: 'register',
+        otp,
+      });
+      setOtpVerified(true);
+      Alert.alert('Xác thực thành công', 'OTP hợp lệ, bạn có thể đăng ký tài khoản.');
+    } catch (error: any) {
+      setOtpVerified(false);
+      const message = error?.response?.data?.error ?? error?.message ?? 'Không thể xác thực OTP.';
+      Alert.alert('Xác thực OTP thất bại', message);
+    } finally {
+      setIsVerifyingOtp(false);
+    }
   };
 
   const handleRegister = async () => {
@@ -98,6 +156,10 @@ const RegisterScreen: React.FC = () => {
 
     if (formData.password !== formData.confirmPassword) {
       Alert.alert('Mật khẩu chưa khớp', 'Mật khẩu và xác nhận mật khẩu phải giống nhau.');
+      return;
+    }
+    if (!otpVerified) {
+      Alert.alert('Chưa xác thực OTP', 'Vui lòng gửi và xác thực OTP trước khi đăng ký.');
       return;
     }
 
@@ -218,8 +280,16 @@ const RegisterScreen: React.FC = () => {
               </View>
             </View>
 
-            <TouchableOpacity style={styles.otpActionBtn}>
-              <Text style={styles.otpActionText}>GỬI MÃ OTP</Text>
+            <TouchableOpacity
+              style={[styles.otpActionBtn, isSendingOtp && styles.otpActionBtnDisabled]}
+              onPress={handleSendOtp}
+              disabled={isSendingOtp}
+            >
+              {isSendingOtp ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.otpActionText}>GỬI MÃ OTP</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.inputGroup}>
@@ -237,8 +307,16 @@ const RegisterScreen: React.FC = () => {
               </View>
             </View>
 
-            <TouchableOpacity style={styles.otpActionBtn}>
-              <Text style={styles.otpActionText}>XÁC NHẬN OTP</Text>
+            <TouchableOpacity
+              style={[styles.otpActionBtn, isVerifyingOtp && styles.otpActionBtnDisabled]}
+              onPress={handleVerifyOtp}
+              disabled={isVerifyingOtp}
+            >
+              {isVerifyingOtp ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.otpActionText}>{otpVerified ? 'OTP ĐÃ XÁC THỰC' : 'XÁC NHẬN OTP'}</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.inputGroup}>
@@ -338,6 +416,7 @@ const styles = StyleSheet.create({
   passwordToggle: { padding: 6, marginLeft: 8 },
   passwordToggleIcon: { width: 18, height: 18, tintColor: '#717783', resizeMode: 'contain' },
   otpActionBtn: { backgroundColor: '#59A2FF', height: 28, borderRadius: 14, alignSelf: 'flex-end', paddingHorizontal: 15, justifyContent: 'center', marginBottom: 15 },
+  otpActionBtnDisabled: { opacity: 0.7 },
   otpActionText: { color: 'white', fontSize: 12, fontWeight: '700' },
   submitBtn: { height: 60, backgroundColor: '#008BFF', borderRadius: 30, justifyContent: 'center', alignItems: 'center', marginTop: 20, elevation: 5, shadowColor: '#59A2FF', shadowOpacity: 0.2, shadowRadius: 10 },
   submitBtnDisabled: { opacity: 0.7 },

@@ -1,0 +1,9 @@
+# Copy this file to backend/mail.properties and fill your real credentials.
+
+mail.host=smtp.gmail.com
+mail.port=587
+mail.secure=false
+mail.user=your_email@gmail.com
+mail.pass=your_app_password
+mail.from_name=Rensta
+mail.from_email=your_email@gmail.com
