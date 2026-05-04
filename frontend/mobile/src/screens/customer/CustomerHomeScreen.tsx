@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -8,25 +8,51 @@ import {
   ScrollView,
   TouchableOpacity,
   Platform,
-  StatusBar
-} from 'react-native'
-import Icon from 'react-native-vector-icons/Feather'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
+  StatusBar,
+  ActivityIndicator,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { coSoService } from '../../services/customer/coso.service';
 
 export function CustomerHomeScreen() {
-  const insets = useSafeAreaInsets()
-  const navigation = useNavigation()
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation<any>();
+
+  // Tạo state lưu dữ liệu
+  const [danhSachCoSo, setDanhSachCoSo] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Gọi API khi Screen vừa mở
+  useEffect(() => {
+    const fetchCoSo = async () => {
+      try {
+        const data = await coSoService.layDanhSachCoSo();
+        setDanhSachCoSo(data);
+      } catch (error) {
+        console.error('Lỗi tải danh sách cơ sở:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchCoSo();
+  }, []);
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
+
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>RENSTA</Text>
       </View>
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Hero Section */}
         <View style={styles.heroSection}>
           <Image
@@ -34,9 +60,19 @@ export function CustomerHomeScreen() {
             style={styles.heroImage}
           />
           <View style={styles.searchOverlay}>
-            <TouchableOpacity style={styles.searchContainer} onPress={() => navigation.navigate('CustomerSearch' as never)}>
-              <Icon name="search" size={20} color="#005CA9" style={styles.searchIcon} />
-              <Text style={styles.searchPlaceholder}>Tìm kiếm sân vận động...</Text>
+            <TouchableOpacity
+              style={styles.searchContainer}
+              onPress={() => navigation.navigate('CustomerSearch' as never)}
+            >
+              <Icon
+                name="search"
+                size={20}
+                color="#005CA9"
+                style={styles.searchIcon}
+              />
+              <Text style={styles.searchPlaceholder}>
+                Tìm kiếm sân vận động...
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -45,72 +81,93 @@ export function CustomerHomeScreen() {
         <View style={styles.recommendedSection}>
           <Text style={styles.sectionTitle}>Lên kèo ngay thôi bạn ơi</Text>
 
-          {/* Field Card 1 */}
-          <View style={styles.fieldCard}>
-            <Image
-              source={require('../../assets/icon/SanbongCUS.png')}
-              style={styles.cardImage}
+          {/* Hiển thị dữ liệu */}
+          {isLoading ? (
+            <ActivityIndicator
+              size="large"
+              color="#59A2FF"
+              style={{ marginTop: 30 }}
             />
-            <View style={styles.cardContent}>
-              <Text style={styles.cardTitle}>Sân bóng Chảo Lửa</Text>
-              <View style={styles.locationContainer}>
-                <Icon name="map-pin" size={14} color="#414752" />
-                <Text style={styles.locationText}>2.5 km • Q. Tân Bình</Text>
-              </View>
-              <View style={styles.cardFooter}>
-                <Text style={styles.priceText}>350k /h</Text>
-                <TouchableOpacity style={styles.bookButton} onPress={() => navigation.navigate('CustomerBooking' as never)}>
-                  <Text style={styles.bookButtonText}>Đặt ngay</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
+          ) : (
+            danhSachCoSo.map(item => (
+              <View key={item.macs} style={styles.fieldCard}>
+                {/* Lấy link ảnh từ DB */}
+                <Image
+                  source={{ uri: item.hinhanh }}
+                  style={styles.cardImage}
+                  resizeMode="cover"
+                />
+                <View style={styles.cardContent}>
+                  {/* Lấy Tên và Địa chỉ từ DB */}
+                  <Text style={styles.cardTitle}>{item.tencs}</Text>
+                  <View style={styles.locationContainer}>
+                    <Icon name="map-pin" size={14} color="#414752" />
+                    <Text style={styles.locationText} numberOfLines={1}>
+                      {item.diachi}
+                    </Text>
+                  </View>
 
-          {/* Field Card 2 */}
-          <View style={styles.fieldCard}>
-            <Image
-              source={require('../../assets/icon/SanbongCUS.png')}
-              style={styles.cardImage}
-            />
-            <View style={styles.cardContent}>
-              <Text style={styles.cardTitle}>Sân Cầu Lông Kỳ Hòa</Text>
-              <View style={styles.locationContainer}>
-                <Icon name="map-pin" size={14} color="#414752" />
-                <Text style={styles.locationText}>4.1 km • Q. 10</Text>
-              </View>
-              <View style={styles.cardFooter}>
-                <Text style={styles.priceText}>120k /h</Text>
-                <TouchableOpacity style={styles.bookButton} onPress={() => navigation.navigate('CustomerBooking' as never)}>
-                  <Text style={styles.bookButtonText}>Đặt ngay</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
+                  <View style={styles.cardFooter}>
+                    {/* Tạm thời để giá mặc định, sau này DB có min_price/max_price tính sau */}
+                    <Text style={styles.priceText}>Từ 150k /h</Text>
 
+                    {/* Gửi macs sang màn hình booking */}
+                    <TouchableOpacity
+                      style={styles.bookButton}
+                      onPress={() =>
+                        navigation.navigate('CustomerBooking', {
+                          macs: item.macs,
+                        })
+                      }
+                    >
+                      <Text style={styles.bookButtonText}>Đặt ngay</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            ))
+          )}
         </View>
       </ScrollView>
 
       {/* Bottom Navigation Mockup */}
-      <View style={[styles.bottomNav, { paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom, 20) : 0 }]}>
+      <View
+        style={[
+          styles.bottomNav,
+          {
+            paddingBottom:
+              Platform.OS === 'ios' ? Math.max(insets.bottom, 20) : 0,
+          },
+        ]}
+      >
         <TouchableOpacity style={styles.navItem}>
           <Icon name="home" size={24} color="#489CFF" />
           <Text style={[styles.navText, styles.navTextActive]}>Trang chủ</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerSearch' as never)}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => navigation.navigate('CustomerSearch' as never)}
+        >
           <Icon name="compass" size={24} color="#A1A1AA" />
           <Text style={styles.navText}>Khám phá</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerHistory' as never)}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => navigation.navigate('CustomerHistory' as never)}
+        >
           <Icon name="clock" size={24} color="#A1A1AA" />
           <Text style={styles.navText}>Lịch sử</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerProfile' as never)}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => navigation.navigate('CustomerProfile' as never)}
+        >
           <Icon name="user" size={24} color="#A1A1AA" />
           <Text style={styles.navText}>Cá nhân</Text>
         </TouchableOpacity>
       </View>
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -292,5 +349,4 @@ const styles = StyleSheet.create({
     color: '#489CFF',
     fontWeight: '700',
   },
-})
-
+});
