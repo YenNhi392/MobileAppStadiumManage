@@ -46,18 +46,22 @@ export const layDanhSachKhungGio = async (req: Request, res: Response) => {
 
 export const layToanBoSanVaKhungGio = async (req: Request, res: Response) => {
   try {
-    const ngayDat = req.query.date as string;
+    const { date, macs } = req.query;
 
-    if (!ngayDat) {
+    if (!date) {
       return res
         .status(400)
         .json({ message: "Vui lòng cung cấp ngày muốn đặt (date)" });
     }
 
+    if (!macs) {
+      return res.status(400).json({ message: "Thiếu mã cơ sở (macs)" });
+    }
+
     // Chạy song song
     const [sanRes, daDatRes] = await Promise.all([
-      datSanModel.getTatCaSanVaKhungGio(),
-      datSanModel.getTatCaKhungGioDaDatTrongNgay(ngayDat),
+      datSanModel.getTatCaSanVaKhungGio(macs as string),
+      datSanModel.getTatCaKhungGioDaDatTrongNgay(date as string),
     ]);
 
     if (sanRes.error) throw sanRes.error;
@@ -77,9 +81,12 @@ export const layToanBoSanVaKhungGio = async (req: Request, res: Response) => {
         .map((kg: any) => {
           // Dùng hàm .some() để kiểm tra: Khung giờ này có bị trùng với BẤT KỲ phiếu thuê nào không?
           const biTrung = chiTietDatCuaSanNay.some((ct: any) => {
-            // Logic: Khung giờ Admin bị khóa NẾU giờ bắt đầu của nó nằm từ [Giờ BĐ của khách] cho đến sát [Giờ KT của khách]
-            // Ví dụ khách đá 16:00 -> 18:00. Thì khung 16:00 và 17:00 sẽ bị dính (>= 16 và < 18).
-            return kg.giobatdau >= ct.giobd && kg.giobatdau < ct.giokt;
+            // Bắt buộc cắt lấy 5 ký tự đầu (HH:mm) để chuẩn hóa form trước khi so sánh
+            const gioBdKhung = kg.giobatdau.slice(0, 5);
+            const gioBdKhach = ct.giobd.slice(0, 5);
+            const gioKtKhach = ct.giokt.slice(0, 5);
+
+            return gioBdKhung >= gioBdKhach && gioBdKhung < gioKtKhach;
           });
 
           return {
