@@ -22,10 +22,7 @@ export function SuperAdminStack() {
       <Stack.Screen name="SelfAccountEdit" component={SelfAccountEditScreen} />
       <Stack.Screen name="FacilityManagement" component={FacilityManagementScreen} />
       <Stack.Screen name="FacilityFilter" component={FacilityFilterScreen} />
-      <Stack.Screen
-        name="AdminAccountManagement"
-        component={AdminAccountManagementScreen}
-      />
+      <Stack.Screen name="AdminAccountManagement" component={AdminAccountManagementScreen}/>
       <Stack.Screen name="AdminAccountCreate" component={AdminAccountCreateFormScreen} />
       <Stack.Screen name="AdminAccountDetail" component={AdminAccountDetailScreen} />
       <Stack.Screen name="FacilityCreate" component={FacilityCreateScreen} />

@@ -138,7 +138,7 @@ export function CustomerEquipmentAddingScreen() {
             <Text style={s.bottomPrice}>{formatPrice(totalPrice)}</Text>
           </View>
           <TouchableOpacity style={s.addBtn} onPress={handleAdd}>
-            <Text style={s.addBtnText}>Thêm dụng cụ</Text>
+            <Text style={s.addBtnText}>THÊM DỤNG CỤ</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -187,6 +187,6 @@ const s = StyleSheet.create({
   bottomInfo: { flex: 1 },
   bottomCount: { fontSize: 13, color: '#414752', fontFamily: 'Lexend', marginBottom: 2 },
   bottomPrice: { fontSize: 17, fontWeight: '700', color: '#005FAF', fontFamily: 'Lexend' },
-  addBtn: { backgroundColor: '#005FAF', paddingHorizontal: 24, paddingVertical: 14, borderRadius: 99 },
-  addBtnText: { color: '#FFF', fontSize: 15, fontWeight: '700', fontFamily: 'Lexend' },
+  addBtn: { backgroundColor: '#005FAF', paddingHorizontal: 24, paddingVertical: 14, borderRadius: 16 },
+  addBtnText: { color: '#FFF', fontSize: 15, fontWeight: '600', fontFamily: 'Lexend' },
 })

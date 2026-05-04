@@ -53,8 +53,10 @@ const LoginScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const orbSize = width * 0.8;
+  const quickRoles = ['superadmin', 'admin', 'customer'] as const;
 
   const handleLogin = async (credentials?: { username: string; password: string }) => {
     if (isSubmitting) {
@@ -114,6 +116,10 @@ const LoginScreen: React.FC = () => {
     }
   };
 
+  const handleQuickLogin = (role: (typeof quickRoles)[number]) => {
+    void handleLogin({ username: role, password: role });
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" />
@@ -147,7 +153,24 @@ const LoginScreen: React.FC = () => {
               <Text style={styles.inputLabel}>MẬT KHẨU</Text>
               <View style={styles.inputWrapper}>
                 <Icon name="lock" size={20} color="#757777" style={styles.inputIcon} />
-                <TextInput style={styles.input} placeholder="••••••••" placeholderTextColor="#ACADAD" secureTextEntry value={password} onChangeText={setPassword} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="••••••••"
+                  placeholderTextColor="#ACADAD"
+                  secureTextEntry={!showPassword}
+                  value={password}
+                  onChangeText={setPassword}
+                />
+                <TouchableOpacity style={styles.passwordToggle} onPress={() => setShowPassword(prev => !prev)}>
+                  <Image
+                    source={
+                      showPassword
+                        ? require('../../assets/icon/eye.png')
+                        : require('../../assets/icon/closeeye.png')
+                    }
+                    style={styles.passwordToggleIcon}
+                  />
+                </TouchableOpacity>
               </View>
               <TouchableOpacity
                 style={styles.forgotPasswordBtn}
@@ -159,10 +182,28 @@ const LoginScreen: React.FC = () => {
           </View>
 
           <View style={styles.actionContainer}>
+            <View style={styles.quickLoginContainer}>
+              <Text style={styles.quickLoginTitle}>Đăng nhập nhanh</Text>
+              <View style={styles.quickLoginButtonsRow}>
+                {quickRoles.map(role => (
+                  <TouchableOpacity
+                    key={role}
+                    style={[styles.quickLoginButton, isSubmitting && styles.loginButtonDisabled]}
+                    activeOpacity={0.8}
+                    onPress={() => handleQuickLogin(role)}
+                    disabled={isSubmitting}>
+                    <Text style={styles.quickLoginButtonText}>{role}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
             <TouchableOpacity
               style={[styles.loginButton, isSubmitting && styles.loginButtonDisabled]}
               activeOpacity={0.8}
-              onPress={handleLogin}
+              onPress={() => {
+                void handleLogin();
+              }}
               disabled={isSubmitting}>
               {isSubmitting ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
@@ -214,12 +255,19 @@ const styles = StyleSheet.create({
   inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', height: 64, borderRadius: 9999, borderWidth: 0.5, borderColor: '#59A2FF', paddingHorizontal: 20 },
   inputIcon: { marginRight: 12 },
   input: { flex: 1, fontSize: 16, color: '#2D2F2F', height: '100%' },
+  passwordToggle: { padding: 6, marginLeft: 8 },
+  passwordToggleIcon: { width: 18, height: 18, tintColor: '#717783', resizeMode: 'contain' },
   forgotPasswordBtn: { alignSelf: 'flex-end', marginTop: 12, paddingRight: 4 },
   forgotPasswordText: { fontSize: 12, fontWeight: '700', color: '#59A2FF' },
   actionContainer: { width: '100%', alignItems: 'center' },
-  loginButton: { width: '100%', height: 64, backgroundColor: '#008BFF', borderRadius: 9999, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', elevation: 8, marginBottom: 32 },
+  loginButton: { width: '100%', height: 64, backgroundColor: '#008BFF', borderRadius: 9999, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', elevation: 8, marginBottom: 24 },
   loginButtonDisabled: { opacity: 0.7 },
   loginButtonText: { color: 'white', fontSize: 20, fontWeight: '600' },
+  quickLoginContainer: { width: '100%', marginBottom: 12, gap: 10 },
+  quickLoginTitle: { fontSize: 12, fontWeight: '700', color: '#5A5C5C', textTransform: 'uppercase', letterSpacing: 1.2, paddingLeft: 4 },
+  quickLoginButtonsRow: { flexDirection: 'row', gap: 8 },
+  quickLoginButton: { flex: 1, borderWidth: 1, borderColor: '#59A2FF', backgroundColor: '#EFF6FF', borderRadius: 9999, height: 42, alignItems: 'center', justifyContent: 'center' },
+  quickLoginButtonText: { color: '#1D4ED8', fontSize: 13, fontWeight: '700', textTransform: 'uppercase' },
   registerContainer: { flexDirection: 'row', alignItems: 'center' },
   registerText: { fontSize: 14, color: '#5A5C5C' },
   registerLink: { fontSize: 14, fontWeight: '700', color: '#59A2FF' },

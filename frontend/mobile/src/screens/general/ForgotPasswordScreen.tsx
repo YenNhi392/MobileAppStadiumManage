@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
+  Image,
   Dimensions,
   StatusBar,
   KeyboardAvoidingView,
@@ -280,11 +281,21 @@ const ForgotPasswordScreen: React.FC = () => {
                 <TextInput
                   style={styles.input}
                   placeholder="••••••••"
-                  secureTextEntry
+                  secureTextEntry={!showNewPassword}
                   placeholderTextColor="rgba(90, 92, 92, 0.40)"
                   value={formData.newPassword}
                   onChangeText={(value) => updateField('newPassword', value)}
                 />
+                <TouchableOpacity style={styles.passwordToggle} onPress={() => setShowNewPassword(prev => !prev)}>
+                  <Image
+                    source={
+                      showNewPassword
+                        ? require('../../assets/icon/eye.png')
+                        : require('../../assets/icon/closeeye.png')
+                    }
+                    style={styles.passwordToggleIcon}
+                  />
+                </TouchableOpacity>
               </View>
             </View>
 
@@ -295,11 +306,21 @@ const ForgotPasswordScreen: React.FC = () => {
                 <TextInput
                   style={styles.input}
                   placeholder="••••••••"
-                  secureTextEntry
+                  secureTextEntry={!showConfirmPassword}
                   placeholderTextColor="rgba(90, 92, 92, 0.40)"
                   value={formData.confirmPassword}
                   onChangeText={(value) => updateField('confirmPassword', value)}
                 />
+                <TouchableOpacity style={styles.passwordToggle} onPress={() => setShowConfirmPassword(prev => !prev)}>
+                  <Image
+                    source={
+                      showConfirmPassword
+                        ? require('../../assets/icon/eye.png')
+                        : require('../../assets/icon/closeeye.png')
+                    }
+                    style={styles.passwordToggleIcon}
+                  />
+                </TouchableOpacity>
               </View>
             </View>
           </View>
@@ -340,6 +361,8 @@ const styles = StyleSheet.create({
   inputWrapper: { flexDirection: 'row', alignItems: 'center', height: 56, borderRadius: 28, borderWidth: 0.5, borderColor: '#59A2FF', paddingHorizontal: 20, backgroundColor: 'white' },
   inputIcon: { marginRight: 12 },
   input: { flex: 1, fontSize: 16, color: '#2D2F2F' },
+  passwordToggle: { padding: 6, marginLeft: 8 },
+  passwordToggleIcon: { width: 18, height: 18, tintColor: '#717783', resizeMode: 'contain' },
   otpActionBtn: { backgroundColor: '#59A2FF', height: 28, borderRadius: 14, alignSelf: 'flex-end', paddingHorizontal: 15, justifyContent: 'center', marginBottom: 15 },
   otpActionBtnDisabled: { opacity: 0.7 },
   otpActionText: { color: 'white', fontSize: 16, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.9 },

@@ -14,6 +14,7 @@ import { CustomerSearchScreen } from '../../screens/customer/CustomerSearchScree
 import { CustomerSearchTuningScreen } from '../../screens/customer/CustomerSearchTuningScreen';
 import { CustomerSearchResultScreen } from '../../screens/customer/CustomerSearchResultScreen';
 import { CustomerEquipmentAddingScreen } from '../../screens/customer/CustomerEquipmentAddingScreen';
+import { CustomerInformationEditingScreen } from '../../screens/customer/CustomerInformationEditingScreen';
 import { CustomerHomeStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<CustomerHomeStackParamList>();
@@ -37,6 +38,7 @@ export function CustomerHomeStack() {
         <Stack.Screen name="CustomerSearchTuning" component={CustomerSearchTuningScreen} />
         <Stack.Screen name="CustomerSearchResult" component={CustomerSearchResultScreen} />
         <Stack.Screen name="CustomerEquipmentAdding" component={CustomerEquipmentAddingScreen} />
+        <Stack.Screen name="CustomerInformationEditing" component={CustomerInformationEditingScreen} />
       </Stack.Navigator>
     </BookingProvider>
   );

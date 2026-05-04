@@ -1,171 +1,231 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
   View,
   ScrollView,
   TouchableOpacity,
-  StatusBar
-} from 'react-native'
-import Icon from 'react-native-vector-icons/Feather'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
-import { useBooking } from '../../context/BookingContext'
+  StatusBar,
+  Image,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { useBooking } from '../../context/BookingContext';
+import { datSanService } from '../../services/customer/datsan.service';
+import { SanHienThi } from '../../types/customer';
 
 export function CustomerBookingScreen() {
-  const insets = useSafeAreaInsets()
-  const navigation = useNavigation()
-  const { setDate, setSlots } = useBooking()
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const { setDate, setSlots } = useBooking();
 
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date())
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   // Store selected slots as { courtId: [time1, time2] }
-  const [selectedSlots, setSelectedSlots] = useState<Record<string, string[]>>({})
+  const [selectedSlots, setSelectedSlots] = useState<Record<string, string[]>>(
+    {},
+  );
+
+  const [courtsData, setCourtsData] = useState<SanHienThi[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Generate 7 days
   const getDates = () => {
-    const dates = []
-    const today = new Date()
+    const dates = [];
+    const today = new Date();
     for (let i = 0; i < 7; i++) {
-      const d = new Date()
-      d.setDate(today.getDate() + i)
-      dates.push(d)
+      const d = new Date();
+      d.setDate(today.getDate() + i);
+      dates.push(d);
     }
-    return dates
-  }
-  const dates = getDates()
+    return dates;
+  };
+  const dates = getDates();
 
   const formatDayName = (date: Date, isToday: boolean) => {
-    if (isToday) return 'Hôm nay'
-    const days = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
-    return days[date.getDay()]
-  }
+    if (isToday) return 'Hôm nay';
+    const days = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+    return days[date.getDay()];
+  };
 
   const formatMonthYear = (date: Date) => {
-    return `Tháng ${date.getMonth() + 1} năm ${date.getFullYear()}`
-  }
-
-  // Mock courts
-  const courts = [
-    { id: 'c1', name: 'Sân Pickleball 1', type: 'Pickleball', size: '10m x 20m' },
-    { id: 'c2', name: 'Sân Pickleball 2', type: 'Pickleball', size: '10m x 20m' },
-    { id: 'c3', name: 'Sân Pickleball 3', type: 'Pickleball', size: '10m x 20m' },
-  ]
-
-  const timeSlots = [
-    '07:00', '08:00', '09:00', '10:00', '11:00', '12:00',
-    '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'
-  ]
+    return `Tháng ${date.getMonth() + 1} năm ${date.getFullYear()}`;
+  };
 
   const handleSelectDate = (date: Date) => {
     if (date.toDateString() !== selectedDate.toDateString()) {
-      setSelectedDate(date)
-      setSelectedSlots({}) // Clear slots when date changes
+      setSelectedDate(date);
+      setSelectedSlots({}); // Clear slots when date changes
     }
-  }
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        // Format ngày thành YYYY-MM-DD để gửi lên Backend
+        const year = selectedDate.getFullYear();
+        const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+        const day = String(selectedDate.getDate()).padStart(2, '0');
+        const formattedDate = `${year}-${month}-${day}`;
+
+        const data = await datSanService.layDanhSachSanTheoNgay(formattedDate);
+        setCourtsData(data);
+      } catch (error) {
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [selectedDate]); // Mỗi lần selectedDate đổi, nó tự động chạy lại hàm này
 
   const handleSelectSlot = (courtId: string, time: string) => {
     setSelectedSlots(prev => {
-      const courtSlots = prev[courtId] || []
+      const courtSlots = prev[courtId] || [];
       if (courtSlots.includes(time)) {
         // Deselect
-        return { ...prev, [courtId]: courtSlots.filter(t => t !== time) }
+        return { ...prev, [courtId]: courtSlots.filter(t => t !== time) };
       } else {
         // Select
-        return { ...prev, [courtId]: [...courtSlots, time] }
+        return { ...prev, [courtId]: [...courtSlots, time] };
       }
-    })
-  }
+    });
+  };
 
   const getTotalSelected = () => {
-    let count = 0
+    let count = 0;
     Object.values(selectedSlots).forEach(slots => {
-      count += slots.length
-    })
-    return count
-  }
+      count += slots.length;
+    });
+    return count;
+  };
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
-      
+
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
           <Icon name="chevron-left" size={28} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>ĐẶT SÂN</Text>
         <View style={styles.headerRightPlaceholder} />
       </View>
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-        
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContent}
+      >
         {/* Date Selector */}
         <View style={styles.dateSection}>
           <View style={styles.dateHeader}>
             <Text style={styles.dateSectionTitle}>Chọn ngày</Text>
-            <Text style={styles.dateMonthYear}>{formatMonthYear(selectedDate)}</Text>
+            <Text style={styles.dateMonthYear}>
+              {formatMonthYear(selectedDate)}
+            </Text>
           </View>
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateList}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.dateList}
+          >
             {dates.map((date, index) => {
-              const isToday = index === 0
-              const isActive = date.toDateString() === selectedDate.toDateString()
-              
+              const isToday = index === 0;
+              const isActive =
+                date.toDateString() === selectedDate.toDateString();
+
               return (
-                <TouchableOpacity 
-                  key={index} 
+                <TouchableOpacity
+                  key={index}
                   style={[styles.dateItem, isActive && styles.dateItemActive]}
                   onPress={() => handleSelectDate(date)}
                 >
-                  <Text style={[styles.dayName, isActive && styles.dayNameActive]}>
+                  <Text
+                    style={[styles.dayName, isActive && styles.dayNameActive]}
+                  >
                     {formatDayName(date, isToday)}
                   </Text>
-                  <View style={[styles.dayCircle, isActive && styles.dayCircleActive]}>
-                    <Text style={[styles.dayNumber, isActive && styles.dayNumberActive]}>
+                  <View
+                    style={[
+                      styles.dayCircle,
+                      isActive && styles.dayCircleActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.dayNumber,
+                        isActive && styles.dayNumberActive,
+                      ]}
+                    >
                       {date.getDate()}
                     </Text>
                   </View>
                 </TouchableOpacity>
-              )
+              );
             })}
           </ScrollView>
         </View>
 
         {/* Legend */}
         <View style={styles.legendContainer}>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendBox, { backgroundColor: '#59A2FF' }]} />
-            <Text style={styles.legendText}>Đang chọn</Text>
+          <View style={[styles.legendPill, styles.legendPillActive]}>
+            <Text style={[styles.legendText, styles.legendTextActive]}>
+              Đang chọn
+            </Text>
           </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendBox, { backgroundColor: '#FFFFFF', borderColor: '#E0E0E0', borderWidth: 1 }]} />
-            <Text style={styles.legendText}>Đang trống</Text>
+          <View style={[styles.legendPill, styles.legendPillEmpty]}>
+            <Text style={[styles.legendText, styles.legendTextEmpty]}>
+              Đang trống
+            </Text>
           </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendBox, { backgroundColor: '#FFD3CE' }]} />
-            <Text style={styles.legendText}>Đã được đặt</Text>
+          <View style={[styles.legendPill, styles.legendPillBooked]}>
+            <Text style={[styles.legendText, styles.legendTextBooked]}>
+              Đã được đặt
+            </Text>
           </View>
         </View>
 
         {/* Courts List */}
-        {courts.map((court) => (
-          <View key={court.id} style={styles.courtCard}>
-            
+        {courtsData.map(court => (
+          <View key={court.masan} style={styles.courtCard}>
             {/* Field Information Card */}
             <View style={styles.fieldInfoContainer}>
-              <View style={styles.fieldImagePlaceholder}>
-                <Icon name="image" size={30} color="#A1A1AA" />
-              </View>
+              {/* 1. Phần hình ảnh tràn viền */}
+              {court.hinhanh ? (
+                <Image
+                  source={{ uri: court.hinhanh }}
+                  style={styles.fieldImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={styles.fieldImagePlaceholder}>
+                  <Icon name="image" size={40} color="#A1A1AA" />
+                </View>
+              )}
+
+              {/* 2. Phần chi tiết tên và Tag nằm bên dưới */}
               <View style={styles.fieldDetails}>
-                <Text style={styles.fieldName}>{court.name}</Text>
+                <Text style={styles.fieldName}>{court.tensan}</Text>
+
                 <View style={styles.fieldTags}>
                   <View style={styles.tag}>
-                    <Icon name="check-circle" size={12} color="#414752" />
-                    <Text style={styles.tagText}>{court.type}</Text>
+                    {/* Icon này bạn có thể đổi tên icon khác tùy thuộc vào bộ Icon Feather */}
+                    <Icon name="aperture" size={14} color="#414752" />
+                    <Text style={styles.tagText}>
+                      {court.loaithethao?.tenloaithethao || 'Pickleball'}
+                    </Text>
                   </View>
+
                   <View style={styles.tag}>
-                    <Icon name="maximize" size={12} color="#414752" />
-                    <Text style={styles.tagText}>{court.size}</Text>
+                    <Icon name="maximize" size={14} color="#414752" />
+                    {/* Chỗ này mình đang set cứng kích thước, nếu DB bạn có cột kichthuoc thì lôi ra nhé */}
+                    <Text style={styles.tagText}>10m x 20m</Text>
                   </View>
                 </View>
               </View>
@@ -174,71 +234,110 @@ export function CustomerBookingScreen() {
             {/* Booking Schedule Section */}
             <View style={styles.scheduleSection}>
               <Text style={styles.scheduleTitle}>Lịch đặt sân</Text>
-              
+
               <View style={styles.gridContainer}>
-                {timeSlots.map((time) => {
-                  const isSelected = selectedSlots[court.id]?.includes(time)
-                  // Randomly mock some booked slots for demonstration
-                  const isBooked = time === '14:00' && court.id === 'c1'
+                {/* Vòng lặp lấy khung giờ thật từ Backend */}
+                {court.khunggio?.map(kg => {
+                  // Format giờ từ 18:00:00 thành 18:00
+                  const timeDisplay = kg.giobatdau.slice(0, 5);
+                  const isSelected = selectedSlots[court.masan]?.includes(
+                    kg.giobatdau,
+                  );
+                  const isBooked = kg.isBooked;
 
                   return (
-                    <TouchableOpacity 
-                      key={time}
+                    <TouchableOpacity
+                      key={kg.makhunggio}
                       style={[
-                        styles.slotItem, 
+                        styles.slotItem,
                         isSelected && styles.slotItemActive,
-                        isBooked && styles.slotItemBooked
+                        isBooked && styles.slotItemBooked,
                       ]}
-                      onPress={() => !isBooked && handleSelectSlot(court.id, time)}
+                      onPress={() =>
+                        !isBooked && handleSelectSlot(court.masan, kg.giobatdau)
+                      }
                       disabled={isBooked}
                     >
-                      <Text style={[styles.slotTime, isSelected && styles.slotTimeActive, isBooked && styles.slotTimeBooked]}>
-                        {time}
+                      <Text
+                        style={[
+                          styles.slotTime,
+                          isSelected && styles.slotTimeActive,
+                          isBooked && styles.slotTimeBooked,
+                        ]}
+                      >
+                        {timeDisplay}
                       </Text>
-                      <Text style={[styles.slotPrice, isSelected && styles.slotPriceActive, isBooked && styles.slotPriceBooked]}>
-                        150.000đ
+                      <Text
+                        style={[
+                          styles.slotPrice,
+                          isSelected && styles.slotPriceActive,
+                          isBooked && styles.slotPriceBooked,
+                        ]}
+                      >
+                        {kg.giathue.toLocaleString('vi-VN')}đ
                       </Text>
                     </TouchableOpacity>
-                  )
+                  );
                 })}
               </View>
             </View>
-
           </View>
         ))}
-
       </ScrollView>
 
       {/* Bottom CTA */}
-      <View style={[styles.bottomCta, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <TouchableOpacity 
-          style={[styles.ctaButton, getTotalSelected() === 0 && styles.ctaButtonDisabled]} 
+      <View
+        style={[
+          styles.bottomCta,
+          { paddingBottom: Math.max(insets.bottom, 20) },
+        ]}
+      >
+        <TouchableOpacity
+          style={[
+            styles.ctaButton,
+            getTotalSelected() === 0 && styles.ctaButtonDisabled,
+          ]}
           disabled={getTotalSelected() === 0}
           onPress={() => {
             // Build slots array for context
-            const bookingSlots = Object.entries(selectedSlots).flatMap(([courtId, times]) => {
-              const court = courts.find(c => c.id === courtId)
-              return times.map(time => ({
-                courtId,
-                courtName: court?.name || courtId,
-                time: `${time} - ${(parseInt(time) + 1).toString().padStart(2, '0')}:00`,
-                price: 150000,
-              }))
-            })
-            const dateStr = `${selectedDate.getDate()}/${selectedDate.getMonth() + 1}/${selectedDate.getFullYear()}`
-            setDate(dateStr)
-            setSlots(bookingSlots)
-            navigation.navigate('CustomerBookingConfirm' as never)
+            const bookingSlots = Object.entries(selectedSlots).flatMap(
+              ([courtId, times]) => {
+                const court = courtsData.find(c => c.masan === courtId);
+
+                return times.map(time => {
+                  // Lấy giá tiền thật của khung giờ
+                  const realPrice =
+                    court?.khunggio?.find(kg => kg.giobatdau.startsWith(time))
+                      ?.giathue || 150000;
+
+                  return {
+                    courtId,
+                    courtName: court?.tensan || courtId,
+                    time: `${time} - ${(parseInt(time) + 1)
+                      .toString()
+                      .padStart(2, '0')}:00`,
+                    price: realPrice,
+                  };
+                });
+              },
+            );
+
+            const dateStr = `${selectedDate.getDate()}/${
+              selectedDate.getMonth() + 1
+            }/${selectedDate.getFullYear()}`;
+            setDate(dateStr);
+            setSlots(bookingSlots);
+            navigation.navigate('CustomerBookingConfirm' as never);
           }}
         >
           <Text style={styles.ctaButtonText}>
-            TIẾP THEO {getTotalSelected() > 0 ? `(${getTotalSelected()} slot)` : ''}
+            TIẾP THEO{' '}
+            {getTotalSelected() > 0 ? `(${getTotalSelected()} slot)` : ''}
           </Text>
         </TouchableOpacity>
       </View>
-
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -366,22 +465,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 16,
     backgroundColor: '#F5F7FA',
+    gap: 12, // Tạo khoảng cách đều giữa các oval
   },
-  legendItem: {
-    flexDirection: 'row',
+  legendPill: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 100, // Số cực lớn để ép nó thành hình Oval
+    borderWidth: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: 12,
   },
-  legendBox: {
-    width: 16,
-    height: 16,
-    borderRadius: 4,
-    marginRight: 6,
+  legendPillActive: {
+    backgroundColor: '#59A2FF',
+    borderColor: '#59A2FF',
+  },
+  legendPillEmpty: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#C2C9D6', // Màu viền xám nhạt theo hình
+  },
+  legendPillBooked: {
+    backgroundColor: '#FFD3CE',
+    borderColor: '#E8BDB8', // Màu viền hồng đậm hơn nền một chút
   },
   legendText: {
-    fontSize: 12,
-    color: '#414752',
+    fontSize: 14,
+    fontWeight: '600',
     fontFamily: 'Lexend',
+  },
+  legendTextActive: {
+    color: '#FFFFFF', // Chữ trắng
+  },
+  legendTextEmpty: {
+    color: '#414752', // Chữ xám đen
+  },
+  legendTextBooked: {
+    color: '#414752', // Chữ xám đen
   },
   courtCard: {
     backgroundColor: '#FFFFFF',
@@ -396,26 +514,26 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fieldInfoContainer: {
-    flexDirection: 'row',
-    padding: 16,
+    // Xóa flexDirection: 'row' và padding cũ đi để ảnh tràn viền
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
   },
+  fieldImage: {
+    width: '100%',
+    height: 180, // Chiều cao ảnh, bạn có thể tăng giảm cho vừa mắt
+  },
   fieldImagePlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 12,
+    width: '100%',
+    height: 180,
     backgroundColor: '#E0E2EA',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 16,
   },
   fieldDetails: {
-    flex: 1,
-    justifyContent: 'center',
+    padding: 16, // Đẩy phần chữ cách xa viền
   },
   fieldName: {
-    fontSize: 18,
+    fontSize: 20, // Cho tên sân to lên chút
     fontWeight: '700',
     color: '#191C21',
     marginBottom: 10,
@@ -424,20 +542,21 @@ const styles = StyleSheet.create({
   fieldTags: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 10, // Khoảng cách giữa 2 thẻ tag
   },
   tag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F2F3FB',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    backgroundColor: '#F4F5F9', // Màu nền nhạt theo hình
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 100, // Bo tròn dạng Oval
   },
   tagText: {
-    fontSize: 12,
+    fontSize: 13,
     color: '#414752',
-    marginLeft: 4,
+    marginLeft: 6,
+    fontWeight: '500',
     fontFamily: 'Lexend',
   },
   scheduleSection: {
@@ -516,7 +635,7 @@ const styles = StyleSheet.create({
   },
   ctaButton: {
     backgroundColor: '#005FAF',
-    borderRadius: 99,
+    borderRadius: 16,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',
@@ -526,8 +645,8 @@ const styles = StyleSheet.create({
   },
   ctaButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '600',
     fontFamily: 'Lexend',
   },
-})
+});

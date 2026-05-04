@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
   },
   cancelButton: {
     backgroundColor: '#FF4D4F',
-    borderRadius: 99,
+    borderRadius: 16,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',
@@ -658,8 +658,8 @@ const styles = StyleSheet.create({
   },
   returnHomeBtnText: {
     color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 15,
+    fontWeight: '600',
+    fontSize: 20,
     fontFamily: 'Lexend',
   },
 })
