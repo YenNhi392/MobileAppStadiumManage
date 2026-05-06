@@ -1,5 +1,6 @@
 import React from 'react'
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Image,
@@ -20,6 +21,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { facilityService } from '../../services/superadmin/facility.service'
 import { PROVINCE_NAMES, PROVINCES_DATA } from '../../data/vietnamLocations'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
+import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service'
 
 type Props = NativeStackScreenProps<SuperAdminStackParamList, 'FacilityCreate'>
 type DropdownOption = {
@@ -78,6 +80,8 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
   const [detailAddress, setDetailAddress] = React.useState(route.params?.detailAddress ?? '')
   const [hotline, setHotline] = React.useState(route.params?.hotline ?? '')
   const [imageUrl, setImageUrl] = React.useState(route.params?.imageUrl ?? '')
+  const [isUploading, setIsUploading] = React.useState(false)
+  const [localImageUri, setLocalImageUri] = React.useState<string | undefined>(undefined)
   const [openTime, setOpenTime] = React.useState(route.params?.openTime?.slice(0, 5) ?? '')
   const [closeTime, setCloseTime] = React.useState(route.params?.closeTime?.slice(0, 5) ?? '')
   const [provinces] = React.useState<string[]>(PROVINCE_NAMES)
@@ -129,6 +133,44 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
 
   const closeDropdown = () => {
     setIsDropdownVisible(false)
+  }
+
+  const handlePickImage = () => {
+    Alert.alert('Chọn ảnh', 'Bạn muốn lấy ảnh từ đâu?', [
+      {
+        text: 'Thư viện ảnh',
+        onPress: async () => {
+          const asset = await pickImageFromGallery()
+          if (!asset) return
+          setLocalImageUri(asset.uri)
+          setIsUploading(true)
+          const result = await uploadImage('coso', asset)
+          setIsUploading(false)
+          if (result.success) {
+            setImageUrl(result.url)
+          } else {
+            Alert.alert('Lỗi upload', result.error || 'Không thể upload ảnh.')
+          }
+        },
+      },
+      {
+        text: 'Chụp ảnh',
+        onPress: async () => {
+          const asset = await pickImageFromCamera()
+          if (!asset) return
+          setLocalImageUri(asset.uri)
+          setIsUploading(true)
+          const result = await uploadImage('coso', asset)
+          setIsUploading(false)
+          if (result.success) {
+            setImageUrl(result.url)
+          } else {
+            Alert.alert('Lỗi upload', result.error || 'Không thể upload ảnh.')
+          }
+        },
+      },
+      { text: 'Hủy', style: 'cancel' },
+    ])
   }
 
   const openProvincePicker = () => {
@@ -370,9 +412,27 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} decelerationRate="normal">
-        <Pressable style={styles.uploadBox}>
-          <Image source={require('../../assets/icon/picture.png')} style={styles.uploadIcon} />
-          <Text style={styles.uploadText}>Thêm hình ảnh</Text>
+        <Pressable style={styles.uploadBox} onPress={handlePickImage} disabled={isUploading}>
+          {localImageUri || imageUrl ? (
+            <>
+              <Image
+                source={{ uri: localImageUri || imageUrl }}
+                style={styles.uploadPreview}
+                resizeMode="cover"
+              />
+              {isUploading && (
+                <View style={styles.uploadOverlay}>
+                  <ActivityIndicator size="large" color="#fff" />
+                  <Text style={styles.uploadingText}>Đang tải lên...</Text>
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              <Image source={require('../../assets/icon/picture.png')} style={styles.uploadIcon} />
+              <Text style={styles.uploadText}>Thêm hình ảnh</Text>
+            </>
+          )}
         </Pressable>
 
         <View style={styles.formCard}>
@@ -531,6 +591,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#f5f6fa',
+    overflow: 'hidden',
+  },
+  uploadPreview: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 14,
+  },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+  },
+  uploadingText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 13,
+    marginTop: 6,
   },
   uploadIcon: {
     width: 42,

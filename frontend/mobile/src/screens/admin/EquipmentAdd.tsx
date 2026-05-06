@@ -12,9 +12,13 @@ import {
   ViewStyle,
   TextStyle,
   ImageStyle,
+  Image,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
+import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
 
 const { width } = Dimensions.get('window');
 
@@ -27,6 +31,47 @@ const EquipmentAdd: React.FC = () => {
   const [price, setPrice] = useState('');
   const [brand, setBrand] = useState('');
   const [description, setDescription] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [localImageUri, setLocalImageUri] = useState<string | undefined>(undefined);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handlePickImage = () => {
+    Alert.alert('Chọn ảnh', 'Bạn muốn lấy ảnh từ đâu?', [
+      {
+        text: 'Thư viện ảnh',
+        onPress: async () => {
+          const asset = await pickImageFromGallery();
+          if (!asset) return;
+          setLocalImageUri(asset.uri);
+          setIsUploading(true);
+          const result = await uploadImage('dungcu', asset);
+          setIsUploading(false);
+          if (result.success) {
+            setImageUrl(result.url);
+          } else {
+            Alert.alert('Lỗi upload', result.error || 'Không thể upload ảnh.');
+          }
+        },
+      },
+      {
+        text: 'Chụp ảnh',
+        onPress: async () => {
+          const asset = await pickImageFromCamera();
+          if (!asset) return;
+          setLocalImageUri(asset.uri);
+          setIsUploading(true);
+          const result = await uploadImage('dungcu', asset);
+          setIsUploading(false);
+          if (result.success) {
+            setImageUrl(result.url);
+          } else {
+            Alert.alert('Lỗi upload', result.error || 'Không thể upload ảnh.');
+          }
+        },
+      },
+      { text: 'Hủy', style: 'cancel' },
+    ]);
+  };
 
   // Hàm xử lý tăng/giảm số lượng
   const updateQuantity = (type: 'plus' | 'minus') => {
@@ -48,13 +93,25 @@ const EquipmentAdd: React.FC = () => {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
         {/* 2. Khung thêm hình ảnh (Dashed Border) */}
-        <TouchableOpacity style={styles.uploadCard} activeOpacity={0.7}>
-          <View style={styles.uploadContent}>
-            <View style={styles.iconPlaceholder}>
-              <Icon name="image" size={30} color="#414752" />
+        <TouchableOpacity style={styles.uploadCard} activeOpacity={0.7} onPress={handlePickImage} disabled={isUploading}>
+          {localImageUri || imageUrl ? (
+            <View style={styles.uploadContent}>
+              <Image source={{ uri: localImageUri || imageUrl }} style={styles.uploadPreview} resizeMode="cover" />
+              {isUploading && (
+                <View style={styles.uploadOverlay}>
+                  <ActivityIndicator size="large" color="#fff" />
+                  <Text style={styles.uploadingText}>Đang tải lên...</Text>
+                </View>
+              )}
             </View>
-            <Text style={styles.uploadText}>Thêm hình ảnh</Text>
-          </View>
+          ) : (
+            <View style={styles.uploadContent}>
+              <View style={styles.iconPlaceholder}>
+                <Icon name="image" size={30} color="#414752" />
+              </View>
+              <Text style={styles.uploadText}>Thêm hình ảnh</Text>
+            </View>
+          )}
         </TouchableOpacity>
 
         {/* 3. Form nhập liệu */}
@@ -185,8 +242,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 32,
   },
-  uploadContent: { alignItems: 'center', gap: 8 },
+  uploadContent: { alignItems: 'center', gap: 8, width: '100%', height: '100%', justifyContent: 'center' },
   iconPlaceholder: { width: 30, height: 30, justifyContent: 'center', alignItems: 'center' },
+  uploadPreview: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 14,
+  },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+  },
+  uploadingText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 13,
+    marginTop: 6,
+  },
   uploadText: { 
     fontSize: 12, 
     fontFamily: 'Lexend', 
