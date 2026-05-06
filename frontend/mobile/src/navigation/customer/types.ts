@@ -1,6 +1,10 @@
 export type EquipmentItem = {
     id: string;
     name: string;
+    equipmentId?: string;
+    sportId?: string;
+    sportName?: string;
+    slotIds?: string[];
     price: number;
     unit: string;
     quantity: number;

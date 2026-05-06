@@ -31,7 +31,7 @@ export function CustomerBookingScreen() {
   const { macs } = route.params as { macs: string };
 
   const [courtsData, setCourtsData] = useState<SanHienThi[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [_isLoading, setIsLoading] = useState(false);
 
   // Generate 7 days
   const getDates = () => {
@@ -85,7 +85,7 @@ export function CustomerBookingScreen() {
     };
 
     fetchData();
-  }, [selectedDate]); // Mỗi lần selectedDate đổi, nó tự động chạy lại hàm này
+  }, [selectedDate, macs]); // Mỗi lần selectedDate đổi, nó tự động chạy lại hàm này
 
   const handleSelectSlot = (courtId: string, time: string) => {
     setSelectedSlots(prev => {

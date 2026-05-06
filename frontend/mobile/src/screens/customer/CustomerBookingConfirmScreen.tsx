@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Image,
   StatusBar
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
@@ -146,22 +145,6 @@ export function CustomerBookingConfirmScreen() {
           ) : (
             <Text style={{ color: '#717783', fontFamily: 'Lexend', fontSize: 13, marginTop: 8 }}>Chưa chọn dụng cụ nào</Text>
           )}
-        </View>
-
-        {/* Note / Policy Section */}
-        <View style={styles.policyCard}>
-          <Icon name="alert-circle" size={20} color="#BA1A1A" style={styles.policyIcon} />
-          <View style={styles.policyContent}>
-            <Text style={styles.policyText}>Thanh toán trực tiếp với chủ sân</Text>
-            <TouchableOpacity style={styles.policyLink}>
-              <Text style={styles.policyLinkText}>Điều khoản đặt sân</Text>
-              <Icon name="external-link" size={14} color="#59A2FF" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.policyLink}>
-              <Text style={styles.policyLinkText}>Chính sách hủy & hoàn tiền</Text>
-              <Icon name="external-link" size={14} color="#59A2FF" />
-            </TouchableOpacity>
-          </View>
         </View>
 
       </ScrollView>
@@ -453,39 +436,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#191C21',
-    fontFamily: 'Lexend',
-  },
-  policyCard: {
-    flexDirection: 'row',
-    backgroundColor: '#FFEBEE', // Approximate for rgba(255, 211, 206, 1.00) but softer
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-  },
-  policyIcon: {
-    marginRight: 12,
-    marginTop: 2,
-  },
-  policyContent: {
-    flex: 1,
-  },
-  policyText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#191C21',
-    marginBottom: 8,
-    fontFamily: 'Lexend',
-  },
-  policyLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  policyLinkText: {
-    fontSize: 13,
-    color: '#59A2FF',
-    marginRight: 4,
-    textDecorationLine: 'underline',
     fontFamily: 'Lexend',
   },
   bottomCta: {
