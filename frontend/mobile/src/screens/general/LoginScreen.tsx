@@ -98,7 +98,7 @@ const LoginScreen: React.FC = () => {
         return;
       }
       if (role === 'admin') {
-        navigation.navigate('AdminHome');
+        navigation.navigate('AdminProfile');
         return;
       }
       if (role === 'customer') {

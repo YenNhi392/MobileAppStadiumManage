@@ -16,9 +16,9 @@ const Stack = createNativeStackNavigator<SuperAdminStackParamList>()
 export function SuperAdminStack() {
   return (
     <Stack.Navigator
-      initialRouteName="AdminHome"
+      initialRouteName="SuperAdminHome"
       screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="AdminHome" component={SuperAdminHomeScreen} />
+      <Stack.Screen name="SuperAdminHome" component={SuperAdminHomeScreen} />
       <Stack.Screen name="SelfAccountEdit" component={SelfAccountEditScreen} />
       <Stack.Screen name="FacilityManagement" component={FacilityManagementScreen} />
       <Stack.Screen name="FacilityFilter" component={FacilityFilterScreen} />

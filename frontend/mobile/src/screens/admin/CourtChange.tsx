@@ -83,21 +83,17 @@ const CourtChange: React.FC = () => {
                     ))}
                 </ScrollView>
 
-                {/* 4. PHẦN HƯỚNG DẪN + / - (RentSta đã thêm style đầy đủ) */}
+                {/* 4. PHẦN HƯỚNG DẪN + / - */}
                 <View style={styles.guideActionRow}>
-                    <View style={styles.guideItem}>
-                        <View style={styles.iconCircleSmall}>
-                            <Icon name="plus" size={10} color="white" />
-                        </View>
-                        <Text style={styles.guideText}>THÊM KHUNG GIỜ NÀY</Text>
-                    </View>
+                    <TouchableOpacity style={styles.guideBtn} activeOpacity={0.8}>
+                        <Icon name="plus" size={12} color="white" />
+                        <Text style={styles.guideBtnText}>THÊM KHUNG GIỜ NÀY</Text>
+                    </TouchableOpacity>
 
-                    <View style={styles.guideItem}>
-                        <View style={styles.iconCircleSmall}>
-                            <Icon name="minus" size={10} color="white" />
-                        </View>
-                        <Text style={styles.guideText}>BỎ GIỜ NÀY</Text>
-                    </View>
+                    <TouchableOpacity style={styles.guideBtn} activeOpacity={0.8}>
+                        <Icon name="minus" size={12} color="white" />
+                        <Text style={styles.guideBtnText}>BỎ GIỜ NÀY</Text>
+                    </TouchableOpacity>
                 </View>
 
                 {/* Lịch đặt sân */}
@@ -185,10 +181,17 @@ const styles = StyleSheet.create({
     dateNumber: { fontSize: 24, fontFamily: 'Space Grotesk', fontWeight: '700', color: '#2D2F2F' },
     textWhite: { color: 'white' },
 
-    guideActionRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 16, marginBottom: 16 },
-    guideItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    iconCircleSmall: { width: 18, height: 18, backgroundColor: '#59A2FF', borderRadius: 9, justifyContent: 'center', alignItems: 'center' },
-    guideText: { fontSize: 10, fontFamily: 'Lexend', color: '#59A2FF', fontWeight: '700' } as TextStyle,
+    guideActionRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginBottom: 16 },
+    guideBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        backgroundColor: '#005FAF',
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+    },
+    guideBtnText: { fontSize: 10, fontFamily: 'Lexend', color: 'white', fontWeight: '700', textTransform: 'uppercase' } as TextStyle,
 
     timeGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
     timeSlot: {
@@ -224,10 +227,10 @@ const styles = StyleSheet.create({
     roundBtn: { width: 40, height: 40, backgroundColor: '#59A2FF', borderRadius: 20, justifyContent: 'center', alignItems: 'center', elevation: 3 },
 
     bottomActions: { marginTop: 40, gap: 12 },
-    saveBtn: { height: 48, backgroundColor: '#59A2FF', borderRadius: 9999, justifyContent: 'center', alignItems: 'center' } as ViewStyle,
-    saveBtnText: { color: 'white', fontSize: 18, fontFamily: 'Lexend', fontWeight: '700' },
+    saveBtn: { height: 48, backgroundColor: '#005FAF', borderRadius: 9999, justifyContent: 'center', alignItems: 'center' } as ViewStyle,
+    saveBtnText: { color: 'white', fontSize: 18, fontFamily: 'Lexend', fontWeight: '700', textTransform: 'uppercase' },
     cancelBtn: { height: 48, backgroundColor: '#C1C6D4', borderRadius: 9999, justifyContent: 'center', alignItems: 'center' } as ViewStyle,
-    cancelBtnText: { color: '#2D2F2F', fontSize: 18, fontFamily: 'Lexend', fontWeight: '700' },
+    cancelBtnText: { color: '#2D2F2F', fontSize: 18, fontFamily: 'Lexend', fontWeight: '700', textTransform: 'uppercase' },
 });
 
 export default CourtChange;

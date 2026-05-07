@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigation } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -9,262 +10,205 @@ import {
   Image,
   Dimensions,
   Platform,
-  ViewStyle,
-  TextStyle,
 } from 'react-native';
-import Icon from 'react-native-vector-icons/Feather'; // Giả định bạn dùng Feather icons như các file trước [cite: 93]
+import Icon from 'react-native-vector-icons/Feather';
 
 const { width } = Dimensions.get('window');
 
-/**
- * AdminProfileScreen: Màn hình quản lý hồ sơ dành cho Admin
- * Được bóc tách từ thiết kế Figma với các thông số màu sắc và font chữ chuẩn xác
- */
 const AdminProfileScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
+
   return (
     <SafeAreaView style={styles.container}>
-      {/* 1. Header Bar: Logo RENTSTA */}
+      {/* Header Bar */}
       <View style={styles.headerBar}>
         <Text style={styles.logoText}>RENTSTA</Text>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
-        {/* 2. Profile Card: Thông tin Alex Admin */}
+
+        {/* Profile Card */}
         <View style={styles.profileCard}>
-          <View style={styles.avatarContainer}>
-            <Image 
-              source={{ uri: 'https://placehold.co/72x72' }} 
-              style={styles.avatar} 
-            />
-            {/* Status Online dot */}
-            <View style={styles.statusDot} />
-          </View>
-          
-          <View style={styles.profileInfo}>
-            <Text style={styles.adminName}>CHOKHOI</Text>
-            <View style={styles.tagRow}>
-              <View style={styles.roleTag}>
-                <Text style={styles.roleText}>Admin</Text>
-              </View>
-              <Text style={styles.activeStatus}>• Hoạt động</Text>
-            </View>
+          <Image
+            source={{ uri: 'https://placehold.co/100x100' }}
+            style={styles.avatar}
+          />
+          <Text style={styles.adminName}>Alex Admin</Text>
+          <View style={styles.badgeContainer}>
+            <Text style={styles.badgeText}>Field Manager  •  </Text>
+            <Text style={styles.activeText}>ACTIVE</Text>
+            <View style={styles.activeDot} />
           </View>
         </View>
 
-        {/* 3. Management Section: Các mục quản lý */}
-        <Text style={styles.sectionTitle}>Quản lý hệ thống</Text>
-        
-        {/* Menu Items */}
-        {[
-          { title: 'Báo cáo doanh thu', icon: 'bar-chart-2' },
-          { title: 'Hoạt động trong ngày', icon: 'calendar' },
-          { title: 'Quản lý dụng cụ', icon: 'box' },
-          { title: 'Quản lý sân con', icon: "map"},
-        ].map((item, index) => (
-          <TouchableOpacity key={index} style={styles.menuItem}>
-            <View style={styles.menuIconContainer}>
-               <Icon name={item.icon} size={20} color="white" />
+        {/* System Menu */}
+        <Text style={styles.sectionTitle}>Hệ thống</Text>
+        <View style={styles.menuContainer}>
+          {[
+            { title: 'Thông tin phiên bản', icon: 'info' },
+            { title: 'Điều khoản & chính sách', icon: 'file-text' },
+            { title: 'Ứng dụng có gì mới', icon: 'star' },
+            { title: 'Ngôn ngữ', icon: 'globe' },
+          ].map((item, index) => (
+            <View key={index}>
+              <TouchableOpacity
+                style={styles.menuItem}
+                onPress={() => { }}
+              >
+                <Icon name={item.icon} size={20} color="#717783" style={styles.menuIcon} />
+                <Text style={styles.menuItemText}>{item.title}</Text>
+                <Icon name="chevron-right" size={20} color="#C4C4C4" />
+              </TouchableOpacity>
+              {index < 3 && <View style={styles.separator} />}
             </View>
-            <Text style={styles.menuItemText}>{item.title}</Text>
-            <Icon name="chevron-right" size={22} color="#002346" />
-          </TouchableOpacity>
-        ))}
+          ))}
+        </View>
 
-        {/* 4. Others Section & Logout */}
-        <Text style={[styles.sectionTitle, { marginTop: 20 }]}>Khác</Text>
-        <TouchableOpacity style={styles.logoutButton}>
-          <Icon name="log-out" size={18} color="#570008" />
+        {/* Logout Button */}
+        <TouchableOpacity 
+          style={styles.logoutButton}
+          onPress={() => navigation.reset({
+            index: 0,
+            routes: [{ name: 'Login' }],
+          })}
+        >
+          <Icon name="log-out" size={20} color="white" />
           <Text style={styles.logoutText}>ĐĂNG XUẤT</Text>
         </TouchableOpacity>
 
-      </ScrollView>F
+      </ScrollView>
     </SafeAreaView>
   );
 };
 
-// Component con cho Bottom Navigation để code sạch hơn
-const NavItem = ({ icon, label, color, active }: { icon: string, label: string, color: string, active?: boolean }) => (
-  <View style={[styles.navItem, active && styles.navItemActive]}>
-    <Icon name={icon} size={20} color={color} />
-    <Text style={[styles.navLabel, { color }]}>{label}</Text>
-  </View>
-);
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FBFF', // Linear gradient thay bằng màu nền sáng [cite: 131]
+    backgroundColor: '#F8FBFF',
   },
   headerBar: {
-    height: 64,
+    height: 60,
     backgroundColor: '#59A2FF',
     justifyContent: 'center',
     alignItems: 'center',
     ...Platform.select({
-      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1 },
-      android: { elevation: 2 },
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
+      android: { elevation: 3 },
     }),
-  } as ViewStyle,
+  },
   logoText: {
     color: 'white',
-    fontSize: 24,
+    fontSize: 20,
     fontFamily: 'Plus Jakarta Sans',
     fontWeight: '800',
-  } as TextStyle,
+    letterSpacing: 1,
+  },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 30,
-    paddingBottom: 100, // Chừa khoảng trống cho Bottom Nav
+    paddingTop: 24,
+    paddingBottom: 40,
   },
   profileCard: {
-    height: 180, // Tối ưu dựa trên chiều cao thiết kế
-    backgroundColor: 'rgba(89, 162, 255, 0.17)',
-    borderRadius: 32,
-    borderWidth: 1,
-    borderColor: '#EEEEF0',
-    padding: 24,
-    justifyContent: 'center',
+    backgroundColor: '#EAF2FF',
+    borderRadius: 24,
+    paddingVertical: 32,
     alignItems: 'center',
-    marginBottom: 20,
-  } as ViewStyle,
-  avatarContainer: {
-    position: 'relative',
-    marginBottom: 12,
+    marginBottom: 32,
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 4,
-    borderColor: '#008BFF',
-  },
-  statusDot: {
-    width: 24,
-    height: 24,
-    backgroundColor: '#106E00',
-    borderRadius: 12,
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    borderWidth: 2,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    marginBottom: 16,
+    borderWidth: 3,
     borderColor: 'white',
   },
-  profileInfo: {
-    alignItems: 'center',
-  },
   adminName: {
-    fontSize: 24,
+    fontSize: 22,
     fontFamily: 'Lexend',
     fontWeight: '700',
     color: '#1A1C1E',
-  } as TextStyle,
-  tagRow: {
+    marginBottom: 8,
+  },
+  badgeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 8,
-    gap: 8,
+    backgroundColor: 'white',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
   },
-  roleTag: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    backgroundColor: '#005CA9',
-    borderRadius: 9999,
+  badgeText: {
+    fontSize: 12,
+    fontFamily: 'Plus Jakarta Sans',
+    fontWeight: '600',
+    color: '#717783',
   },
-  roleText: {
-    color: 'white',
+  activeText: {
     fontSize: 12,
     fontFamily: 'Plus Jakarta Sans',
     fontWeight: '700',
-  } as TextStyle,
-  activeStatus: {
-    fontSize: 10,
-    fontFamily: 'Plus Jakarta Sans',
-    color: '#A1A1AA',
-    letterSpacing: 1,
-  } as TextStyle,
+    color: '#106E00',
+    marginRight: 6,
+  },
+  activeDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#106E00',
+  },
   sectionTitle: {
     fontSize: 18,
     fontFamily: 'Lexend',
     fontWeight: '700',
     color: '#1A1C1E',
-    marginVertical: 16,
-  } as TextStyle,
+    marginBottom: 16,
+  },
+  menuContainer: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    marginBottom: 32,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05 },
+      android: { elevation: 2 },
+    }),
+  },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'white',
-    padding: 16,
-    borderRadius: 40,
-    marginBottom: 12,
-    ...Platform.select({
-      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05 },
-      android: { elevation: 3 },
-    }),
-  } as ViewStyle,
-  menuIconContainer: {
-    width: 56,
-    height: 56,
-    backgroundColor: '#005CA9',
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
+    paddingVertical: 18,
+  },
+  menuIcon: {
     marginRight: 16,
   },
   menuItemText: {
     flex: 1,
-    fontSize: 18,
+    fontSize: 16,
     fontFamily: 'Plus Jakarta Sans',
-    fontWeight: '700',
-    color: '#002346',
-  } as TextStyle,
+    fontWeight: '500',
+    color: '#1A1C1E',
+  },
+  separator: {
+    height: 1,
+    backgroundColor: '#F4F4F5',
+  },
   logoutButton: {
     flexDirection: 'row',
-    backgroundColor: '#FB5151',
+    backgroundColor: '#F85D5D',
     borderRadius: 9999,
     paddingVertical: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 10,
+    gap: 12,
   },
   logoutText: {
-    color: '#570008',
+    color: 'white',
     fontSize: 16,
-    fontFamily: 'Space Grotesk',
-    fontWeight: '700',
-    letterSpacing: 1.6,
-  } as TextStyle,
-  bottomNav: {
-    position: 'absolute',
-    bottom: 0,
-    width: width,
-    height: 85,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: '#F4F4F5',
-    paddingBottom: 15,
-  } as ViewStyle,
-  navItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 5,
-  },
-  navItemActive: {
-    backgroundColor: 'rgba(89, 162, 255, 0.1)',
-    borderRadius: 13,
-    paddingHorizontal: 15,
-  },
-  navLabel: {
-    fontSize: 11,
     fontFamily: 'Plus Jakarta Sans',
-    fontWeight: '500',
-    marginTop: 4,
-    textAlign: 'center',
-  } as TextStyle,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
 });
 
 export default AdminProfileScreen;
