@@ -56,7 +56,7 @@ const LoginScreen: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const orbSize = width * 0.8;
-  const quickRoles = ['superadmin', 'admin', 'customer'] as const;
+  const quickRoles = ['superadmin', 'admin', 'customer', 'staff'] as const;
 
   const handleLogin = async (credentials?: { username: string; password: string }) => {
     if (isSubmitting) {
@@ -103,6 +103,10 @@ const LoginScreen: React.FC = () => {
       }
       if (role === 'customer') {
         navigation.navigate('CustomerHome');
+        return;
+      }
+      if (role === 'staff') {
+        navigation.navigate('StaffHome');
         return;
       }
 
