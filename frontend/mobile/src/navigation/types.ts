@@ -5,5 +5,6 @@ export type RootStackParamList = {
   MainApp: undefined
   AdminProfile: undefined
   CustomerHome: undefined
+  StaffHome: undefined
 }
 
