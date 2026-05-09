@@ -1,5 +1,5 @@
 export type SuperAdminStackParamList = {
-  AdminHome: undefined
+  SuperAdminHome: undefined
   SelfAccountEdit: undefined
   FacilityManagement:
     | undefined

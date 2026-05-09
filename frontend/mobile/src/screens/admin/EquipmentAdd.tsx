@@ -27,7 +27,9 @@ const EquipmentAdd: React.FC = () => {
 
   // --- 1. State quản lý Form ---
   const [equipmentName, setEquipmentName] = useState('');
-  const [quantity, setQuantity] = useState(1);
+  const [sportType, setSportType] = useState('Bóng rổ'); // Mặc định chọn Bóng rổ
+  const sportsList = ['Bóng rổ', 'Bóng đá', 'Tennis', 'Pickleball', 'Cầu lông', 'Bóng chuyền'];
+  const quantity = 1; // Số lượng mặc định là 1, không đổi
   const [price, setPrice] = useState('');
   const [brand, setBrand] = useState('');
   const [description, setDescription] = useState('');
@@ -73,11 +75,7 @@ const EquipmentAdd: React.FC = () => {
     ]);
   };
 
-  // Hàm xử lý tăng/giảm số lượng
-  const updateQuantity = (type: 'plus' | 'minus') => {
-    if (type === 'plus') setQuantity(quantity + 1);
-    else if (type === 'minus' && quantity > 0) setQuantity(quantity - 1);
-  };
+
 
   return (
     <SafeAreaView style={styles.container}>
@@ -86,12 +84,12 @@ const EquipmentAdd: React.FC = () => {
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Icon name="chevron-left" size={26} color="white" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>THÊM DỤNG CỤ</Text>
+        <Text style={styles.headerTitle}>NHẬP DỤNG CỤ</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
+
         {/* 2. Khung thêm hình ảnh (Dashed Border) */}
         <TouchableOpacity style={styles.uploadCard} activeOpacity={0.7} onPress={handlePickImage} disabled={isUploading}>
           {localImageUri || imageUrl ? (
@@ -128,21 +126,35 @@ const EquipmentAdd: React.FC = () => {
             />
           </View>
 
-          {/* Số lượng (Selector +/-) */}
+          {/* Loại thể thao (Scroll Selection) */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Loại thể thao</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sportsScroll}>
+              {sportsList.map((item) => (
+                <TouchableOpacity
+                  key={item}
+                  style={[
+                    styles.sportChip,
+                    sportType === item && styles.sportChipActive
+                  ]}
+                  onPress={() => setSportType(item)}
+                >
+                  <Text style={[
+                    styles.sportChipText,
+                    sportType === item && styles.sportChipTextActive
+                  ]}>
+                    {item}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+
+          {/* Số lượng (Cố định là 1) */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Số lượng</Text>
-            <View style={styles.quantitySelector}>
-              <TouchableOpacity style={styles.qtyBtn} onPress={() => updateQuantity('minus')}>
-                <Icon name="minus" size={18} color="#414752" />
-              </TouchableOpacity>
-              
-              <View style={styles.qtyValueContainer}>
-                <Text style={styles.qtyText}>{quantity}</Text>
-              </View>
-
-              <TouchableOpacity style={styles.qtyBtn} onPress={() => updateQuantity('plus')}>
-                <Icon name="plus" size={18} color="#414752" />
-              </TouchableOpacity>
+            <View style={styles.quantitySelectorFixed}>
+              <Text style={styles.qtyTextFixed}>1</Text>
             </View>
           </View>
 
@@ -191,9 +203,9 @@ const EquipmentAdd: React.FC = () => {
           <TouchableOpacity style={styles.saveBtn} activeOpacity={0.8}>
             <Text style={styles.saveBtnText}>LƯU DỤNG CỤ</Text>
           </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={styles.cancelBtn} 
+
+          <TouchableOpacity
+            style={styles.cancelBtn}
             activeOpacity={0.8}
             onPress={() => navigation.goBack()}
           >
@@ -220,12 +232,12 @@ const styles = StyleSheet.create({
       android: { elevation: 4 },
     }),
   } as ViewStyle,
-  headerTitle: { 
-    color: 'white', 
-    fontSize: 20, 
-    fontFamily: 'Lexend', 
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontFamily: 'Lexend',
     fontWeight: '700',
-    textAlign: 'center' 
+    textAlign: 'center'
   } as TextStyle,
   backBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
   scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 60 },
@@ -262,12 +274,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 6,
   },
-  uploadText: { 
-    fontSize: 12, 
-    fontFamily: 'Lexend', 
-    fontWeight: '700', 
-    color: '#414752', 
-    letterSpacing: 0.6 
+  uploadText: {
+    fontSize: 12,
+    fontFamily: 'Lexend',
+    fontWeight: '700',
+    color: '#414752',
+    letterSpacing: 0.6
   } as TextStyle,
 
   // Form Section
@@ -283,12 +295,12 @@ const styles = StyleSheet.create({
     }),
   },
   inputGroup: { gap: 4 },
-  inputLabel: { 
-    fontSize: 14, 
-    fontFamily: 'Lexend', 
-    fontWeight: '700', 
-    color: '#414752', 
-    letterSpacing: 0.6 
+  inputLabel: {
+    fontSize: 14,
+    fontFamily: 'Lexend',
+    fontWeight: '700',
+    color: '#414752',
+    letterSpacing: 0.6
   } as TextStyle,
   input: {
     backgroundColor: '#F4F4F5',
@@ -301,52 +313,76 @@ const styles = StyleSheet.create({
   },
   textArea: { height: 120, textAlignVertical: 'top', paddingTop: 12 },
 
-  // Quantity Selector
-  quantitySelector: {
-    flexDirection: 'row',
+  // Quantity Fixed View
+  quantitySelectorFixed: {
     height: 48,
-    backgroundColor: '#F4F4F5',
+    backgroundColor: '#E0E2EA',
     borderRadius: 16,
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
   },
-  qtyBtn: { width: 32, height: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center' },
-  qtyValueContainer: { width: 48, alignItems: 'center' },
-  qtyText: { fontSize: 14, fontFamily: 'Lexend', color: '#191C21' } as TextStyle,
+  qtyTextFixed: { fontSize: 14, fontFamily: 'Lexend', color: '#717783' } as TextStyle,
 
   // Action Buttons
   bottomActions: { gap: 12 },
-  saveBtn: { 
-    height: 42, 
-    backgroundColor: '#59A2FF', 
-    borderRadius: 9999, 
-    justifyContent: 'center', 
+  saveBtn: {
+    height: 42,
+    backgroundColor: '#005FAF',
+    borderRadius: 9999,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 21,
   } as ViewStyle,
-  saveBtnText: { 
-    color: 'white', 
-    fontSize: 18, 
-    fontFamily: 'Lexend', 
-    fontWeight: '700', 
+  saveBtnText: {
+    color: 'white',
+    fontSize: 18,
+    fontFamily: 'Lexend',
+    fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5
   },
-  cancelBtn: { 
-    height: 42, 
-    backgroundColor: 'rgba(193, 198, 212, 0.84)', 
-    borderRadius: 9999, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
+  cancelBtn: {
+    height: 42,
+    backgroundColor: 'rgba(193, 198, 212, 0.84)',
+    borderRadius: 9999,
+    justifyContent: 'center',
+    alignItems: 'center'
   } as ViewStyle,
-  cancelBtnText: { 
-    color: '#2D2F2F', 
-    fontSize: 18, 
-    fontFamily: 'Lexend', 
-    fontWeight: '700', 
+  cancelBtnText: {
+    color: '#2D2F2F',
+    fontSize: 18,
+    fontFamily: 'Lexend',
+    fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5
+  },
+  // Sports Selection
+  sportsScroll: {
+    marginTop: 8,
+    flexDirection: 'row',
+  },
+  sportChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#F1F5F9',
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  sportChipActive: {
+    backgroundColor: '#005FAF',
+    borderColor: '#005FAF',
+  },
+  sportChipText: {
+    fontSize: 14,
+    fontFamily: 'Lexend',
+    color: '#414752',
+    fontWeight: '500',
+  },
+  sportChipTextActive: {
+    color: 'white',
+    fontWeight: '700',
   },
 });
 

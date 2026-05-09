@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     editBtn: {
         flexDirection: 'row',
         height: 48,
-        backgroundColor: '#59A2FF',
+        backgroundColor: '#005FAF',
         borderRadius: 9999,
         justifyContent: 'center',
         alignItems: 'center',

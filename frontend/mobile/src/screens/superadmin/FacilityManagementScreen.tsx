@@ -266,7 +266,7 @@ export function FacilityManagementScreen({ navigation, route }: Props) {
       <View style={styles.header}>
         <Pressable
           style={styles.backButton}
-          onPress={() => (isSelectionMode ? navigation.goBack() : navigation.navigate('AdminHome'))}>
+          onPress={() => (isSelectionMode ? navigation.goBack() : navigation.navigate('SuperAdminHome'))}>
           <Image
             source={require('../../assets/icon/arrow.png')}
             style={styles.backIcon}
