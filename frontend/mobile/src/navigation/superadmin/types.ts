@@ -64,4 +64,47 @@ export type SuperAdminStackParamList = {
   FacilityDetail: {
     facilityId: string
   }
+  AdminVenue: undefined
+  AdminInvoiceList: undefined
+  AdminInvoiceDetail: undefined | {
+    invoiceId: string
+  }
+  AdminBranchManagement: undefined
+  BranchFilter: undefined
+  AddBranch: undefined
+  BranchDetail: undefined | {
+    branchId: string
+  }
+  BranchChange: undefined | {
+    branchId: string
+  }
+  BranchCourtList: undefined | {
+    branchId: string
+  }
+  BranchCourtDetail: undefined | {
+    branchId: string
+    courtId: string
+  }
+  BranchCourtChange: undefined | {
+    branchId: string
+    courtId: string
+  }
+  BranchCourtAdd: undefined | {
+    branchId: string
+  }
+  BranchAdminVenue: undefined
+  BranchAdminDailyActivity: undefined
+  BranchAdminSportEquipment: undefined
+  BranchXacNhanChoThueDungCu: undefined
+  BranchXacNhanTraDungCu: undefined
+  BranchThanhToanPhatSinh: undefined
+  BranchEquipmentDetail: undefined | {
+    equipmentId: string
+  } 
+  BranchEquipmentChange: undefined | {
+    equipmentId: string
+  }
+  BranchEquipmentAdd: undefined | {
+    branchId: string
+  }
 }
