@@ -6,7 +6,6 @@ export const hangKhachHangModel = {
     const { data, error } = await supabase
       .from("hangkhachhang")
       .select("*")
-      .eq("is_delete", 0);
     return { data, error };
   },
 
@@ -16,7 +15,6 @@ export const hangKhachHangModel = {
       .from("hangkhachhang")
       .select("*")
       .eq("mahtv", mahtv)
-      .eq("is_delete", 0)
       .maybeSingle();
     return { data, error };
   },
