@@ -1,0 +1,91 @@
+import { Request, Response } from "express";
+import { hangKhachHangModel } from "../../modules/superadmin/hangkhachhang.model";
+
+export const layDanhSachHang = async (req: Request, res: Response) => {
+  try {
+    const { data, error } = await hangKhachHangModel.getAllHang();
+    if (error) throw error;
+    res.status(200).json(data);
+  } catch (error: any) {
+    res.status(500).json({
+      message: "Lỗi lấy danh sách hạng khách hàng",
+      error: error.message,
+    });
+  }
+};
+
+export const layChiTietHang = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { data, error } = await hangKhachHangModel.getHangById(id as string);
+    if (error) throw error;
+
+    if (!data)
+      return res
+        .status(404)
+        .json({ message: "Không tìm thấy hạng khách hàng hoặc đã bị xóa" });
+    res.status(200).json(data);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: "Lỗi lấy thông tin hạng", error: error.message });
+  }
+};
+
+export const themHangMoi = async (req: Request, res: Response) => {
+  try {
+    const { mahtv, tenhtv, tilegiamgia } = req.body;
+
+    if (!mahtv || !tenhtv) {
+      return res
+        .status(400)
+        .json({ message: "Vui lòng khởi tạo Mã hạng và nhập Tên hạng" });
+    }
+
+    const hangMoi = { mahtv, tenhtv, tilegiamgia };
+
+    const { data, error } = await hangKhachHangModel.createHang(hangMoi);
+    if (error) throw error;
+    res.status(201).json({ message: "Thêm hạng thành công", data });
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: "Lỗi thêm hạng khách hàng", error: error.message });
+  }
+};
+
+export const capNhatHang = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { tenhtv, tilegiamgia } = req.body;
+
+    const thongTinCapNhat = { tenhtv, tilegiamgia };
+
+    const { data, error } = await hangKhachHangModel.updateHang(
+      id as string,
+      thongTinCapNhat,
+    );
+    if (error) throw error;
+    res.status(200).json({ message: "Cập nhật thành công", data });
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: "Lỗi cập nhật hạng khách hàng", error: error.message });
+  }
+};
+
+export const xoaHang = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { error } = await hangKhachHangModel.deleteHang(id as string);
+    if (error) throw error;
+
+    res
+      .status(200)
+      .json({ message: "Xóa hạng khách hàng thành công" });
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: "Lỗi xóa hạng khách hàng", error: error.message });
+  }
+};
