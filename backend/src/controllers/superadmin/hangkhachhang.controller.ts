@@ -82,7 +82,7 @@ export const xoaHang = async (req: Request, res: Response) => {
 
     res
       .status(200)
-      .json({ message: "Xóa hạng khách hàng thành công (Xóa mềm)" });
+      .json({ message: "Xóa hạng khách hàng thành công" });
   } catch (error: any) {
     res
       .status(500)

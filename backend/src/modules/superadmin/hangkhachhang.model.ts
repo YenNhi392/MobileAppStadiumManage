@@ -23,12 +23,9 @@ export const hangKhachHangModel = {
 
   // Thêm hạng mới
   createHang: async (hangData: any) => {
-    // Khởi tạo is_delete = 0 khi tạo mới
-    const insertData = { ...hangData, is_delete: 0 };
-
     const { data, error } = await supabase
       .from("hangkhachhang")
-      .insert([insertData])
+      .insert([hangData])
       .select();
     return { data, error };
   },
@@ -43,11 +40,11 @@ export const hangKhachHangModel = {
     return { data, error };
   },
 
-  // Xóa mềm hạng khách hàng
+  // Xóa cứng hạng khách hàng
   deleteHang: async (mahtv: string) => {
     const { data, error } = await supabase
       .from("hangkhachhang")
-      .update({ is_delete: 1 })
+      .delete()
       .eq("mahtv", mahtv)
       .select();
     return { data, error };
