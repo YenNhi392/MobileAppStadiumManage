@@ -6,7 +6,6 @@ export const getKhungGioBySan = async (maSan: string) => {
     .from("khunggio")
     .select("*")
     .eq("masan", maSan)
-    .eq("is_delete", 0)
     .order("giobatdau", { ascending: true });
 };
 
@@ -37,8 +36,6 @@ export const getTatCaSanVaKhungGio = async (macs:string) => {
     .from("san")
     .select("*, khunggio(*), loaithethao(tenloaithethao)") // Lấy thông tin sân, kèm theo tất cả khung giờ của nó
     .eq('macs', macs)
-    .eq("is_delete", 0)
-    .eq("khunggio.is_delete", 0)
     .order("masan", { ascending: true });
 };
 

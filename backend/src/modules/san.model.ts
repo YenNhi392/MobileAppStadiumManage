@@ -2,7 +2,7 @@ import supabase from "../config/supabase.config";
 
 // Lấy thông tin thống kê về sân: tổng số, hoạt động, bảo trì
 export const getThongKeSan = async (macs?: string) => {
-  let query = supabase.from("san").select("trangthai").eq("is_delete", 0);
+  let query = supabase.from("san").select("trangthai");
 
   if (macs) query = query.eq("macs", macs);
 
@@ -15,7 +15,7 @@ export const findAll = async (filters: {
   status?: string;
   macs?: string;
 }) => {
-  let query = supabase.from("san").select("*").eq("is_delete", 0);
+  let query = supabase.from("san").select("*");
 
   if (filters.macs) query = query.eq("macs", filters.macs);
   if (filters.status) query = query.eq("trangthai", filters.status);
@@ -30,8 +30,6 @@ export const findById = async (id: string) => {
     .from("san")
     .select("*, khunggio(*)")
     .eq("masan", id)
-    .eq("is_delete", 0)
-    .eq("khunggio.is_delete", 0)
     .single();
 };
 
@@ -57,10 +55,10 @@ export const updateSanVaKhungGio = async (
 
   if (errorSan) throw errorSan;
 
-  // Xóa mềm tất cả khung giờ cũ của sân này
+  // Xóa tất cả khung giờ cũ của sân này
   const { error: errorDeleteKG } = await supabase
     .from("khunggio")
-    .update({ is_delete: 1 })
+    .delete()
     .eq("masan", id);
 
   if (errorDeleteKG) throw errorDeleteKG;
@@ -70,7 +68,6 @@ export const updateSanVaKhungGio = async (
     const duLieuInsert = danhSachKhungGio.map((kg: any) => ({
       ...kg,
       masan: id,
-      is_delete: 0,
     }));
 
     const { error: errorInsertKG } = await supabase
@@ -83,11 +80,7 @@ export const updateSanVaKhungGio = async (
   return { success: true };
 };
 
-// Xóa mềm
-export const softDelete = async (id: string) => {
-  return await supabase
-    .from("san")
-    .update({ is_delete: 1 })
-    .eq("masan", id)
-    .select();
+// Xóa cứng
+export const Delete = async (id: string) => {
+  return await supabase.from("san").delete().eq("masan", id).select();
 };

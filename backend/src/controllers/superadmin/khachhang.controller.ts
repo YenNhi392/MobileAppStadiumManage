@@ -79,7 +79,12 @@ export const xoaKhachHang = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { error } = await khachHangModel.deleteKhachHang(id as string);
-    if (error) throw error;
+    if (error) {
+        if (error.code === '23503') { 
+            return res.status(400).json({ message: "Không thể xóa dữ liệu này vì đang bị ràng buộc" });
+        }
+        throw error;
+    }
     res.status(200).json({ message: "Xóa khách hàng thành công" });
   } catch (error: any) {
     res
