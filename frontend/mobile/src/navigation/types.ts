@@ -3,7 +3,8 @@ export type RootStackParamList = {
   Register: undefined
   ForgotPassword: undefined
   MainApp: undefined
-  AdminHome: undefined
+  AdminProfile: undefined
   CustomerHome: undefined
+  StaffHome: undefined
 }
 

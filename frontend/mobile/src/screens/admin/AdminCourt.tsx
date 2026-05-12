@@ -75,7 +75,7 @@ const AreaCourt: React.FC = () => {
                     <Text style={styles.sectionTitle}>Danh sách</Text>
                     <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('AddCourt')}>
                         <Icon name="plus" size={14} color="white" />
-                        <Text style={styles.addBtnText}>Thêm</Text>
+                        <Text style={styles.addBtnText}>THÊM</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -164,8 +164,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         height: 50,
         marginBottom: 20,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
+        borderWidth: 1.5,
+        borderColor: '#C1C6D4',
     } as ViewStyle,
     searchIcon: { marginRight: 12 },
     searchInput: { flex: 1, fontSize: 14, fontFamily: 'Lexend', color: 'black' } as TextStyle,
@@ -178,8 +178,8 @@ const styles = StyleSheet.create({
 
     sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     sectionTitle: { fontSize: 20, fontFamily: 'Lexend', fontWeight: '800', color: '#1A1C1E' } as TextStyle,
-    addBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#59A2FF', paddingHorizontal: 15, paddingVertical: 6, borderRadius: 12 } as ViewStyle,
-    addBtnText: { color: 'white', fontSize: 14, fontFamily: 'Lexend', fontWeight: '700', marginLeft: 5 } as TextStyle,
+    addBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#005FAF', paddingHorizontal: 15, paddingVertical: 6, borderRadius: 12 } as ViewStyle,
+    addBtnText: { color: 'white', fontSize: 14, fontFamily: 'Lexend', fontWeight: '700', marginLeft: 5, textTransform: 'uppercase' } as TextStyle,
 
     listContainer: { gap: 16 },
     courtCard: {

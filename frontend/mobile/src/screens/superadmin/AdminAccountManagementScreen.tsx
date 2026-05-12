@@ -59,7 +59,7 @@ export function AdminAccountManagementScreen({ navigation }: Props) {
       navigation.goBack()
       return
     }
-    navigation.navigate('AdminHome')
+    navigation.navigate('SuperAdminHome')
   }
 
   return (

@@ -15,3 +15,7 @@ export function setAuthSession(session: AuthSession) {
 export function getAuthSession() {
   return currentSession
 }
+
+export function clearAuthSession() {
+  currentSession = {}
+}

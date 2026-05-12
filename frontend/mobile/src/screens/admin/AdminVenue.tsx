@@ -21,7 +21,7 @@ import { useNavigation } from '@react-navigation/native';
  */
 const AdminVenue: React.FC = () => {
     const navigation = useNavigation<any>();
-    
+
     const [month, setMonth] = useState('11');
     const [year, setYear] = useState('2024');
     const [showMonthModal, setShowMonthModal] = useState(false);
@@ -184,7 +184,7 @@ const AdminVenue: React.FC = () => {
                             renderItem={({ item }) => renderSelectItem(item, 'month')}
                         />
                         <TouchableOpacity style={styles.closeBtn} onPress={() => setShowMonthModal(false)}>
-                            <Text style={styles.closeBtnText}>Đóng</Text>
+                            <Text style={styles.closeBtnText}>ĐÓNG</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -201,7 +201,7 @@ const AdminVenue: React.FC = () => {
                             renderItem={({ item }) => renderSelectItem(item, 'year')}
                         />
                         <TouchableOpacity style={styles.closeBtn} onPress={() => setShowYearModal(false)}>
-                            <Text style={styles.closeBtnText}>Đóng</Text>
+                            <Text style={styles.closeBtnText}>ĐÓNG</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -221,13 +221,21 @@ const InvoiceItem = ({ id, date, amount }: { id: string, date: string, amount: s
                     <Icon name="file-text" size={20} color="#A1A1AA" />
                 </View>
                 <View>
-                    <Text style={styles.invoiceId}>{id}</Text>  
+                    <Text style={styles.invoiceId}>{id}</Text>
                     <Text style={styles.invoiceDate}>{date}</Text>
                 </View>
             </View>
             <View style={styles.invoiceRight}>
                 <Text style={styles.invoiceAmount}>{amount}</Text>
-                <TouchableOpacity style={styles.detailsBadge} onPress={() => navigation.navigate('InvoiceDetail')}>
+                <TouchableOpacity 
+                    style={styles.detailsBadge} 
+                    onPress={() => navigation.navigate('InvoiceDetail', { 
+                        invoiceId: id, 
+                        flowType: 'COMPLETED',
+                        hasEquipment: true, 
+                        hasExtraFee: false 
+                    })}
+                >
                     <Text style={styles.detailsText}>Chi tiết</Text>
                 </TouchableOpacity>
             </View>
@@ -605,6 +613,7 @@ const styles = StyleSheet.create({
         fontFamily: 'Be Vietnam Pro',
         fontWeight: '700',
         color: '#5A5C5C',
+        textTransform: 'uppercase',
     },
 });
 

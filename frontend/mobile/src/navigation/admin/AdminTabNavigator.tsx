@@ -23,6 +23,7 @@ const Tab = createBottomTabNavigator<AdminTabParamList>();
 const AdminTabNavigator = () => {
   return (
     <Tab.Navigator
+      initialRouteName="Activity"
       screenOptions={({ route }) => ({
         headerShown: false, // Ẩn header mặc định
         tabBarActiveTintColor: '#59A2FF', // Màu khi đang chọn

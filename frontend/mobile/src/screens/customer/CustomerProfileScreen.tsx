@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState, useCallback } from 'react'
 import {
   StyleSheet,
   Text,
@@ -7,21 +7,42 @@ import {
   ScrollView,
   TouchableOpacity,
   Platform,
-  StatusBar
+  StatusBar,
+  ActivityIndicator,
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CustomerHomeStackParamList } from '../../navigation/customer/types'
+import { profileService, UserProfile } from '../../services/customer/profile.service'
+import { setAuthSession } from '../../services/auth-session'
 
 type NavigationProp = NativeStackNavigationProp<CustomerHomeStackParamList, 'CustomerProfile'>
 
 export function CustomerProfileScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<NavigationProp>()
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const fetchProfile = useCallback(async () => {
+    try {
+      setLoading(true)
+      const data = await profileService.getProfile()
+      setProfile(data)
+    } catch (error) {
+      console.error('Lỗi tải thông tin profile:', error)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  // Reload mỗi lần màn hình được focus (sau khi chỉnh sửa xong)
+  useFocusEffect(fetchProfile)
 
   const handleLogout = () => {
+    setAuthSession({})
     navigation.reset({
       index: 0,
       // @ts-ignore
@@ -45,14 +66,22 @@ export function CustomerProfileScreen() {
           <View style={styles.accountCard}>
             <View style={styles.avatarBorder}>
               <View style={styles.avatarWrapper}>
-                <Image 
-                  source={require('../../assets/icon/profile.png')} 
-                  style={styles.avatarImage} 
-                />
+                {profile?.hinhanh ? (
+                  <Image source={{ uri: profile.hinhanh }} style={styles.avatarImage} />
+                ) : (
+                  <Image source={require('../../assets/icon/profile.png')} style={styles.avatarImage} />
+                )}
               </View>
             </View>
-            <Text style={styles.userName}>CHOKHOI</Text>
-            <Text style={styles.userRole}>Khách hàng</Text>
+            {loading ? (
+              <ActivityIndicator size="small" color="#59A2FF" style={{ marginVertical: 8 }} />
+            ) : (
+              <>
+                <Text style={styles.userName}>{profile?.username ?? '---'}</Text>
+                <Text style={styles.userRole}>Khách hàng</Text>
+                <Text style={styles.userEmail}>{profile?.email ?? ''}</Text>
+              </>
+            )}
           </View>
 
           {/* System Settings Section */}
@@ -223,6 +252,13 @@ const styles = StyleSheet.create({
     color: '#775652',
     fontWeight: '500',
     fontFamily: 'Lexend',
+  },
+  userEmail: {
+    fontSize: 13,
+    color: '#A1A1AA',
+    fontWeight: '400',
+    fontFamily: 'Lexend',
+    marginTop: 4,
   },
   systemSection: {
     marginBottom: 32,
