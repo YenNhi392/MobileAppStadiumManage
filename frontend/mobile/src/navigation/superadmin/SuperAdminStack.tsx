@@ -31,6 +31,12 @@ import BranchThanhToanPhatSinh from '../../screens/superadmin/BranchThanhToanPha
 import BranchEquipmentDetail from '../../screens/superadmin/BranchEquipmentDetail'
 import BranchEquipmentChange from '../../screens/superadmin/BranchEquipmentChange'
 import BranchEquipmentAdd from '../../screens/superadmin/BranchEquipmentAdd'
+import AdminSportType from '../../screens/superadmin/AdminSportType'
+import AdminSportTypeAdd from '../../screens/superadmin/AdminSportTypedAdd'
+import AdminSportEquip from '../../screens/superadmin/AdminSportEquip'
+import AdminSportEquipAdd from '../../screens/superadmin/AdminSportEquipAdd'
+import AdminCustomerType from '../../screens/superadmin/AdminCustomerType'
+import AdminCustomerTypeAdd from '../../screens/superadmin/AdminCustomerTypeAdd'
 
 const Stack = createNativeStackNavigator<SuperAdminStackParamList>()
 
@@ -69,6 +75,12 @@ export function SuperAdminStack() {
       <Stack.Screen name="BranchEquipmentDetail" component={BranchEquipmentDetail} />
       <Stack.Screen name="BranchEquipmentChange" component={BranchEquipmentChange} />
       <Stack.Screen name="BranchEquipmentAdd" component={BranchEquipmentAdd} />
+      <Stack.Screen name="AdminSportType" component={AdminSportType} />
+      <Stack.Screen name="AdminSportTypeAdd" component={AdminSportTypeAdd} />
+      <Stack.Screen name="AdminSportEquipment" component={AdminSportEquip} />
+      <Stack.Screen name="AdminSportEquipmentAdd" component={AdminSportEquipAdd} />
+      <Stack.Screen name="AdminCustomerType" component={AdminCustomerType} />
+      <Stack.Screen name="AdminCustomerTypeAdd" component={AdminCustomerTypeAdd} />
     </Stack.Navigator>
   )
 }

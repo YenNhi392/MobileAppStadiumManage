@@ -26,9 +26,10 @@ const SuperAdminHomeScreen: React.FC = () => {
     { id: '1', title: 'Quản lý tài khoản', icon: 'users', route: 'AdminAccountManagement' },
     { id: '2', title: 'Quản lý doanh thu', icon: 'trending-up', route: 'AdminVenue' },
     { id: '3', title: 'Quản lý cơ sở', icon: 'map', route: 'AdminBranchManagement' },
-    { id: '4', title: 'Quản lý hạng khách hàng', icon: 'award', route: 'CustomerRank' },
+    { id: '4', title: 'Quản lý hạng khách hàng', icon: 'award', route: 'AdminCustomerType' },
     { id: '5', title: 'Quản lý phiếu nhập hàng', icon: 'file-text', route: 'ImportSlips' },
     { id: '6', title: 'Quản lý loại dụng cụ', icon: 'layers', route: 'AdminSportEquipment' },
+    { id: '7', title: 'Quản lý loại thể thao', icon: 'calendar', route: 'AdminSportType' },
   ];
 
   return (
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
   adminName: {
     fontSize: 24,
     fontFamily: 'Lexend',
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#1A1C1E',
     marginBottom: 8,
   } as TextStyle,
@@ -257,14 +258,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
+    marginRight: 20,
+    marginLeft: 10,
   },
   menuText: {
     flex: 1,
     fontSize: 18,
     fontFamily: 'Lexend',
     color: 'black',
-    fontWeight: '400',
+    fontWeight: '700',
   } as TextStyle,
   otherActions: {
     gap: 12,

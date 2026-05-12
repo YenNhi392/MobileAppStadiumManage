@@ -107,4 +107,10 @@ export type SuperAdminStackParamList = {
   BranchEquipmentAdd: undefined | {
     branchId: string
   }
+  AdminSportType: undefined
+  AdminSportTypeAdd: undefined
+  AdminSportEquipment: undefined
+  AdminSportEquipmentAdd: undefined
+  AdminCustomerType: undefined
+  AdminCustomerTypeAdd: undefined
 }

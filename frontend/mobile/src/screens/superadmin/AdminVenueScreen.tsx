@@ -53,8 +53,18 @@ const AdminVenueScreen: React.FC = () => {
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
       {/* 1. Header Bar: Màu xanh #59A2FF */}
-      <View style={styles.header}>
+     <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton} 
+          onPress={() => navigation.goBack()}
+        >
+          <Icon name="arrow-left" size={24} color="white" />
+        </TouchableOpacity>
+        
         <Text style={styles.headerTitle}>BÁO CÁO DOANH THU</Text>
+        
+        {/* View trống để giữ tiêu đề ở giữa (cân bằng với nút Back) */}
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -215,8 +225,28 @@ const InvoiceItem = ({ id, date, amount }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F9F9FC' },
-  header: { height: 64, backgroundColor: '#59A2FF', justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { color: 'white', fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '800' },
+  header: { 
+    height: 64, 
+    backgroundColor: '#59A2FF', 
+    flexDirection: 'row', // Chuyển sang hàng ngang
+    alignItems: 'center', 
+    justifyContent: 'space-between', // Căn cách nút back và title
+    paddingHorizontal: 16 
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: { 
+    color: 'white', 
+    fontSize: 18, // Giảm nhẹ size để không bị đè nếu màn hình nhỏ
+    fontFamily: 'Plus Jakarta Sans', 
+    fontWeight: '800',
+    textAlign: 'center',
+    flex: 1 // Chiếm toàn bộ không gian còn lại để căn giữa
+  },
   scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 },
 
   // Filter UI
