@@ -35,7 +35,7 @@ const StaffProfileScreen: React.FC = () => {
           />
           <Text style={styles.StaffName}>Alex Staff</Text>
           <View style={styles.badgeContainer}>
-            <Text style={styles.badgeText}>Field Manager  •  </Text>
+            <Text style={styles.badgeText}>Staff  •  </Text>
             <Text style={styles.activeText}>ACTIVE</Text>
             <View style={styles.activeDot} />
           </View>

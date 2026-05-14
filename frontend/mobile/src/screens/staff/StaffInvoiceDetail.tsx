@@ -65,7 +65,7 @@ const InvoiceDetail: React.FC = () => {
       default:
         return {
           buttonLabel: 'TRỞ VỀ',
-          buttonAction: () => navigation.navigate('StaffMain', { screen: 'Activity' }),
+          buttonAction: () => navigation.goBack(),
           statusText: 'ĐÃ HOÀN THÀNH',
           equipLabel: 'DỤNG CỤ ĐÃ TRẢ',
           buttonColor: '#C1C6D4',
@@ -237,7 +237,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F6F6F6' },
   header: { height: 64, backgroundColor: '#59A2FF', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
   backBtn: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { color: 'white', fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '700' },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    fontFamily: 'Plus Jakarta Sans',
+    textAlign: 'center',
+    textTransform: 'uppercase'
+  },
   scrollContent: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 100 },
   orderHeader: { marginBottom: 28, alignItems: 'center' },
   orderId: { fontSize: 36, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#2D2F2F' },

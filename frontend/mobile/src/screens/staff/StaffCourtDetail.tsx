@@ -152,7 +152,14 @@ const styles = StyleSheet.create({
         ...Platform.select({ ios: { shadowOpacity: 0.1 }, android: { elevation: 4 } }),
     } as ViewStyle,
     backBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
-    headerTitle: { color: 'white', fontSize: 18, fontFamily: 'Lexend', fontWeight: '700' } as TextStyle,
+    headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    fontFamily: 'Plus Jakarta Sans',
+    textAlign: 'center',
+    textTransform: 'uppercase'
+  } as TextStyle,
 
     scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 },
 

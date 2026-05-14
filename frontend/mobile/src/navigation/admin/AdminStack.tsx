@@ -16,6 +16,7 @@ import EquipmentChange from '../../screens/admin/EquipmentChange';
 import XacNhanChoThueDungCu from '../../screens/admin/XacNhanChoThueDungCu';
 import XacNhanTraDungCu from '../../screens/admin/XacNhanTraDungCu';
 import ThanhToanPhatSinh from '../../screens/admin/ThanhToanPhatSinh';
+import AdminInvoiceList from '../../screens/admin/AdminInvoiceList';
 
 /**
  * Định nghĩa danh sách các màn hình cho TypeScript
@@ -52,6 +53,7 @@ const AdminStack = () => {
       }}>
         
       <Stack.Screen name="AdminMain" component={AdminTabNavigator} />
+      <Stack.Screen name="InvoiceList" component={AdminInvoiceList}/>
       <Stack.Screen name="InvoiceDetail" component={InvoiceDetail}/>
       <Stack.Screen name="CourtDetail" component={CourtDetail}/>
       <Stack.Screen name="CourtChange" component={CourtChange}/>

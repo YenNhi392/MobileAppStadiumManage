@@ -149,10 +149,12 @@ const styles = StyleSheet.create({
     }),
   },
   headerTitle: {
-    color: 'white',
     fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
     fontFamily: 'Plus Jakarta Sans',
-    fontWeight: '800',
+    textAlign: 'center',
+    textTransform: 'uppercase'
   },
   scrollContent: {
     paddingHorizontal: 20,

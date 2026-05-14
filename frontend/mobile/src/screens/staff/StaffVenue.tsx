@@ -257,11 +257,13 @@ const styles = StyleSheet.create({
         borderBottomColor: '#F4F4F5',
     } as ViewStyle,
     headerTitle: {
-        color: 'white',
-        fontSize: 20,
-        fontFamily: 'Plus Jakarta Sans',
-        fontWeight: '800',
-    } as TextStyle,
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    fontFamily: 'Plus Jakarta Sans',
+    textAlign: 'center',
+    textTransform: 'uppercase'
+  } as TextStyle,
     scrollContent: {
         paddingHorizontal: 20,
         paddingTop: 24,

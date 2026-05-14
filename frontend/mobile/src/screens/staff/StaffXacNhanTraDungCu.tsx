@@ -277,7 +277,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F6F6F6' },
   header: { height: 64, backgroundColor: '#59A2FF', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
   backBtn: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { color: 'white', fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '700' },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    fontFamily: 'Plus Jakarta Sans',
+    textAlign: 'center',
+    textTransform: 'uppercase'
+  },
   scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 100 },
 
   bookingCard: { backgroundColor: 'white', borderRadius: 12, padding: 20, marginBottom: 28, borderWidth: 1, borderColor: '#D1D5DB' },

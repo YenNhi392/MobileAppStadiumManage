@@ -123,6 +123,15 @@ const StaffDailyActivity: React.FC = () => {
         </View>
 
       </ScrollView>
+
+      {/* Floating Action Button */}
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => navigation.navigate('StaffTaoDonMoi')}
+        activeOpacity={0.8}
+      >
+        <Icon name="plus" size={28} color="#FFF" />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 };
@@ -143,10 +152,12 @@ const styles = StyleSheet.create({
     }),
   },
   headerTitle: {
-    color: 'white',
     fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
     fontFamily: 'Plus Jakarta Sans',
-    fontWeight: '800',
+    textAlign: 'center',
+    textTransform: 'uppercase'
   },
   scrollContent: {
     paddingHorizontal: 20,
@@ -290,6 +301,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 8,
+  },
+  fab: {
+    position: 'absolute',
+    bottom: 24,
+    right: 24,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#005FAF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...Platform.select({
+      ios: { shadowColor: '#005FAF', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8 },
+      android: { elevation: 8 },
+    }),
   },
 });
 

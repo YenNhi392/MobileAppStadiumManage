@@ -168,10 +168,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    color: 'white',
     fontSize: 20,
-    fontFamily: 'Plus Jakarta Sans',
     fontWeight: '700',
+    color: '#FFFFFF',
+    fontFamily: 'Plus Jakarta Sans',
+    textAlign: 'center',
+    textTransform: 'uppercase'
   },
   scrollContent: {
     paddingHorizontal: 24,

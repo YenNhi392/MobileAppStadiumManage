@@ -12,6 +12,14 @@ import StaffEquipmentDetail from '../../screens/staff/StaffEquipmentDetail';
 import StaffXacNhanChoThueDungCu from '../../screens/staff/StaffXacNhanChoThueDungCu';
 import StaffXacNhanTraDungCu from '../../screens/staff/StaffXacNhanTraDungCu';
 import StaffThanhToanPhatSinh from '../../screens/staff/StaffThanhToanPhatSinh';
+import StaffTaoDonMoi from '../../screens/staff/StaffTaoDonMoi';
+import { StaffBookingScreen } from '../../screens/staff/StaffBookingScreen';
+import { StaffBookingConfirmScreen } from '../../screens/staff/StaffBookingConfirmScreen';
+import { StaffEquipmentAddingScreen } from '../../screens/staff/StaffEquipmentAddingScreen';
+import { StaffTransactionScreen } from '../../screens/staff/StaffTransactionScreen';
+import { StaffTransactionSuccessScreen } from '../../screens/staff/StaffTransactionSuccessScreen';
+import { StaffWaitingConfirmBookingDetailScreen } from '../../screens/staff/StaffWaitingConfirmBookingDetailScreen';
+import StaffInvoiceList from '../../screens/staff/StaffInvoiceList';
 
 /**
  * Định nghĩa danh sách các màn hình cho TypeScript
@@ -30,6 +38,13 @@ export type StaffStackParamList = {
   XacNhanChoThueDungCu: { invoiceId: string };
   XacNhanTraDungCu: { invoiceId: string };
   ThanhToanPhatSinh: { invoiceId: string };
+  StaffTaoDonMoi: undefined;
+  StaffBookingScreen: { phone?: string; customerName?: string; macs?: string };
+  StaffBookingConfirm: undefined;
+  StaffEquipmentAdding: undefined;
+  StaffTransaction: undefined;
+  StaffTransactionSuccess: undefined;
+  StaffWaitingConfirmBookingDetail: undefined;
 };
 
 const Stack = createNativeStackNavigator<StaffStackParamList>();
@@ -44,12 +59,20 @@ const StaffStack = () => {
       }}>
         
       <Stack.Screen name="StaffMain" component={StaffTabNavigator} />
+      <Stack.Screen name="InvoiceList" component={StaffInvoiceList}/>
       <Stack.Screen name="InvoiceDetail" component={StaffInvoiceDetail}/>
       <Stack.Screen name="CourtDetail" component={StaffCourtDetail}/>
       <Stack.Screen name="EquipmentDetail" component={StaffEquipmentDetail}/>
       <Stack.Screen name="XacNhanChoThueDungCu" component={StaffXacNhanChoThueDungCu}/>
       <Stack.Screen name="XacNhanTraDungCu" component={StaffXacNhanTraDungCu}/>
       <Stack.Screen name="ThanhToanPhatSinh" component={StaffThanhToanPhatSinh}/>
+      <Stack.Screen name="StaffTaoDonMoi" component={StaffTaoDonMoi}/>
+      <Stack.Screen name="StaffBookingScreen" component={StaffBookingScreen}/>
+      <Stack.Screen name="StaffBookingConfirm" component={StaffBookingConfirmScreen}/>
+      <Stack.Screen name="StaffEquipmentAdding" component={StaffEquipmentAddingScreen}/>
+      <Stack.Screen name="StaffTransaction" component={StaffTransactionScreen}/>
+      <Stack.Screen name="StaffTransactionSuccess" component={StaffTransactionSuccessScreen}/>
+      <Stack.Screen name="StaffWaitingConfirmBookingDetail" component={StaffWaitingConfirmBookingDetailScreen}/>
 
     </Stack.Navigator>
   );

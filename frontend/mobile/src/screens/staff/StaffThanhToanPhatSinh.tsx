@@ -202,7 +202,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16,
   },
   backBtn: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { color: 'white', fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '700' },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    fontFamily: 'Plus Jakarta Sans',
+    textAlign: 'center',
+    textTransform: 'uppercase'
+  },
   scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 100 },
 
   sectionWrapper: { marginBottom: 24 },

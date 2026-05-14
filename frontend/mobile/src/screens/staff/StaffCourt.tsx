@@ -131,7 +131,14 @@ const styles = StyleSheet.create({
             android: { elevation: 2 },
         }),
     } as ViewStyle,
-    headerTitle: { color: 'white', fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '800' } as TextStyle,
+    headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    fontFamily: 'Plus Jakarta Sans',
+    textAlign: 'center',
+    textTransform: 'uppercase'
+  } as TextStyle,
     scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 30 },
 
     summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 },

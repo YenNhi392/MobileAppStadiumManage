@@ -48,7 +48,7 @@ function normalizeOtpPurpose(purpose: string): OtpPurpose {
 
 function normalizeRole(role?: string) {
   const raw = (role ?? '').trim().toLowerCase();
-  if (raw === 'customer' || raw === 'admin' || raw === 'superadmin') {
+  if (raw === 'customer' || raw === 'admin' || raw === 'superadmin' || raw === 'staff') {
     return raw;
   }
   throw new HttpError(403, 'Role tài khoản không hợp lệ');

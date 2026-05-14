@@ -113,11 +113,13 @@ const styles = StyleSheet.create({
   },
   backBtn: { padding: 8, borderRadius: 9999 },
   titleContainer: { flex: 1, alignItems: 'center' },
-  headerTitle: { 
-    color: 'white', 
-    fontSize: 20, 
-    fontFamily: 'Plus Jakarta Sans', 
-    fontWeight: '800' 
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    fontFamily: 'Plus Jakarta Sans',
+    textAlign: 'center',
+    textTransform: 'uppercase'
   } as TextStyle,
 
   scrollContent: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 60 },
