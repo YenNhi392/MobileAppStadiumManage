@@ -50,6 +50,7 @@ export function CustomerInformationEditingScreen() {
   // Validation state
   const [newPasswordError, setNewPasswordError] = useState('')
   const [newPasswordValid, setNewPasswordValid] = useState(false)
+  const [currentPasswordValid, setCurrentPasswordValid] = useState(false)
   const [confirmPasswordError, setConfirmPasswordError] = useState('')
   const [confirmPasswordValid, setConfirmPasswordValid] = useState(false)
 
@@ -176,6 +177,7 @@ export function CustomerInformationEditingScreen() {
         fullName: fullName.trim(),
         username: username.trim(),
         phone: phone.trim(),
+        email: email.trim(),
       })
 
       // Đổi mật khẩu nếu có
@@ -201,7 +203,7 @@ export function CustomerInformationEditingScreen() {
   }
 
   const handleCancel = () => {
-    navigation.navigate('CustomerHome')
+    navigation.goBack()
   }
 
   if (loadingProfile) {
@@ -327,11 +329,14 @@ export function CustomerInformationEditingScreen() {
             {/* Current Password */}
             <View style={s.fieldGroup}>
               <Text style={s.fieldLabel}>Mật khẩu hiện tại</Text>
-              <View style={s.inputContainer}>
+              <View style={[s.inputContainer, currentPasswordValid ? s.inputValid : null]}>
                 <TextInput
                   style={s.textInput}
                   value={currentPassword}
-                  onChangeText={setCurrentPassword}
+                  onChangeText={(text) => {
+                    setCurrentPassword(text)
+                    setCurrentPasswordValid(text.length > 0)
+                  }}
                   placeholder="Nhập mật khẩu hiện tại"
                   placeholderTextColor="#A1A1AA"
                   secureTextEntry={!showCurrentPassword}
@@ -364,8 +369,8 @@ export function CustomerInformationEditingScreen() {
                   autoCapitalize="none"
                   editable={currentPassword.length > 0}
                 />
-                <TouchableOpacity 
-                  style={s.eyeBtn} 
+                <TouchableOpacity
+                  style={s.eyeBtn}
                   onPress={() => setShowNewPassword(!showNewPassword)}
                   disabled={!currentPassword}
                 >
@@ -403,8 +408,8 @@ export function CustomerInformationEditingScreen() {
                   autoCapitalize="none"
                   editable={currentPassword.length > 0}
                 />
-                <TouchableOpacity 
-                  style={s.eyeBtn} 
+                <TouchableOpacity
+                  style={s.eyeBtn}
                   onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                   disabled={!currentPassword}
                 >

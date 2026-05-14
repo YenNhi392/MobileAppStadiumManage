@@ -21,8 +21,8 @@ export const updateProfile = async (req: Request, res: Response) => {
     if (!userId) {
       return res.status(401).json({ message: 'Chưa xác thực người dùng.' });
     }
-    const { fullName, username, phone } = req.body;
-    const updated = await authService.updateProfileByUserId(userId, { fullName, username, phone });
+    const { fullName, username, phone, email } = req.body;
+    const updated = await authService.updateProfileByUserId(userId, { fullName, username, phone, email });
     return res.status(200).json(updated);
   } catch (error: any) {
     return res.status(error.statusCode ?? 500).json({ message: error.message });

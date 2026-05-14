@@ -24,6 +24,7 @@ export const profileService = {
     fullName?: string;
     username?: string;
     phone?: string;
+    email?: string;
   }): Promise<UserProfile> => {
     const response = await http.put('/customer/profile', payload);
     return response.data;

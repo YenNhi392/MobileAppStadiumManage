@@ -375,7 +375,7 @@ export async function getProfileByUserId(userId: string) {
 
 export async function updateProfileByUserId(
   userId: string,
-  input: { fullName?: string; username?: string; phone?: string; hinhanh?: string },
+  input: { fullName?: string; username?: string; phone?: string; hinhanh?: string; email?: string },
 ) {
   const payload: Record<string, string> = {};
 
@@ -383,10 +383,12 @@ export async function updateProfileByUserId(
   const username = input.username?.trim();
   const phone = input.phone?.trim();
   const hinhanh = input.hinhanh?.trim();
+  const email = input.email?.trim()?.toLowerCase();
 
   if (fullName) payload.hovaten = fullName;
   if (username) payload.username = username;
   if (phone) payload.sdt = phone;
+  if (email) payload.email = email;
   if (hinhanh !== undefined) payload.hinhanh = hinhanh;
 
   if (!Object.keys(payload).length) {
