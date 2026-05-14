@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useCallback } from 'react'
 import {
   StyleSheet,
   Text,
@@ -7,20 +7,56 @@ import {
   ScrollView,
   TouchableOpacity,
   Platform,
-  StatusBar
+  StatusBar,
+  ActivityIndicator,
+  RefreshControl
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CustomerHomeStackParamList } from '../../navigation/customer/types'
-import { MOCK_BOOKINGS } from '../../data/mockBookings'
+import { bookingService, BookingHistoryItem } from '../../services/customer/booking.service'
 
 type NavigationProp = NativeStackNavigationProp<CustomerHomeStackParamList, 'CustomerHistory'>
+
+// Map trạng thái DB → màu badge hiển thị
+const STATUS_MAP: Record<string, { bg: string; textColor: string; label: string }> = {
+  'Đã xác nhận':    { bg: '#D1FAE5', textColor: '#065F46', label: 'Đã xác nhận' },
+  'Đã hủy':         { bg: '#FFD3CE', textColor: '#93000A', label: 'Đã hủy' },
+  'Hoàn thành':     { bg: '#DBEAFE', textColor: '#1E40AF', label: 'Hoàn thành' },
+}
 
 export function CustomerHistoryScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<NavigationProp>()
+
+  const [bookings, setBookings] = useState<BookingHistoryItem[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const fetchHistory = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setIsRefreshing(true)
+    else setIsLoading(true)
+    try {
+      const data = await bookingService.getHistory()
+      setBookings(data)
+    } catch (err) {
+      console.error('Lỗi lấy lịch sử đặt sân:', err)
+    } finally {
+      setIsLoading(false)
+      setIsRefreshing(false)
+    }
+  }, [])
+
+  // Tự động reload khi tab được focus
+  useFocusEffect(useCallback(() => { fetchHistory() }, [fetchHistory]))
+
+  const filteredBookings = bookings.filter(b =>
+    b.maphieuthue.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (b.coso?.tencs || '').toLowerCase().includes(searchQuery.toLowerCase())
+  )
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
@@ -31,7 +67,13 @@ export function CustomerHistoryScreen() {
         <Text style={styles.headerTitle}>LỊCH ĐÃ ĐẶT</Text>
       </View>
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={() => fetchHistory(true)} tintColor="#59A2FF" />
+        }
+      >
         
         {/* Search Section */}
         <View style={styles.searchSection}>
@@ -39,46 +81,68 @@ export function CustomerHistoryScreen() {
             <Icon name="search" size={20} color="#717783" style={styles.searchIcon} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Tìm kiếm mã đặt sân, tên sân..."
+              placeholder="Tìm kiếm mã đặt sân, tên cơ sở..."
               placeholderTextColor="#6B7280"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
             />
           </View>
         </View>
 
         {/* Booking List */}
         <View style={styles.bookingList}>
-          {MOCK_BOOKINGS.map((booking) => (
-            <TouchableOpacity 
-              key={booking.id}
-              style={styles.bookingCard} 
-              onPress={() => navigation.navigate('BookingDetail', { bookingId: booking.id })}
-            >
-              <View style={styles.cardHeader}>
-                <Text style={styles.bookingId}>{booking.id}</Text>
-                <View style={[styles.statusBadge, { backgroundColor: booking.statusColor }]}>
-                  <Text style={[styles.statusText, { color: booking.statusTextColor }]}>
-                    {booking.statusText}
+          {isLoading ? (
+            <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 40 }} />
+          ) : filteredBookings.length === 0 ? (
+            <View style={{ alignItems: 'center', marginTop: 60 }}>
+              <Icon name="calendar" size={48} color="#C1C6D4" />
+              <Text style={{ color: '#717783', fontFamily: 'Lexend', fontSize: 15, marginTop: 16 }}>
+                Chưa có lịch đặt nào
+              </Text>
+            </View>
+          ) : (
+            filteredBookings.map((booking) => {
+              const statusInfo = STATUS_MAP[booking.trangthai] || { bg: '#F4F4F5', textColor: '#414752', label: booking.trangthai }
+              const ct = booking.ct_thuesan?.[0]
+              const tenSan = ct?.san?.tensan || '---'
+              const timeRange = ct ? `${ct.giobd?.slice(0, 5)} - ${ct.giokt?.slice(0, 5)}` : ''
+              return (
+                <TouchableOpacity
+                  key={booking.maphieuthue}
+                  style={styles.bookingCard}
+                  onPress={() => navigation.navigate('BookingDetail', { bookingId: booking.maphieuthue })}
+                >
+                  <View style={styles.cardHeader}>
+                    <Text style={styles.bookingId}>{booking.maphieuthue}</Text>
+                    <View style={[styles.statusBadge, { backgroundColor: statusInfo.bg }]}>
+                      <Text style={[styles.statusText, { color: statusInfo.textColor }]}>
+                        {statusInfo.label}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.stadiumName}>{booking.coso?.tencs || '---'}</Text>
+                  <Text style={{ fontSize: 13, color: '#717783', fontFamily: 'Lexend', marginBottom: 8 }}>
+                    {tenSan}
                   </Text>
-                </View>
-              </View>
-              <Text style={styles.stadiumName}>{booking.stadiumName}</Text>
-              
-              <View style={styles.infoRow}>
-                <Icon name="map-pin" size={14} color="#717783" />
-                <Text style={styles.infoText}>{booking.address}</Text>
-              </View>
-              
-              <View style={styles.cardFooter}>
-                <View style={styles.dateTimeContainer}>
-                  <Icon name="calendar" size={14} color="#414752" />
-                  <Text style={styles.dateTimeText}>{booking.date} • {booking.timeRange}</Text>
-                </View>
-                <View style={styles.actionButton}>
-                  <Icon name="chevron-right" size={20} color="#005FAF" />
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))}
+                  
+                  <View style={styles.infoRow}>
+                    <Icon name="map-pin" size={14} color="#717783" />
+                    <Text style={styles.infoText}>{booking.coso?.diachi || '---'}</Text>
+                  </View>
+                  
+                  <View style={styles.cardFooter}>
+                    <View style={styles.dateTimeContainer}>
+                      <Icon name="calendar" size={14} color="#414752" />
+                      <Text style={styles.dateTimeText}>{booking.ngaylap} • {timeRange}</Text>
+                    </View>
+                    <View style={styles.actionButton}>
+                      <Icon name="chevron-right" size={20} color="#005FAF" />
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              )
+            })
+          )}
         </View>
       </ScrollView>
 

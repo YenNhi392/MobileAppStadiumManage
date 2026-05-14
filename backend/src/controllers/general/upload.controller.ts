@@ -5,6 +5,7 @@ const VALID_BUCKETS: Record<string, BucketName> = {
   coso: BUCKETS.COSO,
   san: BUCKETS.SAN,
   dungcu: BUCKETS.DUNGCU,
+  profile: BUCKETS.PROFILE,
 };
 
 /**
