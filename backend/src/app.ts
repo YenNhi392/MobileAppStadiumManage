@@ -9,6 +9,7 @@ import sanRoute from "./routes/admin/san.route";
 import datSanCustomerRoute from "./routes/customer/datsan.route";
 import uploadRoute from "./routes/general/upload.route";
 import cosoRoute from "./routes/customer/coso.route";
+import hangkhachhangRoute from "./routes/superadmin/hangkhachhang.route";
 import khachhangRoute from "./routes/superadmin/khachhang.route";
 import bookingCustomerRoute from "./routes/customer/booking.route.js";
 import dungcuCustomerRoute from "./routes/customer/dungcu.route.js";
@@ -37,6 +38,7 @@ export function createApp() {
 
   app.use("/customer/datsan", datSanCustomerRoute);
   app.use("/customer/coso", cosoRoute);
+  app.use("/superadmin/hangkhachhang", hangkhachhangRoute);
   app.use("/superadmin/khachhang", khachhangRoute);
 
   app.use("/customer/booking", bookingCustomerRoute);

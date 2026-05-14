@@ -88,8 +88,17 @@ export const suaSan = async (req: Request, res: Response) => {
 export const xoaSan = async (req: Request, res: Response) => {
   try {
     const maSan = req.params.id as string;
-    const { error } = await sanModel.softDelete(maSan);
-    if (error) throw error;
+    const { error } = await sanModel.Delete(maSan);
+    if (error) {
+      // 23503 là mã lỗi chuẩn của PostgreSQL/Supabase khi vi phạm ràng buộc dữ liệu
+      if (error.code === "23503") {
+        return res.status(400).json({
+          message:
+            "Không thể xóa sân này vì đã có lịch đặt sân hoặc phiếu thuê liên quan!",
+        });
+      }
+      throw error;
+    }
 
     res.status(200).json({ message: "Da xoa san thanh cong!" });
   } catch (error: any) {

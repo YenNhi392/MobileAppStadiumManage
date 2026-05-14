@@ -1,0 +1,282 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  
+  TouchableOpacity,
+  SafeAreaView,
+  ScrollView,
+  Image,
+  Platform,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
+import { useNavigation, useRoute } from '@react-navigation/native';
+
+/**
+ * Các loại flow tương ứng với trạng thái của đơn hàng
+ * CONFIRM_RENTAL: Chờ xác nhận thuê (Detail1)
+ * CHECK_IN: Chờ check-in (Detail2)
+ * RETURN_EQUIPMENT: Đang thuê, chờ trả dụng cụ (Detail3)
+ * COMPLETED: Đã hoàn thành (Detail4)
+ */
+export type FlowType = 'CONFIRM_RENTAL' | 'CHECK_IN' | 'RETURN_EQUIPMENT' | 'COMPLETED';
+
+const AdminInvoiceDetail: React.FC = () => {
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const { 
+    invoiceId, 
+    flowType = 'COMPLETED',
+    hasEquipment = true, 
+    hasExtraFee = false 
+  } = route.params || {};
+
+  // Cấu hình linh hoạt dựa trên flowType
+  const getConfig = () => {
+    switch (flowType as FlowType) {
+      case 'CONFIRM_RENTAL':
+        return {
+          buttonLabel: 'XÁC NHẬN CHO THUÊ',
+          buttonAction: () => navigation.navigate('XacNhanChoThueDungCu', { invoiceId }),
+          statusText: 'CHỜ XÁC NHẬN',
+          equipLabel: 'DỤNG CỤ THUÊ',
+          buttonColor: '#005FAF',
+          buttonTextColor: 'white'
+        };
+      case 'CHECK_IN':
+        return {
+          buttonLabel: 'CHECK IN',
+          buttonAction: () => navigation.navigate('InvoiceDetail', { invoiceId, flowType: 'COMPLETED' }), // Ví dụ sau checkin qua completed
+          statusText: 'CHỜ CHECK-IN',
+          equipLabel: 'DỤNG CỤ THUÊ',
+          buttonColor: '#005FAF',
+          buttonTextColor: 'white'
+        };
+      case 'RETURN_EQUIPMENT':
+        return {
+          buttonLabel: 'TRẢ DỤNG CỤ',
+          buttonAction: () => navigation.navigate('XacNhanTraDungCu', { invoiceId }),
+          statusText: 'ĐÃ NHẬN SÂN',
+          equipLabel: 'DỤNG CỤ ĐANG THUÊ',
+          buttonColor: '#005FAF',
+          buttonTextColor: 'white'
+        };
+      case 'COMPLETED':
+      default:
+        return {
+          buttonLabel: 'TRỞ VỀ',
+          buttonAction: () => navigation.navigate('AdminMain', { screen: 'Activity' }),
+          statusText: 'ĐÃ HOÀN THÀNH',
+          equipLabel: 'DỤNG CỤ ĐÃ TRẢ',
+          buttonColor: '#C1C6D4',
+          buttonTextColor: '#2D2F2F'
+        };
+    }
+  };
+
+  const config = getConfig();
+
+  let totalAmount = 150000;
+  if (hasEquipment) totalAmount += 6500;
+  if (hasExtraFee) totalAmount += 6500;
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => navigation.goBack()}
+        >
+          <Icon name="chevron-left" size={24} color="white" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>CHI TIẾT HÓA ĐƠN</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* Status & Identity */}
+        <View style={styles.orderHeader}>
+          <Text style={styles.orderId}>MÃ ĐƠN {invoiceId || '#88219'}</Text>
+          <Text style={styles.paymentDate}>Trạng thái: {config.statusText}</Text>
+        </View>
+
+        {/* Venue Hero Card */}
+        <View style={styles.venueCard}>
+          <Image
+            source={{ uri: 'https://placehold.co/600x300' }}
+            style={styles.venueHeroImg}
+          />
+          <View style={styles.venueInfoPadding}>
+            <View style={styles.venueNameRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.venueTitle}>Tên sân con</Text>
+                <Text style={styles.venueSubTitle}>Pickleball • 20m x 10m</Text>
+                <View style={styles.addressRow}>
+                  <Icon name="map-pin" size={14} color="#5A5C5C" />
+                  <Text style={styles.addressText}>Số 123, Đường ABC, TP. HCM</Text>
+                </View>
+              </View>
+              <TouchableOpacity style={styles.blueIconCircle}>
+                <Icon name="user" size={20} color="#59A2FF" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.dateTimeRow}>
+              <View style={styles.dateTimeItem}>
+                <Text style={styles.dateTimeLabel}>DATE</Text>
+                <View style={styles.valIconRow}>
+                  <Icon name="calendar" size={14} color="#59A2FF" />
+                  <Text style={styles.dateTimeValue}>25/10/2023</Text>
+                </View>
+              </View>
+              <View style={styles.dateTimeItem}>
+                <Text style={styles.dateTimeLabel}>TIME</Text>
+                <View style={styles.valIconRow}>
+                  <Icon name="clock" size={14} color="#59A2FF" />
+                  <Text style={styles.dateTimeValue}>12:00 - 13:00</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Services & Equipment Section */}
+        {hasEquipment && (
+          <>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionLabel}>{config.equipLabel}</Text>
+            </View>
+            <View style={styles.equipmentCard}>
+              <EquipmentItem
+                name="Training Ball (x2)"
+                qty={2}
+                price="100.000 VNĐ"
+                icon="target"
+                iconColor="#794E6B"
+              />
+              <EquipmentItem
+                name="Team Bibs"
+                qty={10}
+                price="50.000 VNĐ"
+                icon="shield"
+                iconColor="#33663D"
+              />
+            </View>
+          </>
+        )}
+
+        {/* Payment Summary */}
+        <View style={styles.totalCard}>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabelText}>Phí thuê sân</Text>
+            <Text style={styles.totalValueText}>150.000 VNĐ</Text>
+          </View>
+          {hasEquipment && (
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabelText}>Phí thuê dụng cụ</Text>
+              <Text style={styles.totalValueText}>6.500 VNĐ</Text>
+            </View>
+          )}
+          {hasExtraFee && (
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabelText}>Phí phát sinh</Text>
+              <Text style={styles.totalValueText}>6.500 VNĐ</Text>
+            </View>
+          )}
+          <View style={styles.divider} />
+          <View style={styles.grandTotalRow}>
+            <Text style={styles.grandTotalLabel}>Tổng tiền</Text>
+            <Text style={styles.grandTotalValue}>{totalAmount.toLocaleString('vi-VN')} VNĐ</Text>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Bottom Actions */}
+      <View style={styles.bottomBtnContainer}>
+        <TouchableOpacity
+          style={[styles.confirmBtn, { backgroundColor: config.buttonColor }]}
+          activeOpacity={0.8}
+          onPress={config.buttonAction}
+        >
+          <Text style={[styles.confirmBtnText, { color: config.buttonTextColor }]}>
+            {config.buttonLabel}
+          </Text>
+        </TouchableOpacity>
+        
+        {/* Nút trở về phụ cho flow Detail3 */}
+        {flowType === 'RETURN_EQUIPMENT' && (
+          <TouchableOpacity 
+            style={[styles.confirmBtn, { backgroundColor: '#C1C6D4', marginTop: 12 }]} 
+            onPress={() => navigation.navigate('AdminMain', { screen: 'Activity' })}
+          >
+            <Text style={[styles.confirmBtnText, { color: '#2D2F2F' }]}>TRỞ VỀ</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const EquipmentItem = ({ name, qty, price, icon, iconColor }: any) => (
+  <View style={styles.equipItem}>
+    <View style={styles.equipLeft}>
+      <View style={styles.equipIconBg}>
+        <Icon name={icon} size={20} color={iconColor} />
+      </View>
+      <View>
+        <Text style={styles.equipName}>{name}</Text>
+        <Text style={styles.equipQty}>SL: {qty}</Text>
+      </View>
+    </View>
+    <Text style={styles.equipPrice}>{price.replace(' ', '\n')}</Text>
+  </View>
+);
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#F6F6F6' },
+  header: { height: 64, backgroundColor: '#59A2FF', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
+  backBtn: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
+  headerTitle: { color: 'white', fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '700' },
+  scrollContent: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 100 },
+  orderHeader: { marginBottom: 28, alignItems: 'center' },
+  orderId: { fontSize: 36, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#2D2F2F' },
+  paymentDate: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#5A5C5C', marginTop: 4 },
+  venueCard: { backgroundColor: 'white', borderRadius: 48, overflow: 'hidden', marginBottom: 24, borderWidth: 1.5, borderColor: '#C1C6D4' },
+  venueHeroImg: { width: '100%', height: 192, resizeMode: 'cover' },
+  venueInfoPadding: { padding: 24 },
+  venueNameRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  venueTitle: { fontSize: 24, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#2D2F2F' },
+  venueSubTitle: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#5A5C5C', marginTop: 4 },
+  addressRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  addressText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '400', color: '#5A5C5C' },
+  blueIconCircle: { padding: 12, backgroundColor: 'rgba(89, 162, 255, 0.1)', borderRadius: 9999 },
+  dateTimeRow: { flexDirection: 'row', gap: 32, marginTop: 24, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#F0F1F1' },
+  dateTimeItem: { flex: 1 },
+  dateTimeLabel: { fontSize: 10, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#5A5C5C', letterSpacing: 1 },
+  valIconRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  dateTimeValue: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#2D2F2F' },
+  sectionHeaderRow: { marginBottom: 16, paddingHorizontal: 8 },
+  sectionLabel: { fontSize: 12, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#5A5C5C', letterSpacing: 2 },
+  equipmentCard: { backgroundColor: '#F0F1F1', borderRadius: 48, padding: 24, gap: 20, marginBottom: 24 },
+  equipItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  equipLeft: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  equipIconBg: { width: 48, height: 48, backgroundColor: 'white', borderRadius: 24, justifyContent: 'center', alignItems: 'center' },
+  equipName: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#2D2F2F' },
+  equipQty: { fontSize: 12, fontFamily: 'Plus Jakarta Sans', fontWeight: '400', color: '#5A5C5C', marginTop: 2 },
+  equipPrice: { fontSize: 15, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#2D2F2F', textAlign: 'right' },
+  totalCard: { backgroundColor: 'white', borderRadius: 48, padding: 32, gap: 16, borderWidth: 1, borderColor: '#D1D5DB' },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  totalLabelText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#5A5C5C' },
+  totalValueText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#5A5C5C' },
+  divider: { height: 1, backgroundColor: '#E7E8E8', marginVertical: 4 },
+  grandTotalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  grandTotalLabel: { fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#2D2F2F' },
+  grandTotalValue: { fontSize: 24, fontFamily: 'Plus Jakarta Sans', fontWeight: '900', color: '#59A2FF' },
+  bottomBtnContainer: { paddingHorizontal: 24, paddingBottom: Platform.OS === 'ios' ? 32 : 20, paddingTop: 12, backgroundColor: '#F6F6F6' },
+  confirmBtn: { borderRadius: 9999, height: 56, justifyContent: 'center', alignItems: 'center' },
+  confirmBtnText: { fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '600', textTransform: 'uppercase' },
+});
+
+export default AdminInvoiceDetail;

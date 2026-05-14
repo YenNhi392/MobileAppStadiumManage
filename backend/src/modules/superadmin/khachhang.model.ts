@@ -6,7 +6,6 @@ export const khachHangModel = {
     const { data, error } = await supabase
       .from("khachhang")
       .select("*")
-      .eq("is_delete", 0);
     return { data, error };
   },
 
@@ -16,19 +15,15 @@ export const khachHangModel = {
       .from("khachhang")
       .select("*")
       .eq("makh", makh)
-      .eq("is_delete", 0)
       .maybeSingle();
     return { data, error };
   },
 
   // Thêm khách hàng mới
   createKhachHang: async (khachHangData: any) => {
-    // Khởi tạo với is_delete = 0
-    const insertData = { ...khachHangData, is_delete: 0 };
-
     const { data, error } = await supabase
       .from("khachhang")
-      .insert([insertData])
+      .insert([khachHangData])
       .select();
     return { data, error };
   },
@@ -43,11 +38,11 @@ export const khachHangModel = {
     return { data, error };
   },
 
-  // Xóa mềm
+  // Xóa cứng
   deleteKhachHang: async (makh: string) => {
     const { data, error } = await supabase
       .from("khachhang")
-      .update({ is_delete: 1 })
+      .delete()
       .eq("makh", makh)
       .select();
     return { data, error };

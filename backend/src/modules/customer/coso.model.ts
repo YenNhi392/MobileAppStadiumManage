@@ -6,7 +6,6 @@ export const getDanhSachCoSoCustomer = async () => {
     .from("coso")
     .select("macs, tencs, diachi, hinhanh")
     .eq("trangthai", "Hoạt động")
-    .eq("is_delete", 0);
 };
 
 /**

@@ -187,7 +187,7 @@ export const updateCoso = async (maCS: string, coso: Partial<ICoso>) => {
 export const deleteCoso = async (maCS: string) => {
   const { data, error } = await supabase
     .from("coso")
-    .update({ is_delete: 1 })
+    .delete()
     .eq("macs", maCS);
 
   if (error) throw error;
