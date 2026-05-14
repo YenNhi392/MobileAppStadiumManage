@@ -37,4 +37,21 @@ export const profileService = {
     });
     return response.data;
   },
+
+  // POST /customer/profile/upload-image
+  uploadProfileImage: async (imageUri: string): Promise<{ url: string }> => {
+    const formData = new FormData();
+    const fileName = imageUri.split('/').pop() || 'profile.jpg';
+    formData.append('image', {
+      uri: imageUri,
+      name: fileName,
+      type: 'image/jpeg',
+    } as any);
+    const response = await http.post('/customer/profile/upload-image', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
 };

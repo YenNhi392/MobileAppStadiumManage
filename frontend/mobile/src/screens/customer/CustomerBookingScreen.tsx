@@ -13,15 +13,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { useBooking } from '../../context/BookingContext';
 import { datSanService } from '../../services/customer/datsan.service';
+import { coSoService } from '../../services/customer/coso.service';
 import { SanHienThi } from '../../types/customer';
 
 export function CustomerBookingScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const { setDate, setSlots } = useBooking();
+  const { setDate, setSlots, setField } = useBooking();
 
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  // Store selected slots as { courtId: [time1, time2] }
   const [selectedSlots, setSelectedSlots] = useState<Record<string, string[]>>(
     {},
   );
@@ -29,6 +29,9 @@ export function CustomerBookingScreen() {
 
   // Lấy macs từ màn hình trước gửi sang
   const { macs } = route.params as { macs: string };
+
+  // Thông tin cơ sở để lưu vào context
+  const [cosoInfo, setCosoInfo] = useState<{ tencs: string; diachi: string } | null>(null);
 
   const [courtsData, setCourtsData] = useState<SanHienThi[]>([]);
   const [_isLoading, setIsLoading] = useState(false);
@@ -67,16 +70,25 @@ export function CustomerBookingScreen() {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        // Format ngày thành YYYY-MM-DD để gửi lên Backend
         const year = selectedDate.getFullYear();
         const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
         const day = String(selectedDate.getDate()).padStart(2, '0');
         const formattedDate = `${year}-${month}-${day}`;
 
-        const data = await datSanService.layDanhSachSanTheoNgay(
-          `${formattedDate}&macs=${macs}`,
-        );
-        setCourtsData(data);
+        const [courtsResult, cosoList] = await Promise.all([
+          datSanService.layDanhSachSanTheoNgay(`${formattedDate}&macs=${macs}`),
+          cosoInfo === null ? coSoService.layDanhSachCoSo() : Promise.resolve([]),
+        ]);
+
+        setCourtsData(courtsResult);
+
+        if (cosoInfo === null && cosoList.length > 0) {
+          const cs = cosoList.find((c: any) => c.macs === macs);
+          if (cs) {
+            setCosoInfo({ tencs: cs.tencs, diachi: cs.diachi });
+            setField(macs, cs.tencs, cs.diachi);
+          }
+        }
       } catch (error) {
         console.error(error);
       } finally {
@@ -90,12 +102,38 @@ export function CustomerBookingScreen() {
   const handleSelectSlot = (courtId: string, time: string) => {
     setSelectedSlots(prev => {
       const courtSlots = prev[courtId] || [];
+
       if (courtSlots.includes(time)) {
-        // Deselect
-        return { ...prev, [courtId]: courtSlots.filter(t => t !== time) };
+        // Deselect: chỉ cho bỏ slot ở đầu hoặc cuối dãy liền nhau
+        const court = courtsData.find(c => c.masan === courtId);
+        const allTimes = court?.khunggio?.filter(kg => !kg.isBooked).map(kg => kg.giobatdau) || [];
+        const selectedIndices = courtSlots.map(t => allTimes.indexOf(t)).filter(i => i !== -1).sort((a, b) => a - b);
+        const removeIndex = allTimes.indexOf(time);
+        // Cho phép bỏ nếu là đầu hoặc cuối, hoặc chỉ có 1 slot
+        if (selectedIndices.length <= 1 || removeIndex === selectedIndices[0] || removeIndex === selectedIndices[selectedIndices.length - 1]) {
+          return { ...prev, [courtId]: courtSlots.filter(t => t !== time) };
+        }
+        // Không cho bỏ slot ở giữa
+        return prev;
       } else {
-        // Select
-        return { ...prev, [courtId]: [...courtSlots, time] };
+        // Select: chỉ cho chọn slot liền kề với dãy đã chọn
+        if (courtSlots.length === 0) {
+          return { ...prev, [courtId]: [time] };
+        }
+        const court = courtsData.find(c => c.masan === courtId);
+        const allTimes = court?.khunggio?.map(kg => kg.giobatdau) || [];
+        const selectedIndices = courtSlots.map(t => allTimes.indexOf(t)).filter(i => i !== -1).sort((a, b) => a - b);
+        const newIndex = allTimes.indexOf(time);
+        if (newIndex === -1) return prev;
+
+        // Kiểm tra slot mới có liền kề đầu hoặc cuối dãy không
+        const minIdx = selectedIndices[0];
+        const maxIdx = selectedIndices[selectedIndices.length - 1];
+        if (newIndex === minIdx - 1 || newIndex === maxIdx + 1) {
+          return { ...prev, [courtId]: [...courtSlots, time] };
+        }
+        // Không liền kề → không cho chọn
+        return prev;
       }
     });
   };
@@ -305,34 +343,46 @@ export function CustomerBookingScreen() {
           ]}
           disabled={getTotalSelected() === 0}
           onPress={() => {
-            // Build slots array for context
+            // Tính ISO date string YYYY-MM-DD
+            const year = selectedDate.getFullYear();
+            const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+            const day = String(selectedDate.getDate()).padStart(2, '0');
+            const isoDate = `${year}-${month}-${day}`;
+            const displayDate = `${selectedDate.getDate()}/${selectedDate.getMonth() + 1}/${year}`;
+
+            // Build slots: mỗi court, gịm slot liên tiếp thành 1 entry
             const bookingSlots = Object.entries(selectedSlots).flatMap(
               ([courtId, times]) => {
+                if (!times.length) return [];
                 const court = courtsData.find(c => c.masan === courtId);
+                // Sắp xếp theo giờ
+                const sorted = [...times].sort();
+                // Tổng giá = cộng tất cả slot
+                const totalPrice = sorted.reduce((sum, time) => {
+                  const realPrice = court?.khunggio?.find(kg => kg.giobatdau.startsWith(time))?.giathue || 0;
+                  return sum + realPrice;
+                }, 0);
+                // giobd = slot đầu, giokt = gioketthuc của slot cuối
+                const firstTime = sorted[0];
+                const lastTime = sorted[sorted.length - 1];
+                const lastKg = court?.khunggio?.find(kg => kg.giobatdau === lastTime);
+                const giokt = lastKg?.gioketthuc?.slice(0, 5) || `${(parseInt(lastTime.slice(0, 2)) + 1).toString().padStart(2, '0')}:00`;
 
-                return times.map(time => {
-                  // Lấy giá tiền thật của khung giờ
-                  const realPrice =
-                    court?.khunggio?.find(kg => kg.giobatdau.startsWith(time))
-                      ?.giathue || 150000;
-
-                  return {
-                    courtId,
-                    courtName: court?.tensan || courtId,
-                    time: `${time} - ${(parseInt(time) + 1)
-                      .toString()
-                      .padStart(2, '0')}:00`,
-                    price: realPrice,
-                  };
-                });
+                return [{
+                  courtId,
+                  courtName: court?.tensan || courtId,
+                  time: `${firstTime.slice(0, 5)} - ${giokt}`,
+                  price: totalPrice,
+                  // Extra fields for API
+                  giobd: firstTime.slice(0, 5),
+                  giokt,
+                  masan: courtId,
+                }];
               },
             );
 
-            const dateStr = `${selectedDate.getDate()}/${
-              selectedDate.getMonth() + 1
-            }/${selectedDate.getFullYear()}`;
-            setDate(dateStr);
-            setSlots(bookingSlots);
+            setDate(isoDate);
+            setSlots(bookingSlots as any);
             navigation.navigate('CustomerBookingConfirm' as never);
           }}
         >

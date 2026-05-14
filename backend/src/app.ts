@@ -10,6 +10,9 @@ import datSanCustomerRoute from "./routes/customer/datsan.route";
 import uploadRoute from "./routes/general/upload.route";
 import cosoRoute from "./routes/customer/coso.route";
 import khachhangRoute from "./routes/superadmin/khachhang.route";
+import bookingCustomerRoute from "./routes/customer/booking.route.js";
+import dungcuCustomerRoute from "./routes/customer/dungcu.route.js";
+import profileCustomerRoute from "./routes/customer/profile.route.js";
 
 /** Application factory for HTTP server */
 export function createApp() {
@@ -35,6 +38,10 @@ export function createApp() {
   app.use("/customer/datsan", datSanCustomerRoute);
   app.use("/customer/coso", cosoRoute);
   app.use("/superadmin/khachhang", khachhangRoute);
+
+  app.use("/customer/booking", bookingCustomerRoute);
+  app.use("/customer/dungcu", dungcuCustomerRoute);
+  app.use("/customer/profile", profileCustomerRoute);
 
   // Image upload endpoint: POST /upload/:type (coso | san | dungcu)
   app.use("/upload", uploadRoute);

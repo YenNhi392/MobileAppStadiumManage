@@ -9,19 +9,23 @@ export type BookingSlot = {
 }
 
 export type BookingData = {
-  // Field info
+  // Cơ sở
+  macs: string
   fieldName: string
   fieldAddress: string
-  // Date & slots
+  // Ngày & slots
   date: string
   slots: BookingSlot[]
-  // Equipment
+  // Dụng cụ
   equipment: EquipmentItem[]
-  // Customer
+  // Thông tin khách hàng thật (load từ profile API)
   customerName: string
   customerPhone: string
+  // Ghi chú
+  note: string
+  // Mã phiếu thuê (sau khi tạo thành công)
   orderId: string
-  // Totals
+  // Tổng tiền
   courtTotal: number
   equipmentTotal: number
   grandTotal: number
@@ -29,22 +33,27 @@ export type BookingData = {
 
 type BookingContextType = {
   booking: BookingData
-  setField: (name: string, address: string) => void
+  setField: (macs: string, name: string, address: string) => void
   setDate: (date: string) => void
   setSlots: (slots: BookingSlot[]) => void
   setEquipment: (items: EquipmentItem[]) => void
+  setCustomer: (name: string, phone: string) => void
+  setNote: (note: string) => void
+  setOrderId: (id: string) => void
   resetBooking: () => void
 }
 
 const defaultBooking: BookingData = {
-  fieldName: 'Sân Bóng Chảo Lửa',
-  fieldAddress: '30 Phan Thúc Duyện, P.4, Tân Bình, TP.HCM',
+  macs: '',
+  fieldName: '',
+  fieldAddress: '',
   date: '',
   slots: [],
   equipment: [],
-  customerName: 'Nguyễn Văn A',
-  customerPhone: '090 123 4567',
-  orderId: '36421',
+  customerName: '',
+  customerPhone: '',
+  note: '',
+  orderId: '',
   courtTotal: 0,
   equipmentTotal: 0,
   grandTotal: 0,
@@ -56,6 +65,9 @@ const BookingContext = createContext<BookingContextType>({
   setDate: () => {},
   setSlots: () => {},
   setEquipment: () => {},
+  setCustomer: () => {},
+  setNote: () => {},
+  setOrderId: () => {},
   resetBooking: () => {},
 })
 
@@ -68,8 +80,8 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     return { courtTotal, equipmentTotal, grandTotal: courtTotal + equipmentTotal }
   }
 
-  const setField = (name: string, address: string) => {
-    setBooking(prev => ({ ...prev, fieldName: name, fieldAddress: address }))
+  const setField = (macs: string, name: string, address: string) => {
+    setBooking(prev => ({ ...prev, macs, fieldName: name, fieldAddress: address }))
   }
 
   const setDate = (date: string) => {
@@ -90,12 +102,34 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     })
   }
 
+  const setCustomer = (name: string, phone: string) => {
+    setBooking(prev => ({ ...prev, customerName: name, customerPhone: phone }))
+  }
+
+  const setNote = (note: string) => {
+    setBooking(prev => ({ ...prev, note }))
+  }
+
+  const setOrderId = (id: string) => {
+    setBooking(prev => ({ ...prev, orderId: id }))
+  }
+
   const resetBooking = () => {
     setBooking({ ...defaultBooking })
   }
 
   return (
-    <BookingContext.Provider value={{ booking, setField, setDate, setSlots, setEquipment, resetBooking }}>
+    <BookingContext.Provider value={{
+      booking,
+      setField,
+      setDate,
+      setSlots,
+      setEquipment,
+      setCustomer,
+      setNote,
+      setOrderId,
+      resetBooking,
+    }}>
       {children}
     </BookingContext.Provider>
   )
