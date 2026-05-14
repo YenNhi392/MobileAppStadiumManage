@@ -1,30 +1,86 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   StyleSheet,
   Text,
   View,
-  Image,
   ScrollView,
   TouchableOpacity,
-  StatusBar
+  StatusBar,
+  ActivityIndicator,
+  Alert
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native'
 import { CustomerHomeStackParamList } from '../../navigation/customer/types'
-import { MOCK_BOOKINGS } from '../../data/mockBookings'
+import { bookingService, BookingDetail } from '../../services/customer/booking.service'
 
 type BookingDetailRouteProp = RouteProp<CustomerHomeStackParamList, 'BookingDetail'>
+
+const STATUS_MAP: Record<string, { bg: string; textColor: string; label: string }> = {
+  'Đã xác nhận':    { bg: '#D1FAE5', textColor: '#065F46', label: 'Đã xác nhận' },
+  'Đã hủy':         { bg: '#FFD3CE', textColor: '#93000A', label: 'Đã hủy' },
+  'Hoàn thành':     { bg: '#DBEAFE', textColor: '#1E40AF', label: 'Hoàn thành' },
+}
+
+const formatPrice = (p: number) => p?.toLocaleString('vi-VN') + 'đ'
 
 export function BookingDetailScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
   const route = useRoute<BookingDetailRouteProp>()
   
-  const bookingId = route.params?.bookingId || '#123456'
-  
-  // Find the booking in mock data
-  const booking = MOCK_BOOKINGS.find(b => b.id === bookingId) || MOCK_BOOKINGS[0]
+  const bookingId = route.params?.bookingId
+  const [booking, setBooking] = useState<BookingDetail | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isCanceling, setIsCanceling] = useState(false)
+
+  useEffect(() => {
+    const loadDetail = async () => {
+      try {
+        const data = await bookingService.getDetail(bookingId)
+        setBooking(data)
+      } catch (err) {
+        console.error('Lỗi tải chi tiết phiếu thuê:', err)
+        Alert.alert('Lỗi', 'Không thể tải thông tin đặt sân.')
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    if (bookingId) loadDetail()
+  }, [bookingId])
+
+  const handleCancel = () => {
+    Alert.alert(
+      'Hủy đặt sân',
+      'Bạn có chắc muốn hủy lịch đặt này không?',
+      [
+        { text: 'Không', style: 'cancel' },
+        {
+          text: 'Hủy đặt',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setIsCanceling(true)
+              await bookingService.cancelBooking(bookingId)
+              Alert.alert('Thành công', 'Đã hủy lịch đặt sân.', [
+                { text: 'OK', onPress: () => navigation.goBack() }
+              ])
+            } catch (err: any) {
+              Alert.alert('Thất bại', err?.response?.data?.message || 'Không thể hủy. Vui lòng thử lại.')
+            } finally {
+              setIsCanceling(false)
+            }
+          }
+        }
+      ]
+    )
+  }
+
+  const statusInfo = booking ? (STATUS_MAP[booking.trangthai] || { bg: '#F4F4F5', textColor: '#414752', label: booking.trangthai }) : null
+  const ct = booking?.ct_thuesan?.[0]
+  const canCancel = booking && booking.trangthai !== 'Đã hủy' && booking.trangthai !== 'Hoàn thành'
+    && booking.ngaylap >= new Date().toISOString().slice(0, 10)
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
@@ -39,91 +95,134 @@ export function BookingDetailScreen() {
         <View style={styles.headerRightPlaceholder} />
       </View>
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-        
-        {/* Customer Info Card */}
-        <View style={styles.customerCard}>
-          <View style={styles.customerAvatarBorder}>
-            <Image 
-              source={require('../../assets/icon/profile.png')} 
-              style={styles.customerAvatarImage} 
-            />
-          </View>
-          <View style={styles.customerInfo}>
-            <Text style={styles.customerName}>{booking.customerName}</Text>
-            <Text style={styles.customerPhone}>{booking.customerPhone}</Text>
-          </View>
+      {isLoading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F7FA' }}>
+          <ActivityIndicator size="large" color="#59A2FF" />
         </View>
-
-        {/* Booking Info Card */}
-        <View style={styles.bookingCard}>
-          {/* ID & Status */}
-          <View style={styles.bookingHeader}>
-            <View>
-              <Text style={styles.bookingLabel}>MÃ LỊCH</Text>
-              <Text style={styles.bookingIdValue}>{booking.id}</Text>
-            </View>
-            <View style={[styles.statusBadge, { backgroundColor: booking.statusColor }]}>
-              <Text style={[styles.statusText, { color: booking.statusTextColor }]}>{booking.statusText}</Text>
-            </View>
-          </View>
-
-          <View style={styles.separator} />
-
-          {/* Field Details */}
-          <View style={styles.fieldSection}>
-            <View style={styles.fieldInfo}>
-              <Text style={styles.fieldName}>{booking.stadiumName}</Text>
-              <View style={styles.addressRow}>
-                <Icon name="map-pin" size={14} color="#C1C6D4" />
-                <Text style={styles.addressText}>{booking.address}</Text>
-              </View>
-            </View>
-            <TouchableOpacity style={styles.actionButton}>
-              <Icon name="map" size={20} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-
-          {/* Time Details */}
-          <View style={styles.timeSection}>
-            <View style={styles.dateRow}>
-              <Icon name="calendar" size={16} color="#414752" />
-              <Text style={styles.dateText}>{booking.date}</Text>
-            </View>
-            
-            <View style={styles.courtRow}>
-              <View style={styles.courtTag}>
-                <Text style={styles.courtTagText}>{booking.courtName}</Text>
-              </View>
-              <View style={styles.timeDetail}>
-                <Icon name="clock" size={14} color="#414752" />
-                <Text style={styles.timeDetailText}>{booking.timeRange} ({booking.duration} / sân)</Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Pricing Details */}
-          <View style={styles.pricingSection}>
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>Tiền sân ({booking.duration})</Text>
-              <Text style={styles.pricingValue}>{booking.totalPrice}</Text>
-            </View>
-            <View style={styles.pricingRow}>
-              <Text style={styles.pricingLabel}>Giảm giá</Text>
-              <Text style={styles.discountValue}>-0đ</Text>
-            </View>
-            
-            <View style={[styles.pricingRow, styles.totalRow]}>
-              <Text style={styles.totalLabel}>TỔNG CỘNG</Text>
-              <Text style={styles.totalValue}>{booking.totalPrice}</Text>
-            </View>
-          </View>
+      ) : !booking ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F7FA' }}>
+          <Icon name="alert-circle" size={48} color="#C1C6D4" />
+          <Text style={{ color: '#717783', fontFamily: 'Lexend', marginTop: 12 }}>Không tìm thấy phiếu thuê</Text>
         </View>
+      ) : (
+        <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
 
-      </ScrollView>
+          {/* Booking Info Card */}
+          <View style={styles.bookingCard}>
+            {/* ID & Status */}
+            <View style={styles.bookingHeader}>
+              <View>
+                <Text style={styles.bookingLabel}>MÃ LỊCH</Text>
+                <Text style={styles.bookingIdValue}>{booking.maphieuthue}</Text>
+              </View>
+              <View style={[styles.statusBadge, { backgroundColor: statusInfo!.bg }]}>
+                <Text style={[styles.statusText, { color: statusInfo!.textColor }]}>{statusInfo!.label}</Text>
+              </View>
+            </View>
+
+            <View style={styles.separator} />
+
+            {/* Field Details */}
+            <View style={styles.fieldSection}>
+              <View style={styles.fieldInfo}>
+                <Text style={styles.fieldName}>{booking.coso?.tencs || '---'}</Text>
+                <View style={styles.addressRow}>
+                  <Icon name="map-pin" size={14} color="#C1C6D4" />
+                  <Text style={styles.addressText}>{booking.coso?.diachi || '---'}</Text>
+                </View>
+                {booking.coso?.hotline && (
+                  <View style={[styles.addressRow, { marginTop: 4 }]}>
+                    <Icon name="phone" size={14} color="#C1C6D4" />
+                    <Text style={styles.addressText}>{booking.coso.hotline}</Text>
+                  </View>
+                )}
+              </View>
+            </View>
+
+            {/* Time Details */}
+            {ct && (
+              <View style={styles.timeSection}>
+                <View style={styles.dateRow}>
+                  <Icon name="calendar" size={16} color="#414752" />
+                  <Text style={styles.dateText}>{booking.ngaylap}</Text>
+                </View>
+                
+                <View style={styles.courtRow}>
+                  <View style={styles.courtTag}>
+                    <Text style={styles.courtTagText}>{ct.san?.tensan || ct.masan}</Text>
+                  </View>
+                  <View style={styles.timeDetail}>
+                    <Icon name="clock" size={14} color="#414752" />
+                    <Text style={styles.timeDetailText}>
+                      {ct.giobd?.slice(0, 5)} - {ct.giokt?.slice(0, 5)}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            )}
+
+            {/* Dụng cụ */}
+            {booking.ct_thuedungcu?.length > 0 && (
+              <View style={{ marginTop: 12 }}>
+                <Text style={{ fontFamily: 'Lexend', fontWeight: '700', fontSize: 14, color: '#191C21', marginBottom: 8 }}>
+                  Dụng cụ thuê
+                </Text>
+                {booking.ct_thuedungcu.map((dc, idx) => (
+                  <View key={idx} style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Text style={{ fontFamily: 'Lexend', fontSize: 13, color: '#414752' }}>
+                      {dc.dungcu?.loaidungcu?.tenloaidc || dc.madc}
+                    </Text>
+                    <Text style={{ fontFamily: 'Lexend', fontSize: 13, color: '#414752' }}>
+                      {formatPrice(dc.dongiachothue)}/h
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* Pricing Details */}
+            <View style={styles.pricingSection}>
+              <View style={styles.pricingRow}>
+                <Text style={styles.pricingLabel}>Tiền thuê sân</Text>
+                <Text style={styles.pricingValue}>{formatPrice(booking.tongtienthuesan)}</Text>
+              </View>
+              {booking.tongtienthuedc > 0 && (
+                <View style={styles.pricingRow}>
+                  <Text style={styles.pricingLabel}>Tiền thuê dụng cụ</Text>
+                  <Text style={styles.pricingValue}>{formatPrice(booking.tongtienthuedc)}</Text>
+                </View>
+              )}
+              
+              <View style={[styles.pricingRow, styles.totalRow]}>
+                <Text style={styles.totalLabel}>TỔNG CỘNG</Text>
+                <Text style={styles.totalValue}>{formatPrice(booking.tongtienphieuthue)}</Text>
+              </View>
+            </View>
+
+            {/* Nút Hủy */}
+            {canCancel && (
+              <TouchableOpacity
+                style={{ marginTop: 16, backgroundColor: '#FFD3CE', borderRadius: 12, paddingVertical: 14, alignItems: 'center' }}
+                onPress={handleCancel}
+                disabled={isCanceling}
+              >
+                {isCanceling ? (
+                  <ActivityIndicator color="#93000A" />
+                ) : (
+                  <Text style={{ color: '#93000A', fontFamily: 'Lexend', fontWeight: '700', fontSize: 15 }}>
+                    HỦY ĐẶT SÂN
+                  </Text>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
+
+        </ScrollView>
+      )}
     </View>
   )
 }
+
 
 const styles = StyleSheet.create({
   mainContainer: {
@@ -318,8 +417,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    width: 65,
-    alignItems: 'center',
+    flexShrink: 1,
   },
   courtTagText: {
     color: '#005FAF',
