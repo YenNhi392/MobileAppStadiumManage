@@ -51,9 +51,13 @@ function isMaintenanceStatus(value?: string | null): boolean {
   );
 }
 
-function getOperatingState<T extends { trangthai?: string | null; GioMC?: string | null; GioDC?: string | null }>(
-  item: T,
-): CosoWithOperatingState {
+function getOperatingState<
+  T extends {
+    trangthai?: string | null;
+    GioMC?: string | null;
+    GioDC?: string | null;
+  },
+>(item: T): CosoWithOperatingState {
   if (isMaintenanceStatus(item.trangthai)) {
     return {
       ...item,
@@ -117,11 +121,17 @@ export const getDanhSachLoaiTheThao = async (req: Request, res: Response) => {
   } catch (error: any) {
     res
       .status(500)
-      .json({ message: "Loi khi lay danh sach loai the thao", error: error.message });
+      .json({
+        message: "Loi khi lay danh sach loai the thao",
+        error: error.message,
+      });
   }
 };
 
-export const getDanhSachLoaiTheThaoTheoCoSo = async (req: Request, res: Response) => {
+export const getDanhSachLoaiTheThaoTheoCoSo = async (
+  req: Request,
+  res: Response,
+) => {
   try {
     const data = await cosoModel.getFacilitySportsMap();
     res.status(200).json({
@@ -188,6 +198,12 @@ export const xoaCoso = async (req: Request, res: Response) => {
     await cosoModel.deleteCoso(maCS);
     res.status(200).json({ message: "Da xoa co so thanh cong!" });
   } catch (error: any) {
+    if (error.code === "23503") {
+      return res.status(400).json({
+        message:
+          "Không thể xóa Cơ sở này vì đang có dữ liệu liên kết (ví dụ: Sân bóng, Nhân viên...)!",
+      });
+    }
     res.status(500).json({ message: "Loi khi xoa", error: error.message });
   }
 };

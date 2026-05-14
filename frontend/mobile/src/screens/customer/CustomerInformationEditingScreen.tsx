@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   StyleSheet,
   Text,
@@ -11,32 +11,29 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CustomerHomeStackParamList } from '../../navigation/customer/types'
+import { profileService } from '../../services/customer/profile.service'
 
 type NavigationProp = NativeStackNavigationProp<CustomerHomeStackParamList, 'CustomerInformationEditing'>
-
-// Mock current password for demo validation
-const MOCK_CURRENT_PASSWORD = '123456'
 
 export function CustomerInformationEditingScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<NavigationProp>()
 
   // Personal info state
-  const [fullName, setFullName] = useState('Nguyễn Văn An')
-  const [phone, setPhone] = useState('0901234567')
-  const [email, setEmail] = useState('nguyenvanan@gmail.com')
-
-  // Avatar state
+  const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [avatarUri, setAvatarUri] = useState<any>(require('../../assets/icon/profile.png'))
-
-  // Account state
-  const [username, setUsername] = useState('CHOKHOI')
+  const [loadingProfile, setLoadingProfile] = useState(true)
+  const [saving, setSaving] = useState(false)
 
   // Password state
   const [currentPassword, setCurrentPassword] = useState('')
@@ -49,48 +46,39 @@ export function CustomerInformationEditingScreen() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   // Validation state
-  const [currentPasswordError, setCurrentPasswordError] = useState('')
-  const [currentPasswordValid, setCurrentPasswordValid] = useState(false)
   const [newPasswordError, setNewPasswordError] = useState('')
   const [newPasswordValid, setNewPasswordValid] = useState(false)
   const [confirmPasswordError, setConfirmPasswordError] = useState('')
   const [confirmPasswordValid, setConfirmPasswordValid] = useState(false)
 
+  // Load profile khi mount
+  useEffect(() => {
+    profileService.getProfile()
+      .then(data => {
+        setFullName(data.hovaten ?? '')
+        setPhone(data.sdt ?? '')
+        setEmail(data.email ?? '')
+        setUsername(data.username ?? '')
+        if (data.hinhanh) {
+          setAvatarUri({ uri: data.hinhanh })
+        }
+      })
+      .catch(err => console.error('Lỗi tải profile:', err))
+      .finally(() => setLoadingProfile(false))
+  }, [])
+
   const handlePickImage = () => {
-    // Simulated image picking
     Alert.alert(
       'Chọn ảnh',
       'Bạn muốn chọn ảnh từ đâu?',
       [
         { text: 'Máy ảnh', onPress: () => console.log('Camera') },
         { text: 'Thư viện', onPress: () => {
-          // Mock a change to a different image or just notify
           Alert.alert('Thông báo', 'Đã chọn ảnh mới (Demo preview)')
-          // In a real app, we'd use ImagePicker and setAvatarUri({ uri: result.uri })
         }},
         { text: 'Hủy', style: 'cancel' }
       ]
     )
-  }
-
-  const validateCurrentPassword = (text: string) => {
-    setCurrentPassword(text)
-    if (text.length === 0) {
-      setCurrentPasswordError('')
-      setCurrentPasswordValid(false)
-      setNewPassword('')
-      setConfirmPassword('')
-      return
-    }
-    if (text === MOCK_CURRENT_PASSWORD) {
-      setCurrentPasswordError('')
-      setCurrentPasswordValid(true)
-    } else {
-      setCurrentPasswordError('Mật khẩu hiện tại không đúng, vui lòng nhập lại')
-      setCurrentPasswordValid(false)
-      setNewPassword('')
-      setConfirmPassword('')
-    }
   }
 
   const validateNewPassword = (text: string) => {
@@ -98,14 +86,12 @@ export function CustomerInformationEditingScreen() {
     if (text.length === 0) {
       setNewPasswordError('')
       setNewPasswordValid(false)
-      // Also re-validate confirm
       if (confirmPassword.length > 0) {
         setConfirmPasswordError('Mật khẩu mới không trùng khớp, vui lòng nhập lại')
         setConfirmPasswordValid(false)
       }
       return
     }
-    // Password rules: at least 6 characters
     if (text.length < 6) {
       setNewPasswordError('Mật khẩu phải có ít nhất 6 ký tự')
       setNewPasswordValid(false)
@@ -113,7 +99,6 @@ export function CustomerInformationEditingScreen() {
       setNewPasswordError('')
       setNewPasswordValid(true)
     }
-    // Re-validate confirm password if already entered
     if (confirmPassword.length > 0) {
       if (confirmPassword === text) {
         setConfirmPasswordError('')
@@ -141,12 +126,12 @@ export function CustomerInformationEditingScreen() {
     }
   }
 
-  const handleSave = () => {
-    // Validate password change if any password field is filled
+  const handleSave = async () => {
     const isChangingPassword = currentPassword.length > 0 || newPassword.length > 0 || confirmPassword.length > 0
+
     if (isChangingPassword) {
-      if (!currentPasswordValid) {
-        Alert.alert('Lỗi', 'Vui lòng nhập đúng mật khẩu hiện tại')
+      if (!currentPassword) {
+        Alert.alert('Lỗi', 'Vui lòng nhập mật khẩu hiện tại')
         return
       }
       if (!newPasswordValid) {
@@ -159,20 +144,49 @@ export function CustomerInformationEditingScreen() {
       }
     }
 
-    Alert.alert(
-      'Thành công',
-      'LƯU THÔNG TIN THÀNH CÔNG!',
-      [
-        {
-          text: 'OK',
-          onPress: () => navigation.goBack(),
-        },
-      ]
-    )
+    try {
+      setSaving(true)
+
+      // Cập nhật thông tin cá nhân
+      await profileService.updateProfile({
+        fullName: fullName.trim(),
+        username: username.trim(),
+        phone: phone.trim(),
+      })
+
+      // Đổi mật khẩu nếu có
+      if (isChangingPassword) {
+        await profileService.changePassword(currentPassword, newPassword)
+        setCurrentPassword('')
+        setNewPassword('')
+        setConfirmPassword('')
+        setCurrentPasswordValid(false)
+        setNewPasswordValid(false)
+        setConfirmPasswordValid(false)
+      }
+
+      Alert.alert('Thành công', 'Lưu thông tin thành công!', [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ])
+    } catch (error: any) {
+      const msg = error?.response?.data?.message ?? error?.message ?? 'Có lỗi xảy ra.'
+      Alert.alert('Lỗi', msg)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleCancel = () => {
     navigation.navigate('CustomerHome')
+  }
+
+  if (loadingProfile) {
+    return (
+      <View style={[s.root, { paddingTop: insets.top, justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color="#FFFFFF" />
+        <Text style={{ color: '#FFFFFF', marginTop: 12, fontFamily: 'Lexend' }}>Đang tải thông tin...</Text>
+      </View>
+    )
   }
 
   return (
@@ -284,11 +298,11 @@ export function CustomerInformationEditingScreen() {
             {/* Current Password */}
             <View style={s.fieldGroup}>
               <Text style={s.fieldLabel}>Mật khẩu hiện tại</Text>
-              <View style={[s.inputContainer, currentPasswordError ? s.inputError : null, currentPasswordValid ? s.inputValid : null]}>
+              <View style={s.inputContainer}>
                 <TextInput
                   style={s.textInput}
                   value={currentPassword}
-                  onChangeText={validateCurrentPassword}
+                  onChangeText={setCurrentPassword}
                   placeholder="Nhập mật khẩu hiện tại"
                   placeholderTextColor="#A1A1AA"
                   secureTextEntry={!showCurrentPassword}
@@ -301,18 +315,10 @@ export function CustomerInformationEditingScreen() {
                         ? require('../../assets/icon/eye.png')
                         : require('../../assets/icon/closeeye.png')
                     }
-                    style={[s.eyeIcon, !currentPasswordValid && { tintColor: '#C1C6D4' }]}
+                    style={s.eyeIcon}
                   />
                 </TouchableOpacity>
-                {currentPasswordValid && (
-                  <View style={s.checkIcon}>
-                    <Icon name="check-circle" size={20} color="#22C55E" />
-                  </View>
-                )}
               </View>
-              {currentPasswordError ? (
-                <Text style={s.errorText}>{currentPasswordError}</Text>
-              ) : null}
             </View>
 
             {/* New Password */}
@@ -320,19 +326,19 @@ export function CustomerInformationEditingScreen() {
               <Text style={s.fieldLabel}>Mật khẩu mới</Text>
               <View style={[s.inputContainer, newPasswordError ? s.inputError : null, newPasswordValid ? s.inputValid : null]}>
                 <TextInput
-                  style={[s.textInput, !currentPasswordValid && { opacity: 0.5 }]}
+                  style={[s.textInput, !currentPassword && { opacity: 0.5 }]}
                   value={newPassword}
                   onChangeText={validateNewPassword}
                   placeholder="Nhập mật khẩu mới"
                   placeholderTextColor="#A1A1AA"
                   secureTextEntry={!showNewPassword}
                   autoCapitalize="none"
-                  editable={currentPasswordValid}
+                  editable={currentPassword.length > 0}
                 />
                 <TouchableOpacity 
                   style={s.eyeBtn} 
                   onPress={() => setShowNewPassword(!showNewPassword)}
-                  disabled={!currentPasswordValid}
+                  disabled={!currentPassword}
                 >
                   <Image
                     source={
@@ -340,7 +346,7 @@ export function CustomerInformationEditingScreen() {
                         ? require('../../assets/icon/eye.png')
                         : require('../../assets/icon/closeeye.png')
                     }
-                    style={[s.eyeIcon, !currentPasswordValid && { tintColor: '#C1C6D4' }]}
+                    style={[s.eyeIcon, !currentPassword && { tintColor: '#C1C6D4' }]}
                   />
                 </TouchableOpacity>
                 {newPasswordValid && (
@@ -359,19 +365,19 @@ export function CustomerInformationEditingScreen() {
               <Text style={s.fieldLabel}>Nhập lại mật khẩu mới</Text>
               <View style={[s.inputContainer, confirmPasswordError ? s.inputError : null, confirmPasswordValid ? s.inputValid : null]}>
                 <TextInput
-                  style={[s.textInput, !currentPasswordValid && { opacity: 0.5 }]}
+                  style={[s.textInput, !currentPassword && { opacity: 0.5 }]}
                   value={confirmPassword}
                   onChangeText={validateConfirmPassword}
                   placeholder="Nhập lại mật khẩu mới"
                   placeholderTextColor="#A1A1AA"
                   secureTextEntry={!showConfirmPassword}
                   autoCapitalize="none"
-                  editable={currentPasswordValid}
+                  editable={currentPassword.length > 0}
                 />
                 <TouchableOpacity 
                   style={s.eyeBtn} 
                   onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  disabled={!currentPasswordValid}
+                  disabled={!currentPassword}
                 >
                   <Image
                     source={
@@ -379,7 +385,7 @@ export function CustomerInformationEditingScreen() {
                         ? require('../../assets/icon/eye.png')
                         : require('../../assets/icon/closeeye.png')
                     }
-                    style={[s.eyeIcon, !currentPasswordValid && { tintColor: '#C1C6D4' }]}
+                    style={[s.eyeIcon, !currentPassword && { tintColor: '#C1C6D4' }]}
                   />
                 </TouchableOpacity>
                 {confirmPasswordValid && (
@@ -396,10 +402,14 @@ export function CustomerInformationEditingScreen() {
 
           {/* Action Buttons */}
           <View style={s.actionSection}>
-            <TouchableOpacity style={s.saveBtn} onPress={handleSave}>
-              <Text style={s.saveBtnText}>LƯU THAY ĐỔI</Text>
+            <TouchableOpacity style={[s.saveBtn, saving && { opacity: 0.7 }]} onPress={handleSave} disabled={saving}>
+              {saving ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={s.saveBtnText}>LƯU THAY ĐỔI</Text>
+              )}
             </TouchableOpacity>
-            <TouchableOpacity style={s.cancelBtn} onPress={handleCancel}>
+            <TouchableOpacity style={s.cancelBtn} onPress={handleCancel} disabled={saving}>
               <Text style={s.cancelBtnText}>HỦY</Text>
             </TouchableOpacity>
           </View>

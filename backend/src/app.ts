@@ -9,6 +9,8 @@ import sanRoute from "./routes/admin/san.route";
 import datSanCustomerRoute from "./routes/customer/datsan.route";
 import uploadRoute from "./routes/general/upload.route";
 import cosoRoute from "./routes/customer/coso.route";
+import hangkhachhangRoute from "./routes/superadmin/hangkhachhang.route";
+import khachhangRoute from "./routes/superadmin/khachhang.route";
 
 /** Application factory for HTTP server */
 export function createApp() {
@@ -33,6 +35,8 @@ export function createApp() {
 
   app.use("/customer/datsan", datSanCustomerRoute);
   app.use("/customer/coso", cosoRoute);
+  app.use("/superadmin/hangkhachhang", hangkhachhangRoute);
+  app.use("/superadmin/khachhang", khachhangRoute);
 
   // Image upload endpoint: POST /upload/:type (coso | san | dungcu)
   app.use("/upload", uploadRoute);

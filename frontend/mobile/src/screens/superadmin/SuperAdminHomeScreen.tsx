@@ -1,292 +1,305 @@
-import React from 'react'
+import React from 'react';
 import {
-  Alert,
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  SafeAreaView,
+  ScrollView,
   Image,
   Platform,
-  Pressable,
-  SafeAreaView,
-  StyleSheet,
-  StatusBar,
-  Text,
-  View,
-} from 'react-native'
-import { useNavigation } from '@react-navigation/native'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
-import { RootStackParamList } from '../../navigation/types'
-import { http } from '../../services/http'
-import { setAuthSession } from '../../services/auth-session'
+  Dimensions,
+  ViewStyle,
+  TextStyle,
+  ImageStyle,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
+import { useNavigation } from '@react-navigation/native';
 
-export function SuperAdminHomeScreen() {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<SuperAdminStackParamList>>()
-  const [accountName, setAccountName] = React.useState('Tài khoản')
-  const topInset = Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0
-  const profileImageUrl: string | undefined = undefined
-  const profileSource = profileImageUrl
-    ? { uri: profileImageUrl }
-    : require('../../assets/icon/profile.png')
+const { width } = Dimensions.get('window');
 
-  React.useEffect(() => {
-    let isMounted = true
+const SuperAdminHomeScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
 
-    const loadMe = async () => {
-      try {
-        const response = await http.get('/auth/me')
-        const profile = response?.data?.profile
-        const fullName =
-          String(profile?.hovaten ?? profile?.fullName ?? '').trim() || 'Tài khoản'
-        if (isMounted) {
-          setAccountName(fullName)
-        }
-      } catch {
-        if (isMounted) {
-          setAccountName('Tài khoản')
-        }
-      }
-    }
-
-    loadMe()
-
-    return () => {
-      isMounted = false
-    }
-  }, [])
-
-  const handleLogout = React.useCallback(() => {
-    Alert.alert('Đăng xuất', 'Bạn có chắc muốn đăng xuất?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Đăng xuất',
-        style: 'destructive',
-        onPress: () => {
-          setAuthSession({})
-          const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()
-          if (rootNavigation) {
-            rootNavigation.reset({
-              index: 0,
-              routes: [{ name: 'Login' }],
-            })
-          }
-        },
-      },
-    ])
-  }, [navigation])
+  // Danh sách các chức năng quản lý để code gọn hơn
+  const managementFunctions = [
+    { id: '1', title: 'Quản lý tài khoản', icon: 'users', route: 'AdminAccountManagement' },
+    { id: '2', title: 'Quản lý doanh thu', icon: 'trending-up', route: 'AdminVenue' },
+    { id: '3', title: 'Quản lý cơ sở', icon: 'map', route: 'AdminBranchManagement' },
+    { id: '4', title: 'Quản lý hạng khách hàng', icon: 'award', route: 'AdminCustomerType' },
+    { id: '5', title: 'Quản lý phiếu nhập hàng', icon: 'file-text', route: 'ImportSlips' },
+    { id: '6', title: 'Quản lý loại dụng cụ', icon: 'layers', route: 'AdminSportEquipment' },
+    { id: '7', title: 'Quản lý loại thể thao', icon: 'calendar', route: 'AdminSportType' },
+  ];
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.brandBar}>
-        <Text style={[styles.brandText, { marginTop: topInset }]}>RENTSTA</Text>
+      {/* 1. Header Bar */}
+      <View style={styles.header}>
+        <View style={styles.headerContent}>
+          <Icon name="menu" size={20} color="white" />
+          <Text style={styles.headerLogo}>RENTSTA</Text>
+          <View style={{ width: 20 }} />
+        </View>
       </View>
 
-      <View style={styles.profileCard}>
-        <View style={styles.avatar}>
-          <Image source={profileSource} style={styles.avatarImage} />
-        </View>
-        <Text style={styles.name}>{accountName}</Text>
-        <View style={styles.roleRow}>
-          <View style={styles.statusDot} />
-          <Text style={styles.role}>ACTIVE</Text>
-        </View>
-        <Pressable
-          style={styles.editProfileButton}
-          onPress={() => navigation.navigate('SelfAccountEdit')}>
-          <Text style={styles.editProfileButtonText}>Chỉnh sửa thông tin</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.sectionTitle}>Quản lý hệ thống</Text>
-
-      <Pressable
-        style={styles.menuItem}
-        onPress={() => navigation.navigate('FacilityManagement')}>
-        <View style={styles.menuLeft}>
-          <View style={styles.menuIconCircle}>
-            <Image
-              source={require('../../assets/icon/managefacilities.png')}
-              style={styles.menuIcon}
-            />
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        
+        {/* 2. Profile Card Section */}
+        <View style={styles.profileCard}>
+          <View style={styles.avatarContainer}>
+            <View style={styles.avatarBorder}>
+              <Image 
+                source={{ uri: 'https://placehold.co/100x100' }} 
+                style={styles.avatarImg} 
+              />
+            </View>
+            <View style={styles.activeBadge}>
+              <View style={styles.innerActiveDot} />
+            </View>
           </View>
-          <Text style={styles.menuText}>Quản lý cơ sở</Text>
-        </View>
-        <Text style={styles.chevron}>{'>'}</Text>
-      </Pressable>
 
-      <Pressable
-        style={styles.menuItem}
-        onPress={() => navigation.navigate('AdminAccountManagement')}>
-        <View style={styles.menuLeft}>
-          <View style={styles.menuIconCircle}>
-            <Image
-              source={require('../../assets/icon/manageaccout.png')}
-              style={styles.menuIcon}
-            />
+          <View style={styles.profileInfo}>
+            <Text style={styles.adminName}>Alex Admin</Text>
+            <View style={styles.statusRow}>
+              <View style={styles.roleTag}>
+                <Text style={styles.roleText}>Admin</Text>
+              </View>
+              <Text style={styles.activeStatus}>• ACTIVE</Text>
+            </View>
           </View>
-          <Text style={styles.menuText}>Quản lý tài khoản</Text>
         </View>
-        <Text style={styles.chevron}>{'>'}</Text>
-      </Pressable>
 
-      <View style={styles.flexSpacer} />
-      <Pressable style={styles.logoutBtn} onPress={handleLogout}>
-        <Image source={require('../../assets/icon/LOGOUT.png')} style={styles.logoutIcon} />
-        <Text style={styles.logoutText}>ĐĂNG XUẤT</Text>
-      </Pressable>
+        {/* 3. Chức năng quản lý */}
+        <Text style={styles.sectionTitle}>Chức năng quản lý</Text>
+        <View style={styles.menuContainer}>
+          {managementFunctions.map((item) => (
+            <TouchableOpacity 
+              key={item.id} 
+              style={styles.menuItem}
+              onPress={() => navigation.navigate(item.route)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.iconBox}>
+                <Icon name={item.icon} size={22} color="white" />
+              </View>
+              <Text style={styles.menuText}>{item.title}</Text>
+              <Icon name="chevron-right" size={20} color="#A1A1AA" />
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* 4. Chức năng khác */}
+        <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Chức năng khác</Text>
+        <View style={styles.otherActions}>
+          <TouchableOpacity 
+            style={styles.editProfileBtn} 
+            activeOpacity={0.8}
+            onPress={() => {navigation.navigate('SelfAccountEdit')}}
+          >
+            <Text style={styles.btnTextWhite}>Chỉnh sửa thông tin cá nhân</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.logoutBtn} 
+            activeOpacity={0.8}
+            onPress={() => {}}
+          >
+            <Text style={styles.btnTextWhite}>Đăng xuất</Text>
+          </TouchableOpacity>
+        </View>
+
+      </ScrollView>
     </SafeAreaView>
-  )
-}
+  );
+};
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#efeff4',
-    paddingHorizontal: 16,
-    paddingTop: 0,
-    paddingBottom: 24,
+    backgroundColor: '#F9F9FC',
   },
-  brandBar: {
+  header: {
+    height: 64,
     backgroundColor: '#59A2FF',
-    borderRadius: 0,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginHorizontal: -16,
-    marginBottom: 12,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
+      android: { elevation: 4 },
+    }),
+  } as ViewStyle,
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  brandText: {
-    color: '#ffffff',
+  headerLogo: {
+    color: 'white',
+    fontSize: 24,
+    fontFamily: 'Plus Jakarta Sans',
     fontWeight: '800',
-    fontSize: 30,
+  } as TextStyle,
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 40,
   },
   profileCard: {
-    marginTop: 20,
-    backgroundColor: '#dbe7f8',
-    borderRadius: 20,
-    padding: 16,
+    backgroundColor: 'rgba(89, 162, 255, 0.17)',
+    borderRadius: 32,
+    padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#b7d2f2',
+    borderColor: '#EEEEF0',
+    marginBottom: 32,
+  } as ViewStyle,
+  avatarContainer: {
+    position: 'relative',
+    marginBottom: 16,
   },
-  avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#59A2FF',
-    borderWidth: 2,
-    borderColor: '#59A2FF',
-    overflow: 'hidden',
-    alignItems: 'center',
+  avatarBorder: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 4,
+    borderColor: '#008BFF',
     justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
   },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
+  avatarImg: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+  } as ImageStyle,
+  activeBadge: {
+    width: 24,
+    height: 24,
+    backgroundColor: '#106E00',
+    borderRadius: 12,
+    position: 'absolute',
+    bottom: 4,
+    right: 4,
+    borderWidth: 2,
+    borderColor: 'white',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  name: {
-    marginTop: 8,
-    fontSize: 18,
+  innerActiveDot: {
+    width: 10,
+    height: 10,
+    backgroundColor: 'white',
+    borderRadius: 5,
+  },
+  profileInfo: {
+    alignItems: 'center',
+  },
+  adminName: {
+    fontSize: 24,
+    fontFamily: 'Lexend',
     fontWeight: '700',
-    color: '#1f2937',
-  },
-  roleRow: {
-    marginTop: 4,
+    color: '#1A1C1E',
+    marginBottom: 8,
+  } as TextStyle,
+  statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: '#2e7d32',
-  },
-  role: {
-    fontSize: 12,
-    color: '#2e7d32',
-    fontWeight: '600',
-  },
-  editProfileButton: {
-    marginTop: 8,
+  roleTag: {
     backgroundColor: '#59A2FF',
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
+    borderRadius: 9999,
   },
-  editProfileButtonText: {
-    color: '#fff',
-    fontSize: 13,
+  roleText: {
+    color: 'white',
+    fontSize: 12,
+    fontFamily: 'Plus Jakarta Sans',
     fontWeight: '700',
-  },
+  } as TextStyle,
+  activeStatus: {
+    color: '#A1A1AA',
+    fontSize: 10,
+    fontFamily: 'Plus Jakarta Sans',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  } as TextStyle,
   sectionTitle: {
-    marginTop: 24,
-    marginBottom: 10,
-    color: '#1f2937',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  menuItem: {
-    backgroundColor: '#fff',
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#59A2FF',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  menuLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    fontSize: 20,
+    fontFamily: 'Plus Jakarta Sans',
+    fontWeight: '800',
+    color: '#414752',
+    letterSpacing: 0.6,
+    marginBottom: 16,
+    paddingLeft: 8,
+  } as TextStyle,
+  menuContainer: {
     gap: 12,
   },
-  menuIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#59A2FF',
+  menuItem: {
+    backgroundColor: 'white',
+    borderRadius: 40,
+    padding: 12,
+    flexDirection: 'row',
     alignItems: 'center',
+    ...Platform.select({
+      ios: {},
+      android: { },
+    }),
+    borderWidth: 1,
+    borderColor: '#005FAF',
+  } as ViewStyle,
+  iconBox: {
+    width: 43,
+    height: 43,
+    backgroundColor: '#59A2FF',
+    borderRadius: 10,
     justifyContent: 'center',
-  },
-  menuIcon: {
-    width: 20,
-    height: 20,
-    resizeMode: 'contain',
+    alignItems: 'center',
+    marginRight: 20,
+    marginLeft: 10,
   },
   menuText: {
-    color: '#59A2FF',
-    fontSize: 14,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  chevron: {
-    color: '#59A2FF',
+    flex: 1,
     fontSize: 18,
-    lineHeight: 18,
-    fontWeight: '800',
-    marginLeft: 8,
+    fontFamily: 'Lexend',
+    color: 'black',
+    fontWeight: '700',
+  } as TextStyle,
+  otherActions: {
+    gap: 12,
+    marginTop: 8,
   },
-  flexSpacer: { flex: 1 },
-  logoutBtn: {
-    backgroundColor: '#ff5058',
-    borderRadius: 14,
-    alignItems: 'center',
+  editProfileBtn: {
+    height: 48,
+    backgroundColor: '#59A2FF',
+    borderRadius: 40,
     justifyContent: 'center',
-    paddingVertical: 11,
-    flexDirection: 'row',
-    gap: 6,
-  },
-  logoutIcon: {
-    width: 16,
-    height: 16,
-    resizeMode: 'contain',
-    tintColor: '#3d0d0f',
-  },
-  logoutText: {
-    color: '#3d0d0f',
-    fontSize: 16,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-})
+    alignItems: 'center',
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
+      android: { },
+    }),
+  } as ViewStyle,
+  logoutBtn: {
+    height: 48,
+    backgroundColor: '#E75A5A',
+    borderRadius: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
+      android: { },
+    }),
+  } as ViewStyle,
+  btnTextWhite: {
+    color: 'white',
+    fontSize: 18,
+    fontFamily: 'Lexend',
+    fontWeight: '700',
+  } as TextStyle,
+});
+
+export default SuperAdminHomeScreen;
