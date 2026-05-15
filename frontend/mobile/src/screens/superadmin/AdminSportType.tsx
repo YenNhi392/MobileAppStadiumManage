@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     View,
     Text,
@@ -8,44 +8,126 @@ import {
     ScrollView,
     TextInput,
     StatusBar,
+    Alert,
+    ActivityIndicator
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 
 interface SportType {
-    id: string;
-    name: string;
-    note: string;
-    color: string;
-    bgColor: string;
+    maloaithethao: string;
+    tenloaithethao: string;
+    ghichu: string | null;
 }
+
+// Bảng màu tĩnh để thể hiện dù cho DB không lưu màu
+const COLOR_PALETTE = [
+    { color: '#FFBEB6', bgColor: '#FFE1E1' },
+    { color: '#717783', bgColor: 'rgba(193, 198, 212, 0.62)' },
+    { color: '#008BFF', bgColor: 'rgba(89, 162, 255, 0.33)' },
+    { color: '#8DFC71', bgColor: '#C6FFCA' },
+];
 
 const AdminSportType = () => {
     const navigation = useNavigation();
+    // State quản lý dữ liệu thực
     const [searchQuery, setSearchQuery] = useState('');
+    const [sports, setSports] = useState<SportType[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
 
-    // Dữ liệu mẫu dựa trên thiết kế của bạn
-    const sportData: SportType[] = [
-        { id: '1', name: 'Bóng đá', note: 'Ghi chú 1', color: '#FFBEB6', bgColor: '#FFE1E1' },
-        { id: '2', name: 'Bóng chuyền', note: 'Ghi chú 2', color: '#717783', bgColor: 'rgba(193, 198, 212, 0.62)' },
-        { id: '3', name: 'Bóng rổ', note: 'Ghi chú 3', color: '#008BFF', bgColor: 'rgba(89, 162, 255, 0.33)' },
-        { id: '4', name: 'Cầu lông', note: 'Ghi chú 4', color: '#8DFC71', bgColor: '#C6FFCA' },
-    ];
+    const API_URL = 'http://10.0.2.2:3000/superadmin/loaithethao';
 
-    const renderSportItem = (item: SportType) => (
-        <View key={item.id} style={[styles.card, { borderLeftColor: item.color }]}>
-            <View style={styles.cardContent}>
-                <View style={[styles.badge, { backgroundColor: item.bgColor }]}>
-                    <Text style={styles.sportName}>{item.name}</Text>
-                </View>
-                <Text style={styles.noteText}>{item.note}</Text>
-            </View>
+    // Hàm gọi API lấy danh sách
+    const fetchSports = async (search = '') => {
+        try {
+            setIsLoading(true);
+            const response = await fetch(`${API_URL}?search=${search}`);
+            const data = await response.json();
             
-            <TouchableOpacity style={styles.deleteButton}>
-                <Icon name="trash-2" size={20} color="#BA1A1A" />
-            </TouchableOpacity>
-        </View>
+            if (response.ok) {
+                setSports(data);
+            } else {
+                Alert.alert('Lỗi', data.message || 'Không thể tải dữ liệu');
+            }
+        } catch (error) {
+            console.error('Fetch error:', error);
+            Alert.alert('Lỗi mạng', 'Không thể kết nối đến Server');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    // Hook kích hoạt lấy dữ liệu (Hỗ trợ Debounce Search để không gọi API liên tục khi đang gõ)
+    useEffect(() => {
+        const timeoutId = setTimeout(() => {
+            fetchSports(searchQuery);
+        }, 500); // Đợi user ngừng gõ 0.5s mới gọi API
+
+        return () => clearTimeout(timeoutId);
+    }, [searchQuery]);
+
+    // Làm mới danh sách mỗi khi quay lại màn hình này từ màn hình Thêm/Sửa
+    useFocusEffect(
+        useCallback(() => {
+            fetchSports(searchQuery);
+        }, [])
     );
+
+    // Hàm xử lý Xóa cứng có cảnh báo và hứng lỗi 400
+    const handleDelete = (id: string) => {
+        Alert.alert(
+            'Cảnh báo xóa',
+            'Bạn có chắc chắn muốn xóa môn thể thao này không?',
+            [
+                { text: 'Hủy', style: 'cancel' },
+                { 
+                    text: 'Xóa', 
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            const response = await fetch(`${API_URL}/${id}`, {
+                                method: 'DELETE',
+                            });
+                            const result = await response.json();
+
+                            if (response.ok) {
+                                Alert.alert('Thành công', result.message);
+                                fetchSports(searchQuery); // Load lại danh sách sau khi xóa
+                            } else {
+                                // Lỗi 400 khóa ngoại 23503
+                                Alert.alert('Không thể xóa', result.message);
+                            }
+                        } catch (error) {
+                            Alert.alert('Lỗi', 'Đã xảy ra lỗi khi xóa');
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
+    const renderSportItem = (item: SportType, index: number) => {
+        // Lấy màu luân phiên từ bảng màu
+        const theme = COLOR_PALETTE[index % COLOR_PALETTE.length];
+
+        return (
+            <View key={item.maloaithethao} style={[styles.card, { borderLeftColor: theme.color }]}>
+                <View style={styles.cardContent}>
+                    <View style={[styles.badge, { backgroundColor: theme.bgColor }]}>
+                        <Text style={styles.sportName}>{item.tenloaithethao}</Text>
+                    </View>
+                    <Text style={styles.noteText}>{item.ghichu || 'Không có ghi chú'}</Text>
+                </View>
+                
+                <TouchableOpacity 
+                    style={styles.deleteButton}
+                    onPress={() => handleDelete(item.maloaithethao)}
+                >
+                    <Icon name="trash-2" size={20} color="#BA1A1A" />
+                </TouchableOpacity>
+            </View>
+        );
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -85,13 +167,16 @@ const AdminSportType = () => {
 
                 {/* Sport List */}
                 <View style={styles.listContainer}>
-                    {sportData.map(renderSportItem)}
+                    {isLoading ? (
+                        <ActivityIndicator size="large" color="#008BFF" style={{ marginTop: 20 }} />
+                    ) : sports.length > 0 ? (
+                        sports.map((item, index) => renderSportItem(item, index))
+                    ) : (
+                        <Text style={{ textAlign: 'center', marginTop: 20, color: '#6B7280' }}>
+                            Không tìm thấy loại thể thao nào.
+                        </Text>
+                    )}
                 </View>
-
-                {/* View All */}
-                <TouchableOpacity style={styles.viewAllButton}>
-                    <Text style={styles.viewAllText}>Tất cả</Text>
-                </TouchableOpacity>
             </ScrollView>
         </SafeAreaView>
     );
