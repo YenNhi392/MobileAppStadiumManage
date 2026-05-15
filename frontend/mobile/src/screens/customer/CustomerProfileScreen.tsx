@@ -31,15 +31,23 @@ export function CustomerProfileScreen() {
       setLoading(true)
       const data = await profileService.getProfile()
       setProfile(data)
-    } catch (error) {
+    } catch (error: any) {
       console.error('Lỗi tải thông tin profile:', error)
+      if (error?.response) {
+        console.error('Response status:', error.response.status)
+        console.error('Response data:', error.response.data)
+      }
     } finally {
       setLoading(false)
     }
   }, [])
 
   // Reload mỗi lần màn hình được focus (sau khi chỉnh sửa xong)
-  useFocusEffect(fetchProfile)
+  useFocusEffect(
+    useCallback(() => {
+      void fetchProfile()
+    }, [fetchProfile]),
+  )
 
   const handleLogout = () => {
     setAuthSession({})

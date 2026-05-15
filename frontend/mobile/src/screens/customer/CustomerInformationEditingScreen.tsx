@@ -19,6 +19,7 @@ import { useNavigation } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CustomerHomeStackParamList } from '../../navigation/customer/types'
 import { profileService } from '../../services/customer/profile.service'
+import { launchImageLibrary } from 'react-native-image-picker'
 
 type NavigationProp = NativeStackNavigationProp<CustomerHomeStackParamList, 'CustomerInformationEditing'>
 
@@ -34,6 +35,7 @@ export function CustomerInformationEditingScreen() {
   const [avatarUri, setAvatarUri] = useState<any>(require('../../assets/icon/profile.png'))
   const [loadingProfile, setLoadingProfile] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
 
   // Password state
   const [currentPassword, setCurrentPassword] = useState('')
@@ -48,6 +50,7 @@ export function CustomerInformationEditingScreen() {
   // Validation state
   const [newPasswordError, setNewPasswordError] = useState('')
   const [newPasswordValid, setNewPasswordValid] = useState(false)
+  const [currentPasswordValid, setCurrentPasswordValid] = useState(false)
   const [confirmPasswordError, setConfirmPasswordError] = useState('')
   const [confirmPasswordValid, setConfirmPasswordValid] = useState(false)
 
@@ -68,17 +71,39 @@ export function CustomerInformationEditingScreen() {
   }, [])
 
   const handlePickImage = () => {
-    Alert.alert(
-      'Chọn ảnh',
-      'Bạn muốn chọn ảnh từ đâu?',
-      [
-        { text: 'Máy ảnh', onPress: () => console.log('Camera') },
-        { text: 'Thư viện', onPress: () => {
-          Alert.alert('Thông báo', 'Đã chọn ảnh mới (Demo preview)')
-        }},
-        { text: 'Hủy', style: 'cancel' }
-      ]
-    )
+    launchImageLibrary(
+      {
+        mediaType: 'photo',
+        quality: 0.8,
+        includeBase64: false,
+      },
+      async (response) => {
+        if (response.didCancel) {
+          return;
+        }
+        if (response.errorMessage) {
+          Alert.alert('Lỗi', response.errorMessage);
+          return;
+        }
+        if (response.assets && response.assets[0]) {
+          const asset = response.assets[0];
+          setAvatarUri({ uri: asset.uri });
+          // Upload the image
+          try {
+            setUploadingImage(true);
+            const result = await profileService.uploadProfileImage(asset.uri!);
+            // Update local state with the uploaded URL
+            setAvatarUri({ uri: result.url });
+          } catch (error: any) {
+            Alert.alert('Lỗi', error?.response?.data?.message ?? 'Không thể upload ảnh');
+            // Revert to original
+            setAvatarUri(require('../../assets/icon/profile.png'));
+          } finally {
+            setUploadingImage(false);
+          }
+        }
+      }
+    );
   }
 
   const validateNewPassword = (text: string) => {
@@ -152,6 +177,7 @@ export function CustomerInformationEditingScreen() {
         fullName: fullName.trim(),
         username: username.trim(),
         phone: phone.trim(),
+        email: email.trim(),
       })
 
       // Đổi mật khẩu nếu có
@@ -177,7 +203,7 @@ export function CustomerInformationEditingScreen() {
   }
 
   const handleCancel = () => {
-    navigation.navigate('CustomerHome')
+    navigation.goBack()
   }
 
   if (loadingProfile) {
@@ -217,9 +243,14 @@ export function CustomerInformationEditingScreen() {
                     source={avatarUri}
                     style={s.avatarImage}
                   />
+                  {uploadingImage && (
+                    <View style={s.uploadingOverlay}>
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    </View>
+                  )}
                 </View>
               </View>
-              <TouchableOpacity style={s.cameraBtn} onPress={handlePickImage}>
+              <TouchableOpacity style={s.cameraBtn} onPress={handlePickImage} disabled={uploadingImage}>
                 <Icon name="camera" size={16} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
@@ -298,11 +329,14 @@ export function CustomerInformationEditingScreen() {
             {/* Current Password */}
             <View style={s.fieldGroup}>
               <Text style={s.fieldLabel}>Mật khẩu hiện tại</Text>
-              <View style={s.inputContainer}>
+              <View style={[s.inputContainer, currentPasswordValid ? s.inputValid : null]}>
                 <TextInput
                   style={s.textInput}
                   value={currentPassword}
-                  onChangeText={setCurrentPassword}
+                  onChangeText={(text) => {
+                    setCurrentPassword(text)
+                    setCurrentPasswordValid(text.length > 0)
+                  }}
                   placeholder="Nhập mật khẩu hiện tại"
                   placeholderTextColor="#A1A1AA"
                   secureTextEntry={!showCurrentPassword}
@@ -335,8 +369,8 @@ export function CustomerInformationEditingScreen() {
                   autoCapitalize="none"
                   editable={currentPassword.length > 0}
                 />
-                <TouchableOpacity 
-                  style={s.eyeBtn} 
+                <TouchableOpacity
+                  style={s.eyeBtn}
                   onPress={() => setShowNewPassword(!showNewPassword)}
                   disabled={!currentPassword}
                 >
@@ -374,8 +408,8 @@ export function CustomerInformationEditingScreen() {
                   autoCapitalize="none"
                   editable={currentPassword.length > 0}
                 />
-                <TouchableOpacity 
-                  style={s.eyeBtn} 
+                <TouchableOpacity
+                  style={s.eyeBtn}
                   onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                   disabled={!currentPassword}
                 >
@@ -480,6 +514,16 @@ const s = StyleSheet.create({
     width: '100%',
     height: '100%',
     resizeMode: 'cover',
+  },
+  uploadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   cameraBtn: {
     position: 'absolute',

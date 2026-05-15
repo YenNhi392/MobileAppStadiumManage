@@ -7,17 +7,21 @@ import {
   TouchableOpacity,
   Image,
   Alert,
-  StatusBar
+  StatusBar,
+  ActivityIndicator
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { useBooking } from '../../context/BookingContext'
+import { bookingService } from '../../services/customer/booking.service'
 
 export function CustomerTransactionScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
-  const { booking } = useBooking()
+  const { booking, setOrderId } = useBooking()
+
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const formatPrice = (p: number) => p.toLocaleString('vi-VN') + 'đ'
 
@@ -187,10 +191,47 @@ export function CustomerTransactionScreen() {
       {/* Sticky Bottom CTA */}
       <View style={[styles.bottomCta, { paddingBottom: Math.max(insets.bottom, 20) }]}>
         <TouchableOpacity 
-          style={styles.confirmButton}
-          onPress={() => navigation.navigate('CustomerTransactionSuccess' as never)}
+          style={[styles.confirmButton, isSubmitting && { opacity: 0.7 }]}
+          disabled={isSubmitting}
+          onPress={async () => {
+            try {
+              setIsSubmitting(true)
+              // Lấy thông tin slot đầu tiên (1 phiếu = 1 sân)
+              const slot = booking.slots[0] as any
+              if (!slot) {
+                Alert.alert('Lỗi', 'Không có thông tin đặt sân.')
+                return
+              }
+
+              const result = await bookingService.createBooking({
+                macs: booking.macs,
+                ngaylap: booking.date,
+                masan: slot.masan,
+                giobd: slot.giobd,
+                giokt: slot.giokt,
+                thanhtienSan: booking.courtTotal,
+                ghichu: booking.note,
+                equipment: booking.equipment.map(e => ({
+                  maloaidc: (e as any).maloaidc || '',
+                  soluong: e.quantity,
+                  dongiachothue: (e as any).dongiachothue || e.price,
+                }))
+              })
+
+              setOrderId(result.maphieuthue)
+              navigation.navigate('CustomerTransactionSuccess' as never)
+            } catch (err: any) {
+              Alert.alert('Thất bại', err?.response?.data?.message || err?.message || 'Không thể đặt sân. Vui lòng thử lại.')
+            } finally {
+              setIsSubmitting(false)
+            }
+          }}
         >
-          <Text style={styles.confirmButtonText}>XÁC NHẬN ĐẶT</Text>
+          {isSubmitting ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.confirmButtonText}>XÁC NHẬN ĐẶT</Text>
+          )}
         </TouchableOpacity>
       </View>
 

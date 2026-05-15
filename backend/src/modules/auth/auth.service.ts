@@ -1,6 +1,6 @@
 import { HttpError } from '../../common/httperror.js';
 import { supabaseAdminClient as supabaseClient } from '../../config/supabase.js';
-import { createHash, randomBytes } from 'crypto';
+import { createHash } from 'crypto';
 import { sendOtpMail } from '../../mail/mail.service.js';
 
 const ACCOUNT_TABLE = 'taikhoan';
@@ -29,9 +29,13 @@ function hashOtp(rawOtp: string) {
   return createHash('sha256').update(rawOtp).digest('hex');
 }
 
-function generateUserId(prefix = 'TK') {
-  const randomPart = randomBytes(6).toString('hex').toUpperCase();
-  return `${prefix}${randomPart}`;
+async function generateUserId(prefix = 'TK') {
+  const { data, error } = await supabaseClient
+    .from(ACCOUNT_TABLE)
+    .select('userid');
+  if (error) throw new HttpError(400, error.message);
+  const nextNumber = (data ?? []).length + 1;
+  return `${prefix}${String(nextNumber).padStart(4, '0')}`;
 }
 
 function generateOtpCode() {
@@ -124,7 +128,7 @@ export async function registerWithPassword(input: RegisterInput) {
     throw new HttpError(409, 'Email, số điện thoại hoặc tên đăng nhập đã tồn tại.');
   }
 
-  const userId = generateUserId();
+  const userId = await generateUserId();
 
   const { data: createdProfile, error: createdProfileError } = await supabaseClient
     .from(ACCOUNT_TABLE)
@@ -371,17 +375,21 @@ export async function getProfileByUserId(userId: string) {
 
 export async function updateProfileByUserId(
   userId: string,
-  input: { fullName?: string; username?: string; phone?: string },
+  input: { fullName?: string; username?: string; phone?: string; hinhanh?: string; email?: string },
 ) {
   const payload: Record<string, string> = {};
 
   const fullName = input.fullName?.trim();
   const username = input.username?.trim();
   const phone = input.phone?.trim();
+  const hinhanh = input.hinhanh?.trim();
+  const email = input.email?.trim()?.toLowerCase();
 
   if (fullName) payload.hovaten = fullName;
   if (username) payload.username = username;
   if (phone) payload.sdt = phone;
+  if (email) payload.email = email;
+  if (hinhanh !== undefined) payload.hinhanh = hinhanh;
 
   if (!Object.keys(payload).length) {
     throw new HttpError(400, 'Không có thông tin để cập nhật.');

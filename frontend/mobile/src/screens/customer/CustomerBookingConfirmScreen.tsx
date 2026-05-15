@@ -1,24 +1,43 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   StyleSheet,
   Text,
   View,
   ScrollView,
   TouchableOpacity,
-  TextInput,
-  StatusBar
+  StatusBar,
+  ActivityIndicator
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { useBooking } from '../../context/BookingContext'
+import { profileService } from '../../services/customer/profile.service'
 
 export function CustomerBookingConfirmScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
-  const { booking } = useBooking()
+  const { booking, setCustomer } = useBooking()
 
-  const [note, setNote] = useState('')
+  const [profileLoading, setProfileLoading] = useState(false)
+
+  // Load profile thật khi màn hình mở
+  useEffect(() => {
+    if (booking.customerName) return // Đã có rồi không load lại
+    const loadProfile = async () => {
+      setProfileLoading(true)
+      try {
+        const profile = await profileService.getProfile()
+        setCustomer(profile.hovaten, profile.sdt)
+      } catch (e) {
+        console.error('Lỗi load profile:', e)
+      } finally {
+        setProfileLoading(false)
+      }
+    }
+    loadProfile()
+  }, [])
+
 
   const formatPrice = (p: number) => p.toLocaleString('vi-VN') + 'đ'
 
@@ -44,30 +63,21 @@ export function CustomerBookingConfirmScreen() {
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Tên khách hàng</Text>
             <View style={styles.readOnlyInput}>
-              <Text style={styles.readOnlyTextBold}>Nguyễn Văn A</Text>
+              {profileLoading ? (
+                <ActivityIndicator size="small" color="#59A2FF" />
+              ) : (
+                <Text style={styles.readOnlyTextBold}>{booking.customerName || 'Chưa tải...'}</Text>
+              )}
             </View>
           </View>
           
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Số điện thoại</Text>
             <View style={styles.readOnlyInput}>
-              <Text style={styles.readOnlyTextBold}>090 123 4567</Text>
+              <Text style={styles.readOnlyTextBold}>{booking.customerPhone || '---'}</Text>
             </View>
           </View>
           
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Ghi chú (optional)</Text>
-            <View style={styles.editableInputContainer}>
-              <TextInput
-                style={styles.editableInput}
-                placeholder="Để lại lời nhắn..."
-                placeholderTextColor="#6B7280"
-                value={note}
-                onChangeText={setNote}
-                multiline
-              />
-            </View>
-          </View>
         </View>
 
         {/* Field Information Section */}
@@ -158,7 +168,9 @@ export function CustomerBookingConfirmScreen() {
           </View>
           <Text style={styles.ctaVatText}>Đã bao gồm VAT & Dụng cụ</Text>
         </View>
-        <TouchableOpacity style={styles.confirmButton} onPress={() => navigation.navigate('CustomerTransaction' as never)}>
+        <TouchableOpacity style={styles.confirmButton} onPress={() => {
+          navigation.navigate('CustomerTransaction' as never)
+        }}>
           <Text style={styles.confirmButtonText}>XÁC NHẬN & THANH TOÁN</Text>
         </TouchableOpacity>
       </View>

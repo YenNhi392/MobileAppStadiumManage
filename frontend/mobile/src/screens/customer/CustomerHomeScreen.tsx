@@ -109,7 +109,7 @@ export function CustomerHomeScreen() {
 
                   <View style={styles.cardFooter}>
                     {/* Tạm thời để giá mặc định, sau này DB có min_price/max_price tính sau */}
-                    <Text style={styles.priceText}>Từ 150k /h</Text>
+                    <Text style={styles.priceText}>Từ 150k/giờ</Text>
 
                     {/* Gửi macs sang màn hình booking */}
                     <TouchableOpacity
