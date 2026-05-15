@@ -14,6 +14,7 @@ import khachhangRoute from "./routes/superadmin/khachhang.route";
 import bookingCustomerRoute from "./routes/customer/booking.route.js";
 import dungcuCustomerRoute from "./routes/customer/dungcu.route.js";
 import profileCustomerRoute from "./routes/customer/profile.route.js";
+import loaithethaoRoute from "./routes/superadmin/loaithethao.route.js";
 
 /** Application factory for HTTP server */
 export function createApp() {
@@ -47,6 +48,8 @@ export function createApp() {
 
   // Image upload endpoint: POST /upload/:type (coso | san | dungcu)
   app.use("/upload", uploadRoute);
+
+  app.use("/superadmin/loaithethao", loaithethaoRoute);
 
   app.use(errorHandler);
 
