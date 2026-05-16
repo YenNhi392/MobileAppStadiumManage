@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -8,86 +8,111 @@ import {
   Image,
   Alert,
   StatusBar,
-  ActivityIndicator
-} from 'react-native'
-import Icon from 'react-native-vector-icons/Feather'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
-import { useBooking } from '../../context/BookingContext'
-import { bookingService } from '../../services/customer/booking.service'
+  ActivityIndicator,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { useBooking } from '../../context/BookingContext';
+import { bookingService } from '../../services/customer/booking.service';
 
 export function CustomerTransactionScreen() {
-  const insets = useSafeAreaInsets()
-  const navigation = useNavigation()
-  const { booking, setOrderId } = useBooking()
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const { booking, setOrderId } = useBooking();
 
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const formatPrice = (p: number) => p.toLocaleString('vi-VN') + 'đ'
+  const formatPrice = (p: number) => p.toLocaleString('vi-VN') + 'đ';
 
-  const [hasUploaded, setHasUploaded] = useState(false)
-  const [timeLeft, setTimeLeft] = useState(339) // 05:39 in seconds
+  const [hasUploaded, setHasUploaded] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(600); //600 seconds
 
   useEffect(() => {
-    if (timeLeft <= 0) return
+    if (timeLeft <= 0) {
+      // Khi hết giờ: Báo lỗi và đá về trang chủ
+      Alert.alert(
+        'Hết thời gian giữ chỗ',
+        'Phiên giao dịch đã hết hạn. Vui lòng thực hiện đặt lại sân.',
+        [
+          {
+            text: 'Về trang chủ',
+            onPress: () => (navigation as any).navigate('CustomerHome'),
+          },
+        ],
+        { cancelable: false }, // Bắt buộc phải bấm nút, không cho bấm ra ngoài
+      );
+      return;
+    }
+
     const timerId = setInterval(() => {
-      setTimeLeft(prev => prev - 1)
-    }, 1000)
-    return () => clearInterval(timerId)
-  }, [timeLeft])
+      setTimeLeft(prev => prev - 1);
+    }, 1000);
+
+    return () => clearInterval(timerId);
+  }, [timeLeft, navigation]);
 
   const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60).toString().padStart(2, '0')
-    const s = (seconds % 60).toString().padStart(2, '0')
-    return `${m}:${s}`
-  }
+    const m = Math.floor(seconds / 60)
+      .toString()
+      .padStart(2, '0');
+    const s = (seconds % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  };
 
   const handleCopyAccount = () => {
     // Simulated clipboard copy
-    Alert.alert('Thành công', 'Đã copy số tài khoản: 104272')
-  }
+    Alert.alert('Thành công', 'Đã copy số tài khoản: 104272');
+  };
 
   const handleUploadProof = () => {
     // Simulated image picker
-    setHasUploaded(true)
-  }
+    setHasUploaded(true);
+  };
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
-      
+
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
           <Icon name="chevron-left" size={28} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>THANH TOÁN</Text>
         <View style={styles.headerRightPlaceholder} />
       </View>
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-        
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContent}
+      >
         {/* Booking Summary */}
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Thông tin lịch đặt</Text>
-          
+
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Khách hàng</Text>
             <Text style={styles.infoValueBold}>{booking.customerName}</Text>
           </View>
-          
+
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Số điện thoại</Text>
             <Text style={styles.infoValueBold}>{booking.customerPhone}</Text>
           </View>
-          
+
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Mã đơn</Text>
-            <Text style={styles.infoValueBold}>{booking.orderId}</Text>
+            <Text style={styles.infoValueBold}>
+              {booking.orderId || 'DH_DANGTAO'}
+            </Text>
           </View>
-          
+
           <View style={styles.divider} />
-          
+
           <View style={styles.infoRow}>
             <Text style={styles.infoValueBold}>Ngày</Text>
             <Text style={styles.infoValueBold}>{booking.date}</Text>
@@ -106,64 +131,88 @@ export function CustomerTransactionScreen() {
 
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Tổng đơn</Text>
-            <Text style={styles.infoValueBold}>{formatPrice(booking.courtTotal)}</Text>
+            <Text style={styles.infoValueBold}>
+              {formatPrice(booking.courtTotal)}
+            </Text>
           </View>
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Dụng cụ</Text>
-            <Text style={styles.infoValueBold}>{formatPrice(booking.equipmentTotal)}</Text>
+            <Text style={styles.infoValueBold}>
+              {formatPrice(booking.equipmentTotal)}
+            </Text>
           </View>
-          
+
           <View style={[styles.infoRow, { marginTop: 12 }]}>
             <Text style={styles.totalLabel}>Cần thanh toán:</Text>
-            <Text style={styles.totalValue}>{formatPrice(booking.grandTotal)} VND</Text>
+            <Text style={styles.totalValue}>
+              {formatPrice(booking.grandTotal)} VND
+            </Text>
           </View>
         </View>
 
         {/* Warning Banner */}
         <View style={styles.warningBanner}>
-          <Icon name="alert-circle" size={20} color="#BA1A1A" style={styles.warningIcon} />
+          <Icon
+            name="alert-circle"
+            size={20}
+            color="#BA1A1A"
+            style={styles.warningIcon}
+          />
           <Text style={styles.warningText}>
-            Vui lòng chuyển khoản {formatPrice(booking.grandTotal)} và tải ảnh để hoàn tất
+            Vui lòng chuyển khoản {formatPrice(booking.grandTotal)} và tải ảnh
+            để hoàn tất
           </Text>
         </View>
 
         {/* Bank Transfer Info */}
         <View style={styles.sectionCard}>
-          <View style={styles.bankTransferContainer}>
-            
-            <View style={styles.qrContainer}>
-              {/* Mocking QR code with a placeholder view */}
-              <View style={styles.qrPlaceholder}>
-                <Icon name="grid" size={50} color="#C1C6D4" />
-                <Text style={styles.qrText}>QR CODE</Text>
-              </View>
+          <View style={styles.bankTransferContainerColumn}>
+            <View style={styles.qrContainerLarge}>
+              {/* Tự động render QR Code thật bằng API của VietQR */}
+              <Image
+                source={{
+                  uri: `https://img.vietqr.io/image/VIB-104272-compact2.png?amount=${
+                    booking.grandTotal
+                  }&addInfo=${encodeURIComponent(
+                    booking.orderId || 'ThanhToanSan',
+                  )}&accountName=DO%20THU%20HUONG`,
+                }}
+                style={{ width: 270, height: 270, borderRadius: 8 }}
+                resizeMode="contain"
+              />
             </View>
-            
-            <View style={styles.bankDetailsContainer}>
-              <Text style={styles.timerText}>Giữ chỗ trong: {formatTime(timeLeft)}</Text>
-              
+
+            <View style={styles.bankDetailsContainerCentered}>
+              <Text style={styles.timerText}>
+                Giữ chỗ trong: {formatTime(timeLeft)}
+              </Text>
+
               <View style={styles.bankInfoBox}>
-                <View style={styles.bankInfoItem}>
+                <View style={styles.bankInfoItemCentered}>
                   <Text style={styles.bankInfoLabel}>Chủ tài khoản</Text>
-                  <Text style={styles.bankInfoValue}>ĐỖ THU HƯƠNG</Text>
+                  <Text style={styles.bankInfoValueBoldCentered}>
+                    ĐỖ THU HƯƠNG
+                  </Text>
                 </View>
-                
-                <View style={styles.bankInfoItem}>
+
+                <View style={styles.bankInfoItemCentered}>
                   <Text style={styles.bankInfoLabel}>Số tài khoản</Text>
-                  <View style={styles.accountNumberRow}>
-                    <Text style={styles.bankInfoValue}>104272</Text>
-                    <TouchableOpacity onPress={handleCopyAccount} style={styles.copyButton}>
+                  <View style={styles.accountNumberRowCentered}>
+                    <Text style={styles.bankInfoValueBoldCentered}>104272</Text>
+                    <TouchableOpacity
+                      onPress={handleCopyAccount}
+                      style={styles.copyButton}
+                    >
                       <Icon name="copy" size={16} color="#59A2FF" />
                     </TouchableOpacity>
                   </View>
                 </View>
-                
-                <View style={styles.bankInfoItem}>
+
+                <View style={styles.bankInfoItemCentered}>
                   <Text style={styles.bankInfoLabel}>Ngân hàng</Text>
-                  <Text style={styles.bankInfoValue}>VIB</Text>
+                  <Text style={styles.bankInfoValueBoldCentered}>VIB</Text>
                 </View>
               </View>
-
             </View>
           </View>
         </View>
@@ -196,7 +245,6 @@ export function CustomerTransactionScreen() {
           onPress={async () => {
             try {
               setIsSubmitting(true)
-              // Lấy thông tin slot đầu tiên (1 phiếu = 1 sân)
               const slot = booking.slots[0] as any
               if (!slot) {
                 Alert.alert('Lỗi', 'Không có thông tin đặt sân.')
@@ -399,25 +447,28 @@ const styles = StyleSheet.create({
   },
   timerText: {
     fontSize: 14,
+    fontFamily: 'Lexend',
     fontWeight: '700',
     color: '#59A2FF',
-    marginBottom: 12,
-    fontFamily: 'Lexend',
+    marginBottom: 16,
+    textAlign: 'center',
   },
   bankInfoBox: {
     backgroundColor: '#F2F3FB',
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: 16,
+    padding: 16,
+    width: '100%',
   },
   bankInfoItem: {
     marginBottom: 10,
   },
   bankInfoLabel: {
-    fontSize: 12,
-    color: '#414752',
-    marginBottom: 2,
+    fontSize: 13,
     fontFamily: 'Lexend',
+    color: '#414752',
+    marginBottom: 4,
   },
+
   bankInfoValue: {
     fontSize: 14,
     fontWeight: '700',
@@ -430,6 +481,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   copyButton: {
+    marginLeft: 8,
     padding: 4,
   },
   uploadButton: {
@@ -504,4 +556,38 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontFamily: 'Lexend',
   },
-})
+
+  bankTransferContainerColumn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+  },
+  qrContainerLarge: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+    backgroundColor: '#FFF',
+    padding: 10,
+    borderRadius: 12,
+  },
+  bankDetailsContainerCentered: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  bankInfoItemCentered: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  bankInfoValueBoldCentered: {
+    fontSize: 16,
+    fontFamily: 'Lexend',
+    fontWeight: '700',
+    color: '#191C21',
+    textAlign: 'center',
+  },
+  accountNumberRowCentered: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
