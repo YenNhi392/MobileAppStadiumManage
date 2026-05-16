@@ -9,6 +9,7 @@ export interface CoSoItem {
   GioMC: string | null;
   GioDC: string | null;
   giaThapNhat: number | null;
+  loaithethao?: string[] | string | null;
 }
 
 export const coSoService = {

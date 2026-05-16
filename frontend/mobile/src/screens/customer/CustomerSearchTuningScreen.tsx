@@ -7,12 +7,13 @@ import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { PROVINCE_NAMES, PROVINCES_DATA } from '../../data/vietnamLocations'
-
+//import { loaiTheThaoService, LoaiTheThaoItem } from '../../services/customer/loaithethao.service';
+//xóa cái này khi đã merge loại thể thao
 const SPORTS = ['Pickleball', 'Cầu lông', 'Bóng đá', 'Tennis', 'Bóng rổ']
 
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'))
-const MINUTES = ['00', '15', '30', '45']
+const MINUTES = ['00']
 
 const DAYS_IN_MONTH = [31,28,31,30,31,30,31,31,30,31,30,31]
 const MONTH_NAMES = ['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12']
@@ -28,7 +29,8 @@ export function CustomerSearchTuningScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
 
-  const [selectedSport, setSelectedSport] = useState('')
+  const [selectedSports, setSelectedSports] = useState<string[]>([])
+  //const [dbSports, setDbSports] = useState<{maloaithethao: string, tenloaithethao: string}[]>([])
   const [dateText, setDateText] = useState('')
   const [timeFrom, setTimeFrom] = useState('')
   const [timeTo, setTimeTo] = useState('')
@@ -39,6 +41,7 @@ export function CustomerSearchTuningScreen() {
   const [calendarVisible, setCalendarVisible] = useState(false)
   const [calMonth, setCalMonth] = useState(new Date().getMonth())
   const [calYear, setCalYear] = useState(new Date().getFullYear())
+  const [tempSelectedDay, setTempSelectedDay] = useState<number | null>(null)
 
   const [timePickerVisible, setTimePickerVisible] = useState(false)
   const [timePickerTarget, setTimePickerTarget] = useState<'from'|'to'>('from')
@@ -47,6 +50,18 @@ export function CustomerSearchTuningScreen() {
 
   const [cityPickerVisible, setCityPickerVisible] = useState(false)
   const [districtPickerVisible, setDistrictPickerVisible] = useState(false)
+
+  /*useEffect(() => {
+    const fetchSports = async () => {
+      try {
+        const data = await loaiTheThaoService.layDanhSachLoaiTheThao();
+        setDbSports(data || []); 
+      } catch (error) {
+        console.error('Lỗi khi tải danh sách môn thể thao:', error);
+      }
+    };
+    fetchSports();
+  }, []); */
 
   const handleDateChange = (text: string) => {
     // Remove non-digits
@@ -61,21 +76,40 @@ export function CustomerSearchTuningScreen() {
   }
 
   const handleSearch = () => {
-    const hasSport = selectedSport !== ''
-    const hasDate = dateText.trim() !== ''
-    const hasTime = timeFrom.trim() !== '' || timeTo.trim() !== ''
-    const hasLocation = selectedCity !== '' || selectedDistrict !== ''
+    const hasSport = selectedSports.length > 0; // Nhớ dùng mảng sports mới nhé
+    const hasDate = dateText.trim() !== '';
+    const hasTime = timeFrom.trim() !== '' || timeTo.trim() !== '';
+    const hasLocation = selectedCity !== '' || selectedDistrict !== '';
+    
     if (!hasSport && !hasDate && !hasTime && !hasLocation) {
-      Alert.alert('Thông báo', 'Vui lòng chọn ít nhất 1 tiêu chí tra cứu để tìm kiếm.')
-      return
+      Alert.alert('Thông báo', 'Vui lòng chọn ít nhất 1 tiêu chí tra cứu để tìm kiếm.');
+      return;
     }
-    navigation.navigate('CustomerSearchResult' as never)
+    
+    // Gói tất cả bộ lọc thành 1 cục params và đẩy sang màn Result
+    (navigation as any).navigate('CustomerSearchResult', {
+      sports: selectedSports,
+      date: dateText,
+      timeFrom: timeFrom,
+      timeTo: timeTo,
+      city: selectedCity,
+      district: selectedDistrict
+    });
   }
 
   const selectCalendarDay = (day: number) => {
     const d = day.toString().padStart(2, '0')
     const m = (calMonth + 1).toString()
     setDateText(`${d}/${m}/${calYear}`)
+    setCalendarVisible(false)
+  }
+
+  const confirmCalendarDate = () => {
+    if (tempSelectedDay) {
+      const d = tempSelectedDay.toString().padStart(2, '0')
+      const m = (calMonth + 1).toString().padStart(2, '0') // Ép luôn tháng thành 2 số (vd: 05)
+      setDateText(`${d}/${m}/${calYear}`)
+    }
     setCalendarVisible(false)
   }
 
@@ -147,23 +181,68 @@ export function CustomerSearchTuningScreen() {
         <View style={s.card}>
           <Text style={s.cardTitle}>Môn thể thao</Text>
           <View style={s.chipRow}>
-            {SPORTS.map(sp => (
-              <TouchableOpacity key={sp}
-                style={[s.chip, selectedSport === sp && s.chipActive]}
-                onPress={() => setSelectedSport(selectedSport === sp ? '' : sp)}>
-                <Text style={[s.chipText, selectedSport === sp && s.chipTextActive]}>{sp}</Text>
-              </TouchableOpacity>
-            ))}
+            {SPORTS.map(sp => {
+              // Kiểm tra xem môn này đã có trong mảng chưa
+              const isSelected = selectedSports.includes(sp);
+              return (
+                <TouchableOpacity key={sp}
+                  style={[s.chip, isSelected && s.chipActive]}
+                  onPress={() => {
+                    // Nếu đã chọn rồi thì rút ra, chưa chọn thì nhét thêm vào mảng
+                    if (isSelected) {
+                      setSelectedSports(selectedSports.filter(item => item !== sp));
+                    } else {
+                      setSelectedSports([...selectedSports, sp]);
+                    }
+                  }}>
+                  <Text style={[s.chipText, isSelected && s.chipTextActive]}>{sp}</Text>
+                </TouchableOpacity>
+              )
+            })}
           </View>
         </View>
+        {/* thay ngược lên khi đã merge loại thể thao vào
+          <View style={s.card}>
+            <Text style={s.cardTitle}>Môn thể thao</Text>
+            <View style={s.chipRow}>
+              {dbSports.map(sp => {
+                // Vẫn dùng tenloaithethao để hiển thị và lưu vào mảng selectedSports
+                const isSelected = selectedSports.includes(sp.tenloaithethao);
+                
+                return (
+                  <TouchableOpacity key={sp.maloaithethao}
+                    style={[s.chip, isSelected && s.chipActive]}
+                    onPress={() => {
+                      if (isSelected) {
+                        // Rút ra nếu đã chọn
+                        setSelectedSports(selectedSports.filter(item => item !== sp.tenloaithethao));
+                      } else {
+                        // Nhét vào nếu chưa chọn
+                        setSelectedSports([...selectedSports, sp.tenloaithethao]);
+                      }
+                    }}>
+                    <Text style={[s.chipText, isSelected && s.chipTextActive]}>{sp.tenloaithethao}</Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
+          </View>
+        */}
 
         {/* Chọn ngày */}
         <View style={s.card}>
           <Text style={s.cardTitle}>Chọn ngày</Text>
           <View style={s.inputRow}>
-            <TextInput style={s.textInput} placeholder="dd/mm/yyyy" placeholderTextColor="#6B7280"
-              value={dateText} onChangeText={handleDateChange} keyboardType="number-pad" maxLength={10}
-              returnKeyType="done" />
+            <TextInput 
+              style={[s.textInput, { color: '#191C21' }]} // <-- Ép màu đen/xám đậm ở đây
+              placeholder="dd/mm/yyyy" 
+              placeholderTextColor="#6B7280"
+              value={dateText} 
+              onChangeText={handleDateChange} 
+              keyboardType="number-pad" 
+              maxLength={10}
+              returnKeyType="done" 
+            />
             <TouchableOpacity style={s.iconBtn} onPress={() => setCalendarVisible(true)}>
               <Icon name="calendar" size={20} color="#005FAF" />
             </TouchableOpacity>
@@ -241,19 +320,61 @@ export function CustomerSearchTuningScreen() {
             <View style={s.calDayNamesRow}>
               {DAY_NAMES.map(d => <Text key={d} style={s.calDayName}>{d}</Text>)}
             </View>
+            
+            {/* Lưới lịch */}
             {renderCalendar().map((row, ri) => (
               <View key={ri} style={s.calRow}>
-                {row.map((day, ci) => (
-                  <TouchableOpacity key={ci} style={s.calCell} disabled={!day}
-                    onPress={() => day && selectCalendarDay(day)}>
-                    <Text style={[s.calCellText, !day && { color: 'transparent' }]}>{day || ''}</Text>
-                  </TouchableOpacity>
-                ))}
+                {row.map((day, ci) => {
+                  let isPast = false;
+                  let isSelected = false;
+
+                  if (day) {
+                    const cellDate = new Date(calYear, calMonth, day);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0); 
+                    isPast = cellDate < today;
+
+                    // Chỉ tô xanh nếu ngày này là ngày ĐANG ĐƯỢC BẤM CHỌN (temp)
+                    isSelected = (day === tempSelectedDay);
+                  }
+
+                  return (
+                    <TouchableOpacity 
+                      key={ci} 
+                      style={[
+                        s.calCell, 
+                        isSelected && { backgroundColor: '#59A2FF', borderRadius: 20 } 
+                      ]} 
+                      disabled={!day || isPast} 
+                      onPress={() => day && setTempSelectedDay(day)} // Bấm vào chỉ lưu nháp, chưa đóng
+                    >
+                      <Text style={[
+                        s.calCellText, 
+                        !day && { color: 'transparent' },
+                        isPast && { color: '#C1C6D4' }, 
+                        isSelected && { color: '#FFF', fontWeight: 'bold' } // Chữ trắng nổi bật
+                      ]}>
+                        {day || ''}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             ))}
-            <TouchableOpacity style={s.calCloseBtn} onPress={() => setCalendarVisible(false)}>
-              <Text style={s.calCloseBtnText}>Đóng</Text>
-            </TouchableOpacity>
+
+            {/* Cụm nút Hủy / Xác nhận (Dùng chung style của TimePicker cho đẹp) */}
+            <View style={s.pickerActions}>
+              <TouchableOpacity style={s.pickerCancelBtn} onPress={() => {
+                setTempSelectedDay(null); // Xóa nháp
+                setCalendarVisible(false);
+              }}>
+                <Text style={s.pickerCancelText}>Hủy</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={s.pickerConfirmBtn} onPress={confirmCalendarDate}>
+                <Text style={s.pickerConfirmText}>Xác nhận</Text>
+              </TouchableOpacity>
+            </View>
+
           </View>
         </View>
       </Modal>
