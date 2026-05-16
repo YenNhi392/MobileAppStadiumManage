@@ -133,7 +133,6 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       setNote,
       setOrderId,
       resetBooking,
-      // 👉 2. FIX LỖI THIẾU Ở ĐÂY (Provider Value)
       setBooking, 
     }}>
       {children}
