@@ -5,6 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="0f087176-0a34-442c-a45d-4255e215d980" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/../../frontend/mobile/src/screens/customer/CustomerTransactionSuccessScreen.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/../../frontend/mobile/src/screens/customer/CustomerTransactionSuccessScreen.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -64,7 +65,7 @@
     "git-widget-placeholder": "bugfix/customer__flow",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "D:/SE104/StadiumManage/mobile/android",
-    "settings.editor.selected.configurable": "preferences.lookFeel"
+    "settings.editor.selected.configurable": "device.mirroring"
   }
 }]]></component>
   <component name="RunManager">

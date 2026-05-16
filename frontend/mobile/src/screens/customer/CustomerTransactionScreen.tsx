@@ -104,12 +104,7 @@ export function CustomerTransactionScreen() {
             <Text style={styles.infoValueBold}>{booking.customerPhone}</Text>
           </View>
 
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Mã đơn</Text>
-            <Text style={styles.infoValueBold}>
-              {booking.orderId || 'DH_DANGTAO'}
-            </Text>
-          </View>
+          
 
           <View style={styles.divider} />
 
@@ -174,7 +169,7 @@ export function CustomerTransactionScreen() {
                   uri: `https://img.vietqr.io/image/VIB-104272-compact2.png?amount=${
                     booking.grandTotal
                   }&addInfo=${encodeURIComponent(
-                    booking.orderId || 'ThanhToanSan',
+                    booking.customerPhone || 'ThanhToanSan',
                   )}&accountName=DO%20THU%20HUONG`,
                 }}
                 style={{ width: 270, height: 270, borderRadius: 8 }}

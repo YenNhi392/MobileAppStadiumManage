@@ -17,7 +17,7 @@ import { profileService } from '../../services/customer/profile.service'
 export function CustomerBookingConfirmScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
-  const { booking, setCustomer } = useBooking()
+  const { booking, setBooking, setCustomer } = useBooking()
 
   const [profileLoading, setProfileLoading] = useState(false)
 
@@ -168,9 +168,22 @@ export function CustomerBookingConfirmScreen() {
           </View>
           <Text style={styles.ctaVatText}>Đã bao gồm VAT & Dụng cụ</Text>
         </View>
-        <TouchableOpacity style={styles.confirmButton} onPress={() => {
-          navigation.navigate('CustomerTransaction' as never)
-        }}>
+        
+        {/* Nút Xác nhận đã được bơm Data */}
+        <TouchableOpacity 
+          style={styles.confirmButton} 
+          onPress={() => {
+            // Cập nhật Tên sân và Địa chỉ vào Context
+            setBooking(prev => ({
+              ...prev,
+              fieldName: 'Huy Chuong', 
+              fieldAddress: '123 Đường ABC, Phường Hoàn Kiếm, Thành phố Hà Nội'
+            }));
+
+            // Chuyển sang màn Thanh toán
+            navigation.navigate('CustomerTransaction' as never);
+          }}
+        >
           <Text style={styles.confirmButtonText}>XÁC NHẬN & THANH TOÁN</Text>
         </TouchableOpacity>
       </View>
