@@ -18,7 +18,6 @@ import profileCustomerRoute from "./routes/customer/profile.route.js";
 /** Application factory for HTTP server */
 export function createApp() {
   const app = express();
-
   app.use(
     cors({
       origin: env.CORS_ORIGIN,

@@ -1,10 +1,8 @@
 import express from 'express';
-import { requireAuth } from '../../middlewares/auth.middleware.js';
-import { getDungCu } from '../../controllers/customer/dungcu.controller.js';
+import { layDanhSachDungCu } from '../../controllers/customer/dungcu.controller';
 
 const router = express.Router();
 
-router.use(requireAuth);
-router.get('/', getDungCu);
+router.get('/', layDanhSachDungCu);
 
 export default router;

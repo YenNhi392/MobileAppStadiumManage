@@ -1,18 +1,31 @@
 import { Request, Response } from 'express';
-import * as dungcuModel from '../../modules/customer/dungcu.model.js';
+import { dungCuModel } from '../../modules/customer/dungcu.model';
 
-export const getDungCu = async (req: Request, res: Response) => {
+export const layDanhSachDungCu = async (req: Request, res: Response) => {
   try {
-    const macs = req.query.macs as string;
-    if (!macs) {
-      return res.status(400).json({ message: 'Thiếu mã cơ sở (macs).' });
-    }
+    const { macs, search, loai } = req.query;
 
-    const { data, error } = await dungcuModel.getDungCuAvailableByCoSo(macs);
-    if (error) throw error;
+    const [dungCuResult, loaiResult] = await Promise.all([
+      dungCuModel.getAllDungCu(macs as string, search as string, loai as string),
+      dungCuModel.getLoaiTheThao()
+    ]);
 
-    return res.status(200).json(data ?? []);
+    if (dungCuResult.error) throw dungCuResult.error;
+    if (loaiResult.error) throw loaiResult.error;
+
+    res.status(200).json({
+      success: true,
+      data: {
+        categories: loaiResult.data, 
+        equipments: dungCuResult.data 
+      }
+    });
   } catch (error: any) {
-    return res.status(500).json({ message: error.message ?? 'Lỗi lấy danh sách dụng cụ.' });
+    console.error('Lỗi khi lấy danh sách dụng cụ:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Lỗi server khi tải dụng cụ',
+      error: error.message 
+    });
   }
 };
