@@ -27,7 +27,7 @@ export interface FacilityCourt {
 }
 
 export interface CreateFacilityPayload {
-  id: string
+  id?: string
   name: string
   address: string
   detailAddress?: string
