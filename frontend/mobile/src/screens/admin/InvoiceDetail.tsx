@@ -66,7 +66,7 @@ const InvoiceDetail: React.FC = () => {
       default:
         return {
           buttonLabel: 'TRỞ VỀ',
-          buttonAction: () => navigation.navigate('AdminMain', { screen: 'Activity' }),
+          buttonAction: () => navigation.goBack(),
           statusText: 'ĐÃ HOÀN THÀNH',
           equipLabel: 'DỤNG CỤ ĐÃ TRẢ',
           buttonColor: '#C1C6D4',

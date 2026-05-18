@@ -59,7 +59,7 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
       
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.navigate('CustomerHome' as never)}>
           <Icon name="chevron-left" size={28} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>CHI TIẾT ĐẶT LỊCH</Text>
@@ -88,9 +88,6 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
             <View style={styles.bookingIdBox}>
               <Text style={styles.bookingIdLabel}>MÃ LỊCH</Text>
               <Text style={styles.bookingIdValue}>#161</Text>
-            </View>
-            <View style={styles.statusBadge}>
-              <Text style={styles.statusBadgeText}>Chờ chủ sân xác nhận</Text>
             </View>
           </View>
 
