@@ -3,7 +3,8 @@ import { hangKhachHangModel } from "../../modules/superadmin/hangkhachhang.model
 
 export const layDanhSachHang = async (req: Request, res: Response) => {
   try {
-    const { data, error } = await hangKhachHangModel.getAllHang();
+    const { search } = req.query;
+    const { data, error } = await hangKhachHangModel.getAllHang(search as string);
     if (error) throw error;
     res.status(200).json(data);
   } catch (error: any) {
