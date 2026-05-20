@@ -129,7 +129,7 @@ export function BookingDetailScreen() {
             {/* ID & Status */}
             <View style={styles.bookingHeader}>
               <View>
-                <Text style={styles.bookingLabel}>MÃ LỊCH</Text>
+                <Text style={styles.bookingLabel}>MÃ PHIẾU THUÊ</Text>
                 <Text style={styles.bookingIdValue}>{booking.maphieuthue}</Text>
               </View>
               <View style={[styles.statusBadge, { backgroundColor: statusInfo!.bg }]}>
@@ -155,43 +155,77 @@ export function BookingDetailScreen() {
               </View>
             </View>
 
-            {/* Time Details - Box màu xám giống ảnh */}
-            {ct && (
-              <View style={styles.timeBox}>
-                <View style={styles.dateRow}>
-                  <Icon name="calendar" size={16} color="#414752" />
-                  {/* Có thể thay booking.ngaylap bằng format để bỏ T00:00... */}
-                  <Text style={styles.dateText}>{formatDateOnly(booking.ngaylap) || booking.ngaylap}</Text>
-                </View>
-                
-                <View style={styles.courtRow}>
+            {/* Time Details - Vòng lặp qua MẢNG các sân */}
+            <View style={styles.timeBox}>
+              <View style={styles.dateRow}>
+                <Icon name="calendar" size={16} color="#414752" />
+                <Text style={styles.dateText}>{formatDateOnly(booking.ngaylap) || booking.ngaylap}</Text>
+              </View>
+              
+              {/* Lặp qua tất cả các sân trong ct_thuesan */}
+              {booking.ct_thuesan && booking.ct_thuesan.map((slot, index) => (
+                <View 
+                  key={index} 
+                  style={[
+                    styles.courtRow, 
+                    { 
+                      marginTop: index > 0 ? 12 : 8,
+                      flexDirection: 'row', 
+                      justifyContent: 'space-between', 
+                      alignItems: 'center',
+                      width: '100%' 
+                    }
+                  ]}
+                >
                   <View style={styles.courtTag}>
-                    <Text style={styles.courtTagText}>{ct.san?.tensan || ct.masan}</Text>
+                    <Text style={styles.courtTagText}>{slot.san?.tensan || slot.masan}</Text>
                   </View>
-                  <View style={styles.timeDetail}>
+                  <View style={[styles.timeDetail, { flexDirection: 'row', alignItems: 'center' }]}>
                     <Icon name="clock" size={14} color="#414752" />
-                    <Text style={styles.timeDetailText}>
-                      {ct.giobd?.slice(0, 5)} - {ct.giokt?.slice(0, 5)}
+                    <Text style={[styles.timeDetailText, { marginLeft: 6 }]}>
+                      {slot.giobd?.slice(0, 5)} - {slot.giokt?.slice(0, 5)}
                     </Text>
                   </View>
                 </View>
-              </View>
-            )}
+              ))}
+            </View>
 
             {/* Dụng cụ (Nếu có) */}
             {booking.ct_thuedungcu && booking.ct_thuedungcu.length > 0 && (
               <View style={styles.equipmentSection}>
                 <Text style={styles.equipmentTitle}>Dụng cụ thuê</Text>
-                {booking.ct_thuedungcu.map((dc, idx) => (
-                  <View key={idx} style={styles.equipmentRow}>
-                    <Text style={styles.equipmentName}>
-                      {dc.dungcu?.loaidungcu?.tenloaidc || dc.madc}
-                    </Text>
-                    <Text style={styles.equipmentPrice}>
-                      {formatPrice(dc.dongiachothue)}/h
-                    </Text>
-                  </View>
-                ))}
+                
+                {(() => {
+                  const groupedEq = booking.ct_thuedungcu.reduce((acc: any, curr: any) => {
+                    const name = curr.dungcu?.loaidungcu?.tenloaidc || curr.madc;
+                    // Dùng Tên + Giá để làm chìa khóa gom nhóm
+                    const key = `${name}_${curr.dongiachothue}`; 
+                    
+                    if (!acc[key]) {
+                      acc[key] = { 
+                        name: name,
+                        count: 1, 
+                        price: curr.dongiachothue // Đơn giá gốc
+                      };
+                    } else {
+                      acc[key].count += 1;
+                    }
+                    return acc;
+                  }, {});
+
+                  // Chuyển Object thành Mảng để render
+                  return Object.values(groupedEq).map((data: any, idx) => (
+                    <View key={idx} style={styles.equipmentRow}>
+                      <Text style={styles.equipmentName}>
+                        {data.name} x{data.count}
+                      </Text>
+                      {/* Hiển thị đơn giá kèm /h như ý bạn */}
+                      <Text style={styles.equipmentPrice}>
+                        {formatPrice(data.price)}/h
+                      </Text>
+                    </View>
+                  ));
+                })()}
               </View>
             )}
 

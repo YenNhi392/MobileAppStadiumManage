@@ -10,6 +10,8 @@ export interface CoSoItem {
   GioDC: string | null;
   giaThapNhat: number | null;
   loaithethao?: string[] | string | null;
+  // Thêm dòng này để hứng dữ liệu từ SQL RPC
+  san_trong?: any[]; 
 }
 
 export const coSoService = {
@@ -23,16 +25,20 @@ export const coSoService = {
     }
   },
 
-  searchCoSo: async (params: {
-    q?: string;
-    tinh?: string;
-    loaithethao?: string;
+  // Phương thức mới: Tìm sân trống qua API
+  searchSanTrong: async (params: {
+    date: string;
+    timeFrom: string;
+    timeTo: string;
+    sports?: string[];
+    city?: string;
+    district?: string;
   }): Promise<CoSoItem[]> => {
     try {
-      const response = await http.get('/customer/coso/search', { params });
-      return response.data;
+      const response = await http.post('/superadmin/coso/search-availability', params);
+      return response.data.data; // API trả về danh sách cơ sở đã được lọc ở DB
     } catch (error) {
-      console.error('Lỗi khi tìm kiếm cơ sở:', error);
+      console.error('Lỗi khi tìm kiếm sân trống:', error);
       throw error;
     }
   },

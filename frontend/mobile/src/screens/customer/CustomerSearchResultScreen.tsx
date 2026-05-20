@@ -20,56 +20,37 @@ export function CustomerSearchResultScreen() {
   const filterParams = route.params ? route.params : {}
 
   useEffect(() => {
-    const fetchSearchResults = async () => {
-      setIsLoading(true);
-      try {
-        // BỎ QUA API SEARCH ĐANG LỖI CỦA BACKEND
-        // Gọi API lấy toàn bộ danh sách sân an toàn
-        const data = await coSoService.layDanhSachCoSo();
-        
-        // BỌC THÉP CHỐNG CRASH: Chỉ nhận mảng, nếu backend trả về text báo lỗi thì gán thành mảng rỗng
-        setResults(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error("Lỗi tải sân:", error);
-      } finally {
-        setIsLoading(false);
+  const fetchResults = async () => {
+    setIsLoading(true);
+    try {
+      let data;
+      // Nếu có tham số tìm kiếm (date, time), dùng API mới
+      if (filterParams.date && filterParams.timeFrom && filterParams.timeTo) {
+        data = await coSoService.searchSanTrong({
+          date: filterParams.date,
+          timeFrom: filterParams.timeFrom,
+          timeTo: filterParams.timeTo,
+          sports: filterParams.sports,
+          city: filterParams.city,
+          district: filterParams.district
+        });
+      } else {
+        // Tìm kiếm thông thường
+        data = await coSoService.layDanhSachCoSo();
       }
+      setResults(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Lỗi tải sân:", error);
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    fetchSearchResults();
-  }, [JSON.stringify(route.params)]);
+  fetchResults();
+}, [JSON.stringify(filterParams)]); 
 
   const filteredResults = useMemo(() => {
-    // A
-    const dataWithMockSports = results.map(f => {
-      const mockSports: string[] = [];
-      const nameLower = f.tencs ? f.tencs.toLowerCase() : '';
-
-      // Tự bắt từ khóa trong tên sân để gán môn thể thao phù hợp
-      if (nameLower.includes('huy chuong') || nameLower.includes('bóng đá') || nameLower.includes('chối kho')) {
-        mockSports.push('Bóng đá');
-      }
-      if (nameLower.includes('thiên long') || nameLower.includes('chối kho')) {
-        mockSports.push('Cầu lông');
-      }
-      if (nameLower.includes('huy chuong') || nameLower.includes('thiên long')) {
-        mockSports.push('Pickleball');
-      }
-      if (nameLower.includes('huy chuong')) {
-        mockSports.push('Tennis');
-      }
-      if (nameLower.includes('chối kho') || nameLower.includes('thiên long')) {
-        mockSports.push('Bong chuyen', 'Bóng rổ');
-      }
-
-      return {
-        ...f,
-        loaithethao: mockSports // Ghi đè trường này để bộ lọc chạy
-      };
-    });
-    // A
-    // khi merge loaithethao lên rồi thì xóa đoạn A trên rồi đổi finalData = result; là chạy được
-    let finalData = dataWithMockSports;
+    let finalData = results;
 
     // 1. Lọc theo Tỉnh / Thành phố
     if (filterParams.city) {
@@ -85,10 +66,10 @@ export function CustomerSearchResultScreen() {
       );
     }
 
-    // 3. Lọc theo Môn thể thao (Bây giờ đã chạy cực chuẩn vì có data giả lập ở trên)
+    // 3. Lọc theo Môn thể thao 
     if (filterParams.sports && filterParams.sports.length > 0) {
       finalData = finalData.filter(f => 
-        filterParams.sports.some((sp: string) => f.loaithethao.includes(sp))
+        filterParams.sports.some((sp: string) => f.loaithethao?.includes(sp))
       );
     }
 

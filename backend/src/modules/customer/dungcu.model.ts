@@ -13,11 +13,15 @@ export const dungCuModel = {
         maloaidc,
         loaidungcu!inner (
           tenloaidc,
-          maloaithethao
+          maloaithethao,
+          macs,
+          loaithethao (
+            tenloaithethao
+          )
         ) 
       `)
-      .eq('macs', macs)
-      .eq('trangthai', 'sẵn sàng'); 
+      .eq('loaidungcu.macs', macs) 
+      .eq('trangthai', 'Sẵn sàng'); 
 
     // Tìm kiếm và lọc theo danh mục
     if (searchQuery) {
@@ -28,7 +32,10 @@ export const dungCuModel = {
     }
 
     const { data, error } = await query;
-    if (error) return { data: null, error };
+    if (error) {
+      console.error('Lỗi Query Dụng Cụ:', error);
+      return { data: null, error };
+    }
 
     // Logic gom nhóm theo giá tiền
     const grouped = new Map();
@@ -38,10 +45,13 @@ export const dungCuModel = {
 
       if (!grouped.has(uniqueKey)) {
         grouped.set(uniqueKey, {
-          id: uniqueKey, // Dùng ID này cho Frontend để phân biệt
+          id: uniqueKey, 
           maloaidc: item.maloaidc,
           tenloaidc: item.loaidungcu?.tenloaidc,
           maloaithethao: item.loaidungcu?.maloaithethao,
+          loaithethao: {
+            tenloaithethao: item.loaidungcu?.loaithethao?.tenloaithethao
+          },
           dongiachothue: item.dongiachothue,
           hinhanh: item.hinhanh,
           soluonghienco: 1, 
@@ -54,8 +64,17 @@ export const dungCuModel = {
       }
     });
 
-    // Trả về mảng đã được gom nhóm
-    return { data: Array.from(grouped.values()), error: null };
+    const finalArray = Array.from(grouped.values());
+    
+    // 👉 Sắp xếp mảng theo thứ tự chữ cái của tên dụng cụ (A-Z)
+    finalArray.sort((a: any, b: any) => {
+      const nameA = a.tenloaidc || '';
+      const nameB = b.tenloaidc || '';
+      return nameA.localeCompare(nameB, 'vi'); // 'vi' để hiểu bảng chữ cái tiếng Việt
+    });
+
+    // Trả về mảng đã sắp xếp
+    return { data: finalArray, error: null }
   },
 
   // Lấy danh sách phân loại (Bóng đá, Pickleball...)

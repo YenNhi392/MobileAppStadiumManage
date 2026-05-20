@@ -6,6 +6,9 @@ export type BookingSlot = {
   courtName: string
   time: string
   price: number
+  giobd?: string
+  giokt?: string
+  maloaithethao?: string
 }
 
 export type BookingData = {

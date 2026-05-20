@@ -29,15 +29,59 @@ export function CustomerEquipmentAddingScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 
-  const soGio =
-    booking.slots.reduce((sum, slot: any) => {
-      if (slot.giobd && slot.giokt) {
-        const [hBd, mBd] = slot.giobd.split(':').map(Number);
-        const [hKt, mKt] = slot.giokt.split(':').map(Number);
-        return sum + (hKt * 60 + mKt - (hBd * 60 + mBd)) / 60;
-      }
-      return sum + 1;
-    }, 0) || 1;
+  // Hàm tính toán thời gian của 1 slot bất kỳ
+  const getSlotDuration = (slot: any) => {
+    if (slot.giobd && slot.giokt) {
+      const [hBd, mBd] = slot.giobd.split(':').map(Number);
+      const [hKt, mKt] = slot.giokt.split(':').map(Number);
+      return (hKt * 60 + mKt - (hBd * 60 + mBd)) / 60;
+    }
+    if (slot.time) {
+      const [start, end] = slot.time.split('-').map((t: string) => t.trim());
+      const [startH, startM] = start.split(':').map(Number);
+      const [endH, endM] = end.split(':').map(Number);
+      return (endH * 60 + (endM || 0) - (startH * 60 + (startM || 0))) / 60;
+    }
+    return 1;
+  };
+
+  // Hàm lấy số giờ chính xác cho từng loại dụng cụ (Dựa vào môn thể thao)
+  const getSoGioForDungCu = (item: any) => {
+    const maMonTheThao = item.maloaithethao || item.sportId;
+    const tenMonTheThao =
+      item.loaithethao?.tenloaithethao ||
+      item.sportName ||
+      item.tenloaithethao ||
+      '';
+
+    // Tìm theo Mã môn thể thao (Nếu giỏ hàng có lưu ID)
+    let matchedSlots = booking.slots.filter(
+      (slot: any) => (slot.maloaithethao || slot.sportId) === maMonTheThao,
+    );
+
+    // Nếu tìm theo ID thất bại, Cứu cánh bằng cách so sánh chuỗi (Tên sân)
+    if (matchedSlots.length === 0 && tenMonTheThao) {
+      matchedSlots = booking.slots.filter((slot: any) => {
+        if (!slot.courtName) return false;
+        // Chuyển cả 2 về chữ thường để so sánh
+        return slot.courtName
+          .toLowerCase()
+          .includes(tenMonTheThao.toLowerCase());
+      });
+    }
+
+    // Nếu đã tìm thấy sân khớp (theo ID hoặc theo Tên), tính tổng giờ các sân đó
+    if (matchedSlots.length > 0) {
+      return matchedSlots.reduce(
+        (sum: number, slot: any) => sum + getSlotDuration(slot),
+        0,
+      );
+    }
+
+    // Không khớp bất kỳ cái gì -> Lấy số giờ của sân thuê lâu nhất
+    const allDurations = booking.slots.map(getSlotDuration);
+    return allDurations.length > 0 ? Math.max(...allDurations) : 1;
+  };
 
   useEffect(() => {
     const loadDungCu = async () => {
@@ -56,9 +100,10 @@ export function CustomerEquipmentAddingScreen() {
 
         const initQty: Record<string, number> = {};
         booking.equipment.forEach(e => {
-          // Tạo lại unique key để map đúng số lượng cho từng mức giá
-          const key = e.id || `${(e as any).maloaidc}_${e.price / soGio}`;
-          if ((e as any).maloaidc) initQty[key] = e.quantity;
+          const soGioCuaItem = getSoGioForDungCu(e);
+          const key =
+            e.id || `${(e as any).maloaidc}_${e.price / soGioCuaItem}`;
+          initQty[key] = e.quantity;
         });
         setQuantities(initQty);
       } catch (err) {
@@ -86,7 +131,8 @@ export function CustomerEquipmentAddingScreen() {
 
   const totalEquipmentCost = dungcuList.reduce((sum, dc) => {
     const qty = quantities[dc.id] || 0;
-    return sum + dc.dongiachothue * qty * soGio;
+    const soGioDc = getSoGioForDungCu(dc); // Lấy giờ chuẩn cho môn này
+    return sum + dc.dongiachothue * qty * soGioDc;
   }, 0);
 
   const totalSelected = Object.values(quantities).reduce((s, v) => s + v, 0);
@@ -104,16 +150,16 @@ export function CustomerEquipmentAddingScreen() {
   const handleAdd = () => {
     const result: EquipmentItem[] = [];
     for (const dc of dungcuList) {
-      const qty = quantities[dc.id] || 0;
+      const qty = quantities[dc.id] || 0; 
       if (qty > 0) {
         result.push({
-          id: dc.id,
+          id: dc.id, 
           name: dc.tenloaidc,
-          equipmentId: dc.maloaidc,
-          sportId: dc.maloaithethao, // Lấy đúng mã thể thao
+          equipmentId: dc.maloaidc, 
+          sportId: dc.maloaithethao,
           sportName: dc.loaithethao?.tenloaithethao || 'Dụng cụ',
           slotIds: [],
-          price: dc.dongiachothue * soGio,
+          price: dc.dongiachothue * getSoGioForDungCu(dc),
           unit: 'giờ',
           quantity: qty,
           maloaidc: dc.maloaidc,
@@ -206,7 +252,8 @@ export function CustomerEquipmentAddingScreen() {
               marginLeft: 8,
             }}
           >
-            Giá tính theo giờ thuê sân ({soGio}h)
+            Giá thuê dụng cụ được tự động tính theo thời gian thuê của môn thể
+            thao tương ứng
           </Text>
         </View>
 
@@ -233,8 +280,8 @@ export function CustomerEquipmentAddingScreen() {
         ) : (
           filteredList.map(dc => {
             const qty = quantities[dc.id] || 0;
-            const tongTien = dc.dongiachothue * qty * soGio;
-            // Sửa lại thành soluonghienco khớp với DB
+            const soGioDc = getSoGioForDungCu(dc); // Lấy số giờ riêng biệt
+            const tongTien = dc.dongiachothue * qty * soGioDc;
             const maxQty = dc.soluonghienco || 0;
 
             return (
@@ -260,7 +307,7 @@ export function CustomerEquipmentAddingScreen() {
                         marginTop: 4,
                       }}
                     >
-                      = {formatPrice(tongTien)} ({qty} cái × {soGio}h)
+                      = {formatPrice(tongTien)} ({qty} cái × {soGioDc}h)
                     </Text>
                   )}
                 </View>

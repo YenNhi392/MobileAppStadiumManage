@@ -8,6 +8,7 @@ export type EquipmentItem = {
     price: number;
     unit: string;
     quantity: number;
+    dongiachothue: number;
 };
 
 export type CustomerHomeStackParamList = {

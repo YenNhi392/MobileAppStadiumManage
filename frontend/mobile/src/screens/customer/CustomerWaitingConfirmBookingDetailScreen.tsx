@@ -129,18 +129,62 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
             </View>
 
             {/* Vòng lặp render các sân đã chọn từ data thật */}
+            {/* Vòng lặp render các sân đã chọn từ data thật */}
             {booking.slots && booking.slots.map((slot: any, index: number) => (
-              <View key={index} style={styles.slotDetailRow}>
+              <View 
+                key={index} 
+                style={[
+                  styles.slotDetailRow, 
+                  { 
+                    flexDirection: 'row', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'center', 
+                    marginBottom: 12,
+                    width: '100%' 
+                  }
+                ]}
+              >
                 <View style={styles.slotCourtBadge}>
                   <Text style={styles.slotCourtText}>{slot.courtName || `Sân ${slot.masan}`}</Text>
                 </View>
-                <View style={styles.slotTimeBox}>
+                
+                <View style={[styles.slotTimeBox, { flexDirection: 'row', alignItems: 'center' }]}>
                   <Icon name="clock" size={14} color="#414752" />
-                  <Text style={styles.slotTimeText}>{slot.time || `${slot.giobd} - ${slot.giokt}`}</Text>
+                  <Text style={[styles.slotTimeText, { marginLeft: 6 }]}>
+                    {slot.time || `${slot.giobd} - ${slot.giokt}`}
+                  </Text>
                 </View>
               </View>
             ))}
           </View>
+          
+          {booking.equipment && booking.equipment.length > 0 && (
+            <>
+              <View style={styles.divider} />
+              <View style={{ paddingVertical: 4, paddingHorizontal: 4 }}>
+                <Text style={{ fontSize: 14, color: '#717783', fontWeight: '600', marginBottom: 12 }}>
+                  Dụng cụ thuê
+                </Text>
+                
+                {booking.equipment.map((item: any, idx: number) => {
+                  // Trong giỏ hàng, item.price là đơn giá đã nhân giờ, 
+                  // ta nhân thêm số lượng để ra tổng tiền của dòng này
+                  const itemTotal = item.thanhtien || (item.price * item.quantity);
+                  
+                  return (
+                    <View key={idx} style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <Text style={{ fontSize: 14, color: '#414752' }}>
+                        {item.name} x{item.quantity}
+                      </Text>
+                      <Text style={{ fontSize: 14, color: '#414752', fontWeight: '600' }}>
+                        {formatPrice(itemTotal)}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </>
+          )}
 
           {/* Pricing Summary */}
           <View style={styles.pricingSummarySection}>

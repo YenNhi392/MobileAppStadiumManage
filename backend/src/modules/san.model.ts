@@ -37,7 +37,7 @@ export const findById = async (id: string) => {
 export const create = async (payload: any) => {
   return await supabase
     .from("san")
-    .insert([{ ...payload, is_delete: 0 }])
+    .insert([{ ...payload}])
     .select();
 };
 

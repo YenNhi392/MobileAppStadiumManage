@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { useBooking } from '../../context/BookingContext';
 import { bookingService } from '../../services/customer/booking.service';
 
@@ -21,16 +21,19 @@ export function CustomerTransactionScreen() {
   const navigation = useNavigation();
   const { booking, setOrderId } = useBooking();
 
+  const isFocused = useIsFocused();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const formatPrice = (p: number) => p.toLocaleString('vi-VN') + 'đ';
 
   const [hasUploaded, setHasUploaded] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(600); //600 seconds
+  const [timeLeft, setTimeLeft] = useState(300); //300 seconds
 
   useEffect(() => {
+    // Nếu màn hình không được hiển thị (bị che hoặc đã chuyển đi) -> Bỏ qua không đếm nữa
+    if (!isFocused) return;
+
     if (timeLeft <= 0) {
-      // Khi hết giờ: Báo lỗi và đá về trang chủ
       Alert.alert(
         'Hết thời gian giữ chỗ',
         'Phiên giao dịch đã hết hạn. Vui lòng thực hiện đặt lại sân.',
@@ -40,7 +43,7 @@ export function CustomerTransactionScreen() {
             onPress: () => (navigation as any).navigate('CustomerHome'),
           },
         ],
-        { cancelable: false }, // Bắt buộc phải bấm nút, không cho bấm ra ngoài
+        { cancelable: false }, 
       );
       return;
     }
@@ -50,7 +53,7 @@ export function CustomerTransactionScreen() {
     }, 1000);
 
     return () => clearInterval(timerId);
-  }, [timeLeft, navigation]);
+  }, [timeLeft, isFocused, navigation]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60)
@@ -233,6 +236,7 @@ export function CustomerTransactionScreen() {
       </ScrollView>
 
       {/* Sticky Bottom CTA */}
+      {/* Sticky Bottom CTA */}
       <View style={[styles.bottomCta, { paddingBottom: Math.max(insets.bottom, 20) }]}>
         <TouchableOpacity 
           style={[styles.confirmButton, isSubmitting && { opacity: 0.7 }]}
@@ -240,8 +244,9 @@ export function CustomerTransactionScreen() {
           onPress={async () => {
             try {
               setIsSubmitting(true)
-              const slot = booking.slots[0] as any
-              if (!slot) {
+              
+              // Kiểm tra xem giỏ hàng có sân nào không 
+              if (!booking.slots || booking.slots.length === 0) {
                 Alert.alert('Lỗi', 'Không có thông tin đặt sân.')
                 return
               }
@@ -249,15 +254,22 @@ export function CustomerTransactionScreen() {
               const result = await bookingService.createBooking({
                 macs: booking.macs,
                 ngaylap: booking.date,
-                masan: slot.masan,
-                giobd: slot.giobd,
-                giokt: slot.giokt,
-                thanhtienSan: booking.courtTotal,
                 ghichu: booking.note,
+                
+                // Gửi mảng sân: Map toàn bộ sân trong giỏ hàng lên Backend
+                slots: booking.slots.map((s: any) => ({
+                  masan: s.masan || s.courtId,
+                  giobd: s.giobd,
+                  giokt: s.giokt,
+                  thanhtien: s.price, // Tiền của riêng khung giờ sân này
+                })),
+                
+                // Dụng cụ: Truyền thêm thanhtien đã được Frontend tính sẵn
                 equipment: booking.equipment.map(e => ({
                   maloaidc: (e as any).maloaidc || '',
                   soluong: e.quantity,
                   dongiachothue: (e as any).dongiachothue || e.price,
+                  thanhtien: e.price * e.quantity, // = (đơn giá * số giờ) * số lượng
                 }))
               })
 
@@ -277,7 +289,6 @@ export function CustomerTransactionScreen() {
           )}
         </TouchableOpacity>
       </View>
-
     </View>
   )
 }

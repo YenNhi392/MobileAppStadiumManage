@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput,
   StatusBar, Modal, FlatList, Alert, KeyboardAvoidingView, Platform
@@ -7,10 +7,7 @@ import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { PROVINCE_NAMES, PROVINCES_DATA } from '../../data/vietnamLocations'
-//import { loaiTheThaoService, LoaiTheThaoItem } from '../../services/customer/loaithethao.service';
-//xóa cái này khi đã merge loại thể thao
-const SPORTS = ['Pickleball', 'Cầu lông', 'Bóng đá', 'Tennis', 'Bóng rổ']
-
+import { loaiTheThaoService, LoaiTheThaoItem } from '../../services/customer/loaithethao.service';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'))
 const MINUTES = ['00']
@@ -30,7 +27,7 @@ export function CustomerSearchTuningScreen() {
   const navigation = useNavigation()
 
   const [selectedSports, setSelectedSports] = useState<string[]>([])
-  //const [dbSports, setDbSports] = useState<{maloaithethao: string, tenloaithethao: string}[]>([])
+  const [dbSports, setDbSports] = useState<{maloaithethao: string, tenloaithethao: string}[]>([])
   const [dateText, setDateText] = useState('')
   const [timeFrom, setTimeFrom] = useState('')
   const [timeTo, setTimeTo] = useState('')
@@ -51,7 +48,7 @@ export function CustomerSearchTuningScreen() {
   const [cityPickerVisible, setCityPickerVisible] = useState(false)
   const [districtPickerVisible, setDistrictPickerVisible] = useState(false)
 
-  /*useEffect(() => {
+  useEffect(() => {
     const fetchSports = async () => {
       try {
         const data = await loaiTheThaoService.layDanhSachLoaiTheThao();
@@ -61,7 +58,7 @@ export function CustomerSearchTuningScreen() {
       }
     };
     fetchSports();
-  }, []); */
+  }, []);
 
   const handleDateChange = (text: string) => {
     // Remove non-digits
@@ -178,30 +175,6 @@ export function CustomerSearchTuningScreen() {
 
       <ScrollView style={s.body} contentContainerStyle={s.bodyContent}>
         {/* Môn thể thao */}
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Môn thể thao</Text>
-          <View style={s.chipRow}>
-            {SPORTS.map(sp => {
-              // Kiểm tra xem môn này đã có trong mảng chưa
-              const isSelected = selectedSports.includes(sp);
-              return (
-                <TouchableOpacity key={sp}
-                  style={[s.chip, isSelected && s.chipActive]}
-                  onPress={() => {
-                    // Nếu đã chọn rồi thì rút ra, chưa chọn thì nhét thêm vào mảng
-                    if (isSelected) {
-                      setSelectedSports(selectedSports.filter(item => item !== sp));
-                    } else {
-                      setSelectedSports([...selectedSports, sp]);
-                    }
-                  }}>
-                  <Text style={[s.chipText, isSelected && s.chipTextActive]}>{sp}</Text>
-                </TouchableOpacity>
-              )
-            })}
-          </View>
-        </View>
-        {/* thay ngược lên khi đã merge loại thể thao vào
           <View style={s.card}>
             <Text style={s.cardTitle}>Môn thể thao</Text>
             <View style={s.chipRow}>
@@ -227,14 +200,13 @@ export function CustomerSearchTuningScreen() {
               })}
             </View>
           </View>
-        */}
 
         {/* Chọn ngày */}
         <View style={s.card}>
           <Text style={s.cardTitle}>Chọn ngày</Text>
           <View style={s.inputRow}>
             <TextInput 
-              style={[s.textInput, { color: '#191C21' }]} // <-- Ép màu đen/xám đậm ở đây
+              style={[s.textInput, { color: '#191C21' }]} 
               placeholder="dd/mm/yyyy" 
               placeholderTextColor="#6B7280"
               value={dateText} 
@@ -249,30 +221,41 @@ export function CustomerSearchTuningScreen() {
           </View>
         </View>
 
-        {/* Gợi ý khung giờ */}
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Gợi ý khung giờ</Text>
-          <View style={s.timeRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.timeLabel}>Từ</Text>
-              <TouchableOpacity style={s.timeInputBtn} onPress={() => openTimePicker('from')}>
-                <Text style={[s.timeInputText, !timeFrom && { color: '#6B7280' }]}>
-                  {timeFrom || '__:__'}
-                </Text>
-                <Icon name="clock" size={18} color="#717783" />
-              </TouchableOpacity>
+        {/* Khung giờ (Chỉ hiện khi ĐÃ CHỌN NGÀY) */}
+        {dateText.length === 10 && (
+          <View style={s.card}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={s.cardTitle}>Khung giờ bạn muốn chơi</Text>
+              <View style={{ backgroundColor: '#EBF4FF', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 }}>
+                <Text style={{ fontSize: 11, color: '#005FAF', fontWeight: 'bold' }}>Mới</Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.timeLabel}>Đến</Text>
-              <TouchableOpacity style={s.timeInputBtn} onPress={() => openTimePicker('to')}>
-                <Text style={[s.timeInputText, !timeTo && { color: '#6B7280' }]}>
-                  {timeTo || '__:__'}
-                </Text>
-                <Icon name="clock" size={18} color="#717783" />
-              </TouchableOpacity>
+            <Text style={{ fontSize: 13, color: '#717783', marginBottom: 12, fontStyle: 'italic' }}>
+              Hệ thống sẽ quét các sân còn trống trong khung giờ này
+            </Text>
+            
+            <View style={s.timeRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.timeLabel}>Từ</Text>
+                <TouchableOpacity style={s.timeInputBtn} onPress={() => openTimePicker('from')}>
+                  <Text style={[s.timeInputText, !timeFrom && { color: '#6B7280' }]}>
+                    {timeFrom || '__:__'}
+                  </Text>
+                  <Icon name="clock" size={18} color="#717783" />
+                </TouchableOpacity>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.timeLabel}>Đến</Text>
+                <TouchableOpacity style={s.timeInputBtn} onPress={() => openTimePicker('to')}>
+                  <Text style={[s.timeInputText, !timeTo && { color: '#6B7280' }]}>
+                    {timeTo || '__:__'}
+                  </Text>
+                  <Icon name="clock" size={18} color="#717783" />
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
+        )}
 
         {/* Khu vực */}
         <View style={s.card}>
