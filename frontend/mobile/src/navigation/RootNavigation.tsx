@@ -6,8 +6,8 @@ import LoginScreen from '../screens/general/LoginScreen'
 import RegisterScreen from '../screens/general/RegisterScreen'
 import ForgotPasswordScreen from '../screens/general/ForgotPasswordScreen'
 import AdminStack from './admin/AdminStack'
+import StaffStack from './staff/StaffStack'
 import { CustomerHomeStack } from './customer/CustomerHomeStack'
-import StaffHomeScreen from '../screens/staff/StaffHomeScreen'
 import { RootStackParamList } from './types'
 
 const Stack = createNativeStackNavigator<RootStackParamList>()
@@ -21,8 +21,8 @@ export function RootNavigation() {
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="MainApp" component={SuperAdminStack} />
         <Stack.Screen name="AdminProfile" component={AdminStack} />
+        <Stack.Screen name="StaffProfile" component={StaffStack} />
         <Stack.Screen name="CustomerHome" component={CustomerHomeStack} />
-        <Stack.Screen name="StaffHome" component={StaffHomeScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   )

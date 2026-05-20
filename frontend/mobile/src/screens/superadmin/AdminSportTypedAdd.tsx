@@ -10,6 +10,8 @@ import {
     KeyboardAvoidingView,
     ScrollView,
     StatusBar,
+    Alert,
+    ActivityIndicator
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
@@ -18,11 +20,59 @@ const AdminSportTypeAdd = () => {
     const navigation = useNavigation();
     const [sportName, setSportName] = useState('');
     const [note, setNote] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
 
-    const handleSave = () => {
-        // Xử lý lưu dữ liệu ở đây
-        console.log('Saving:', { sportName, note });
-        navigation.goBack();
+    const API_URL = 'http://10.0.2.2:3000/superadmin/loaithethao';
+
+    const handleSave = async () => {
+        // Kiểm tra không cho để trống tên
+        if (!sportName.trim()) {
+            Alert.alert('Lỗi nhập liệu', 'Vui lòng nhập tên loại thể thao!');
+            return;
+        }
+
+        setIsLoading(true);
+
+        try {
+            // Tự động sinh Mã loại thể thao (VD: LT + 4 số ngẫu nhiên)
+            const random4Digits = Math.floor(1000 + Math.random() * 9000);
+            const generatedMaLoai = "LT" + random4Digits.toString();
+
+            // Chuẩn bị dữ liệu gửi 
+            const payload = {
+                maloaithethao: generatedMaLoai,
+                tenloaithethao: sportName.trim(),
+                ghichu: note.trim() === '' ? null : note.trim() 
+            };
+
+            // Gọi API
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload),
+            });
+
+            const data = await response.json();
+
+            // Xử lý kết quả
+            if (response.ok) {
+                Alert.alert('Thành công', 'Đã thêm loại thể thao mới!', [
+                    { 
+                        text: 'OK', 
+                        onPress: () => navigation.goBack() 
+                    }
+                ]);
+            } else {
+                Alert.alert('Lỗi', data.message || 'Không thể thêm loại thể thao');
+            }
+        } catch (error) {
+            console.error('Lỗi khi lưu:', error);
+            Alert.alert('Lỗi mạng', 'Không thể kết nối đến Server');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -84,11 +134,16 @@ const AdminSportTypeAdd = () => {
                     <View style={styles.buttonContainer}>
                         {/* Lưu Button */}
                         <TouchableOpacity 
-                            style={styles.saveButton} 
+                            style={[styles.saveButton, isLoading && { opacity: 0.7 }]} 
                             onPress={handleSave}
                             activeOpacity={0.8}
+                            disabled={isLoading} // Khóa nút khi đang gửi API
                         >
-                            <Text style={styles.saveButtonText}>LƯU LOẠI THỂ THAO</Text>
+                            {isLoading ? (
+                                <ActivityIndicator color="white" />
+                            ) : (
+                                <Text style={styles.saveButtonText}>LƯU LOẠI THỂ THAO</Text>
+                            )}
                         </TouchableOpacity>
 
                         {/* Hủy Button */}
@@ -96,6 +151,7 @@ const AdminSportTypeAdd = () => {
                             style={styles.cancelButton} 
                             onPress={() => navigation.goBack()}
                             activeOpacity={0.8}
+                            disabled={isLoading} // Khóa nút hủy nếu đang lưu
                         >
                             <Text style={styles.cancelButtonText}>HỦY</Text>
                         </TouchableOpacity>
