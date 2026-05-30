@@ -1,7 +1,10 @@
 import express from "express";
 import * as khachhangController from "../../controllers/superadmin/khachhang.controller";
+import { requireAuth } from "../../middlewares/auth.middleware.js";
 
 const router = express.Router();
+
+router.use(requireAuth);
 
 //router.post("/dong-bo", khachhangController.dongBoTatCaKhachHang);
 router.get("/", khachhangController.layDanhSachKhachHang);

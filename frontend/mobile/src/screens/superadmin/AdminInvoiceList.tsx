@@ -1,4 +1,4 @@
-import React, { use, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,8 +8,11 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
+import { useFocusEffect } from '@react-navigation/native';
+import { doanhThuService, HoaDonItem } from '../../services/superadmin/doanhthu.service';
 
 interface Invoice {
   id: string;
@@ -19,29 +22,41 @@ interface Invoice {
   amount: string;
 }
 
-const DATA: Invoice[] = [
-  { id: '1', code: 'INV-2024-001', facilityName: 'Metro Sports Complex', date: '12/10/2024', amount: '260.000 VND' },
-  { id: '2', code: 'INV-2024-002', facilityName: 'City FC Academy', date: '14/10/2024', amount: '450.000 VND' },
-  { id: '3', code: 'INV-2024-003', facilityName: 'Elite Basketball League', date: '1/10/2024', amount: '340.000 VND' },
-  { id: '4', code: 'INV-2024-004', facilityName: 'Community Pool Co.', date: '28/09/2024', amount: '600.000 VND' },
-];
+const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VND`;
 
 const AdminInvoiceList = ({ navigation }: any) => {
   const [search, setSearch] = useState('');
+  const [data, setData] = useState<Invoice[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Hàm xử lý khi nhấn vào hóa đơn
-  const handleInvoicePress = (invoice: Invoice) => {
-    console.log("Đang mở hóa đơn:", invoice.code);
-    // Điều hướng sang trang chi tiết và truyền id hóa đơn đi
-    // navigation.navigate('AdminInvoiceDetail', { invoiceId: invoice.id });
-  };
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const rows = await doanhThuService.getHoaDon({});
+    setData(
+      rows.map((hd: HoaDonItem) => ({
+        id: hd.maphieuthue,
+        code: hd.maphieuthue,
+        facilityName: hd.coso?.tencs || hd.macs || 'Cơ sở',
+        date: String(hd.ngaylap ?? '').slice(0, 10),
+        amount: fmtVND(hd.tongtienphieuthue),
+      })),
+    );
+    setLoading(false);
+  }, []);
+
+  useFocusEffect(useCallback(() => { fetchData(); }, [fetchData]));
+
+  const filtered = data.filter(
+    (i) =>
+      i.code.toLowerCase().includes(search.toLowerCase()) ||
+      i.facilityName.toLowerCase().includes(search.toLowerCase()),
+  );
 
   const renderItem = ({ item }: { item: Invoice }) => (
-    /* THAY ĐỔI: Sử dụng TouchableOpacity để có hiệu ứng nhấn */
-    <TouchableOpacity 
-      style={styles.cardContainer} 
+    <TouchableOpacity
+      style={styles.cardContainer}
       activeOpacity={0.7}
-      onPress={() => (navigation as any).navigate('AdminInvoiceDetail')}
+      onPress={() => (navigation as any).navigate('AdminInvoiceDetail', { maphieuthue: item.id })}
     >
       {/* Thanh màu xanh bên trái theo thiết kế */}
       <View style={styles.leftAccent} />
@@ -79,17 +94,26 @@ const AdminInvoiceList = ({ navigation }: any) => {
       {/* Custom Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.iconButton} onPress={() => navigation?.goBack()}>
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>DANH SÁCH HÓA ĐƠN</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <FlatList
-        data={DATA}
+        data={filtered}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerStyle={styles.listContent}
+        ListEmptyComponent={
+          loading ? (
+            <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 30 }} />
+          ) : (
+            <Text style={{ textAlign: 'center', color: '#717783', marginTop: 30 }}>
+              Không có hóa đơn
+            </Text>
+          )
+        }
         ListHeaderComponent={
           <View style={styles.searchSection}>
             <View style={styles.searchContainer}>

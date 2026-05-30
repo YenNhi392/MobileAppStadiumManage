@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,45 +9,86 @@ import {
   Image,
   TextInput,
   Platform,
-  Dimensions,
   ViewStyle,
   TextStyle,
   ImageStyle,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { dungcuService } from '../../services/superadmin/dungcu.service';
 
-const { width } = Dimensions.get('window');
+const TRANG_THAI = ['Sẵn sàng', 'Đang thuê', 'Bảo trì'];
 
 const BranchEquipmentChange: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const equipmentId = route.params?.equipmentId;
 
-  // --- 1. State quản lý dữ liệu chỉnh sửa ---
-  const [brand, setBrand] = useState('Apex Sports');
-  const [name, setName] = useState('Premium Soccer Ball');
-  const [quantity, setQuantity] = useState(42);
-  const [description, setDescription] = useState(
-    'Bóng đá liên kết nhiệt độ cao, độ bền cao, đạt chứng nhận FIFA Quality Pro. Được thiết kế để đạt độ chính xác và hiệu suất bay ổn định trong mọi điều kiện thời tiết.'
-  );
-  const [imageUri, setImageUri] = useState('https://placehold.co/246x246');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [equipment, setEquipment] = useState<any>(null);
+  const [price, setPrice] = useState('');
+  const [trangthai, setTrangthai] = useState('Sẵn sàng');
 
-  // Hàm xử lý tăng/giảm số lượng 
-  const updateQuantity = (type: 'plus' | 'minus') => {
-    if (type === 'plus') setQuantity(quantity + 1);
-    else if (type === 'minus' && quantity > 0) setQuantity(quantity - 1);
+  useEffect(() => {
+    if (!equipmentId) return;
+    (async () => {
+      try {
+        setLoading(true);
+        const data = await dungcuService.getById(equipmentId);
+        if (data) {
+          setEquipment(data);
+          setPrice(data.dongiachothue ? String(data.dongiachothue) : '');
+          setTrangthai(data.trangthai || 'Sẵn sàng');
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [equipmentId]);
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      const ok = await dungcuService.update(equipmentId, {
+        dongiachothue: price ? Number(String(price).replace(/\D/g, '')) : 0,
+        trangthai,
+      });
+      if (ok) {
+        Alert.alert('Thành công', 'Cập nhật dụng cụ thành công!', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+      } else {
+        Alert.alert('Lỗi', 'Không thể cập nhật dụng cụ.');
+      }
+    } catch {
+      Alert.alert('Lỗi', 'Có lỗi xảy ra khi lưu.');
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
+      </SafeAreaView>
+    );
+  }
+
+  const name = equipment?.loaidungcu?.tenloaidc ?? equipment?.madc ?? 'Dụng cụ';
+  const sportName = equipment?.loaidungcu?.loaithethao?.tenloaithethao ?? '';
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* 1. Header Bar: Đổi tiêu đề thành SỬA THÔNG TIN */}
       <View style={styles.header}>
         <View style={styles.headerContent}>
-          <TouchableOpacity 
-            style={styles.backBtn} 
-            onPress={() => navigation.goBack()}
-            activeOpacity={0.7}
-          >
-            <Icon name="chevron-left" size={26} color="white" />
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+            <Icon name="arrow-left" size={26} color="white" />
           </TouchableOpacity>
           <View style={styles.titleContainer}>
             <Text style={styles.headerTitle}>SỬA THÔNG TIN DỤNG CỤ</Text>
@@ -57,92 +98,61 @@ const BranchEquipmentChange: React.FC = () => {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
-        {/* 2. Khung ảnh dụng cụ - Có thể chạm để đổi ảnh */}
-        <TouchableOpacity style={styles.imageCard} activeOpacity={0.9}>
-          <Image 
-            source={{ uri: imageUri }} 
-            style={styles.equipmentImg} 
+        <View style={styles.imageCard}>
+          <Image
+            source={{ uri: equipment?.hinhanh || 'https://placehold.co/246x246' }}
+            style={styles.equipmentImg}
             resizeMode="cover"
           />
-          <View style={styles.imageOverlay}>
-            <Icon name="camera" size={24} color="white" />
-            <Text style={styles.overlayText}>ĐỔI ẢNH</Text>
-          </View>
-        </TouchableOpacity>
+        </View>
 
-        {/* 3. Thông tin cơ bản - Chuyển sang TextInput */}
         <View style={styles.infoSection}>
-          <TextInput
-            style={styles.brandInput}
-            value={brand}
-            onChangeText={setBrand}
-            placeholder="Hãng sản xuất"
-          />
-          <TextInput
-            style={styles.nameInput}
-            value={name}
-            onChangeText={setName}
-            multiline
-            placeholder="Tên dụng cụ"
-          />
+          {!!sportName && <Text style={styles.brandSubTitle}>{sportName}</Text>}
+          <Text style={styles.equipmentName}>{name}</Text>
+          <Text style={styles.idText}>Mã: {equipment?.madc}</Text>
         </View>
 
-        {/* 4. Thẻ thông số (Số lượng) - Logic +/- giống CourtChange [cite: 3801, 3815] */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statCard}>
-            <Text style={styles.statLabel}>SỐ LƯỢNG TỒN</Text>
-            <View style={styles.statValueRow}>
-              <TouchableOpacity style={styles.qtyControl} onPress={() => updateQuantity('minus')}>
-                <Icon name="minus-circle" size={24} color="#047800" />
-              </TouchableOpacity>
-              
-              <View style={styles.iconBox}>
-                <Icon name="archive" size={25} color="white" />
-              </View>
-              <Text style={styles.statValue}>{quantity}</Text>
+        <View style={styles.formCard}>
+          <Text style={styles.label}>ĐƠN GIÁ CHO THUÊ (VND)</Text>
+          <TextInput
+            style={styles.input}
+            value={price}
+            onChangeText={setPrice}
+            keyboardType="numeric"
+            placeholder="0"
+          />
 
-              <TouchableOpacity style={styles.qtyControl} onPress={() => updateQuantity('plus')}>
-                <Icon name="plus-circle" size={24} color="#047800" />
+          <Text style={[styles.label, { marginTop: 16 }]}>TRẠNG THÁI</Text>
+          <View style={styles.statusRow}>
+            {TRANG_THAI.map((t) => (
+              <TouchableOpacity
+                key={t}
+                style={[styles.statusChip, trangthai === t && styles.statusChipActive]}
+                onPress={() => setTrangthai(t)}
+              >
+                <Text style={[styles.statusChipText, trangthai === t && styles.statusChipTextActive]}>
+                  {t}
+                </Text>
               </TouchableOpacity>
-            </View>
+            ))}
           </View>
         </View>
 
-        {/* 5. Phần mô tả - Chuyển sang TextInput multiline */}
-        <View style={styles.descriptionSection}>
-          <Text style={styles.sectionTitle}>Mô tả</Text>
-          <TextInput
-            style={styles.descriptionInput}
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            textAlignVertical="top"
-            placeholder="Nhập mô tả chi tiết..."
-          />
-        </View>
-
-        {/* 6. Nhóm nút hành động - Đã thay thành Lưu và Hủy theo style bạn gửi */}
         <View style={styles.buttonGroup}>
-          <TouchableOpacity 
-            style={styles.editBtn} 
-            onPress={() => { /* Logic lưu thông tin */ }}
+          <TouchableOpacity
+            style={[styles.editBtn, saving && { opacity: 0.7 }]}
+            onPress={handleSave}
+            disabled={saving}
             activeOpacity={0.8}
           >
             <Icon name="check" size={20} color="white" />
-            <Text style={styles.btnText}>LƯU THÔNG TIN</Text>
+            <Text style={styles.btnText}>{saving ? 'ĐANG LƯU...' : 'LƯU THÔNG TIN'}</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.deleteBtn} 
-            onPress={() => navigation.goBack()}
-            activeOpacity={0.8}
-          >
+          <TouchableOpacity style={styles.deleteBtn} onPress={() => navigation.goBack()} activeOpacity={0.8}>
             <Icon name="x" size={20} color="white" />
             <Text style={styles.btnText}>HỦY THAY ĐỔI</Text>
           </TouchableOpacity>
         </View>
-
       </ScrollView>
     </SafeAreaView>
   );
@@ -150,95 +160,54 @@ const BranchEquipmentChange: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F6F6F6' },
-  header: {
-    height: 64,
-    backgroundColor: '#59A2FF',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-  } as ViewStyle,
+  header: { height: 64, backgroundColor: '#59A2FF', justifyContent: 'center', paddingHorizontal: 24 } as ViewStyle,
   headerContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   backBtn: { padding: 8, borderRadius: 9999 },
   titleContainer: { flex: 1, alignItems: 'center' },
   headerTitle: { color: 'white', fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '800' } as TextStyle,
   scrollContent: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 60 },
 
-  // Image Card
   imageCard: {
     alignSelf: 'stretch',
-    height: width - 48,
+    height: 240,
     backgroundColor: 'white',
-    borderRadius: 48,
+    borderRadius: 32,
     overflow: 'hidden',
-    marginBottom: 48,
-    elevation: 4,
+    marginBottom: 24,
+    ...Platform.select({ android: { elevation: 4 }, ios: { shadowOpacity: 0.05 } }),
   } as ViewStyle,
   equipmentImg: { width: '100%', height: '100%' } as ImageStyle,
-  imageOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    width: '100%',
-    height: 60,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-  },
-  overlayText: { color: 'white', fontFamily: 'Lexend', fontWeight: '600' },
 
-  // Info Section (Inputs)
-  infoSection: { marginBottom: 32, gap: 10 },
-  brandInput: { 
-    fontSize: 20, 
-    fontFamily: 'Space Grotesk', 
-    fontWeight: '700', 
-    color: '#005CA9',
+  infoSection: { marginBottom: 24, gap: 4 },
+  brandSubTitle: { fontSize: 18, fontFamily: 'Space Grotesk', fontWeight: '700', color: '#005CA9' } as TextStyle,
+  equipmentName: { fontSize: 32, fontFamily: 'Space Grotesk', fontWeight: '700', color: '#2D2F2F' } as TextStyle,
+  idText: { fontSize: 14, color: '#5A5C5C' },
+
+  formCard: { backgroundColor: 'white', borderRadius: 20, padding: 20, marginBottom: 24, elevation: 2 },
+  label: { fontSize: 13, fontFamily: 'Be Vietnam Pro', fontWeight: '700', color: '#047800', letterSpacing: 0.8 } as TextStyle,
+  input: {
+    marginTop: 8,
     backgroundColor: '#F0F1F1',
     borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  } as TextStyle,
-  nameInput: { 
-    fontSize: 32, // Giảm nhẹ từ 48 để nhập liệu dễ hơn
-    fontFamily: 'Space Grotesk', 
-    fontWeight: '700', 
+    paddingHorizontal: 16,
+    height: 48,
+    fontSize: 16,
     color: '#2D2F2F',
-    backgroundColor: '#F0F1F1',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-  } as TextStyle,
-
-  // Stats
-  statsContainer: { width: '100%', marginBottom: 32 },
-  statCard: {
-    backgroundColor: '#F0F1F1',
-    borderRadius: 32,
-    padding: 24,
-    gap: 8,
   },
-  statLabel: { fontSize: 15, fontFamily: 'Be Vietnam Pro', fontWeight: '700', color: '#047800', textTransform: 'uppercase' } as TextStyle,
-  statValueRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  qtyControl: { padding: 5 },
-  iconBox: { width: 50, height: 50, borderRadius: 10, backgroundColor: '#33663D', justifyContent: 'center', alignItems: 'center' },
-  statValue: { fontSize: 30, fontFamily: 'Be Vietnam Pro', fontWeight: '700', color: '#2D2F2F' } as TextStyle,
-
-  // Description
-  descriptionSection: { gap: 16, marginBottom: 48 },
-  sectionTitle: { fontSize: 18, fontFamily: 'Space Grotesk', fontWeight: '700', color: '#2D2F2F' } as TextStyle,
-  descriptionInput: { 
-    fontSize: 16, 
-    fontFamily: 'Be Vietnam Pro', 
-    fontWeight: '300', 
-    color: '#5A5C5C',
-    lineHeight: 24,
+  statusRow: { flexDirection: 'row', gap: 10, marginTop: 8, flexWrap: 'wrap' },
+  statusChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 9999,
     backgroundColor: '#F0F1F1',
-    borderRadius: 20,
-    padding: 16,
-    minHeight: 120,
-  } as TextStyle,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  statusChipActive: { backgroundColor: '#005FAF', borderColor: '#005FAF' },
+  statusChipText: { fontSize: 14, fontFamily: 'Lexend', color: '#414752', fontWeight: '500' },
+  statusChipTextActive: { color: 'white', fontWeight: '700' },
 
-  // Buttons chuẩn style "Court" bạn gửi
-  buttonGroup: { marginTop: 40, gap: 12 },
+  buttonGroup: { marginTop: 16, gap: 12 },
   editBtn: {
     flexDirection: 'row',
     height: 48,

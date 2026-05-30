@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
     View,
     Text,
@@ -8,9 +8,19 @@ import {
     ScrollView,
     TextInput,
     StatusBar,
+    Alert,
+    ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { loaiTheThaoService, LoaiTheThao } from '../../services/superadmin/loai.service';
+
+const PALETTE = [
+    { color: '#FFBEB6', bgColor: '#FFE1E1' },
+    { color: '#717783', bgColor: 'rgba(193, 198, 212, 0.62)' },
+    { color: '#008BFF', bgColor: 'rgba(89, 162, 255, 0.33)' },
+    { color: '#8DFC71', bgColor: '#C6FFCA' },
+];
 
 interface SportType {
     id: string;
@@ -21,31 +31,55 @@ interface SportType {
 }
 
 const AdminSportType = () => {
-    const navigation = useNavigation();
+    const navigation = useNavigation<any>();
     const [searchQuery, setSearchQuery] = useState('');
+    const [list, setList] = useState<LoaiTheThao[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    // Dữ liệu mẫu dựa trên thiết kế của bạn
-    const sportData: SportType[] = [
-        { id: '1', name: 'Bóng đá', note: 'Ghi chú 1', color: '#FFBEB6', bgColor: '#FFE1E1' },
-        { id: '2', name: 'Bóng chuyền', note: 'Ghi chú 2', color: '#717783', bgColor: 'rgba(193, 198, 212, 0.62)' },
-        { id: '3', name: 'Bóng rổ', note: 'Ghi chú 3', color: '#008BFF', bgColor: 'rgba(89, 162, 255, 0.33)' },
-        { id: '4', name: 'Cầu lông', note: 'Ghi chú 4', color: '#8DFC71', bgColor: '#C6FFCA' },
-    ];
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        const data = await loaiTheThaoService.getAll();
+        setList(data);
+        setLoading(false);
+    }, []);
 
-    const renderSportItem = (item: SportType) => (
-        <View key={item.id} style={[styles.card, { borderLeftColor: item.color }]}>
-            <View style={styles.cardContent}>
-                <View style={[styles.badge, { backgroundColor: item.bgColor }]}>
-                    <Text style={styles.sportName}>{item.name}</Text>
-                </View>
-                <Text style={styles.noteText}>{item.note}</Text>
-            </View>
-            
-            <TouchableOpacity style={styles.deleteButton}>
-                <Icon name="trash-2" size={20} color="#BA1A1A" />
-            </TouchableOpacity>
-        </View>
+    useFocusEffect(useCallback(() => { fetchData(); }, [fetchData]));
+
+    const handleDelete = (item: LoaiTheThao) => {
+        Alert.alert('Xác nhận xóa', `Xóa loại thể thao "${item.tenloaithethao}"?`, [
+            { text: 'Hủy', style: 'cancel' },
+            {
+                text: 'Xóa', style: 'destructive',
+                onPress: async () => {
+                    const ok = await loaiTheThaoService.remove(item.maloaithethao);
+                    if (ok) fetchData();
+                    else Alert.alert('Lỗi', 'Không thể xóa (có thể đang được sử dụng).');
+                },
+            },
+        ]);
+    };
+
+    const filtered = list.filter(i =>
+        (i.tenloaithethao ?? '').toLowerCase().includes(searchQuery.toLowerCase()),
     );
+
+    const renderSportItem = (item: LoaiTheThao, index: number) => {
+        const c = PALETTE[index % PALETTE.length];
+        return (
+            <View key={item.maloaithethao} style={[styles.card, { borderLeftColor: c.color }]}>
+                <View style={styles.cardContent}>
+                    <View style={[styles.badge, { backgroundColor: c.bgColor }]}>
+                        <Text style={styles.sportName}>{item.tenloaithethao}</Text>
+                    </View>
+                    <Text style={styles.noteText}>{item.ghichu || 'Không có ghi chú'}</Text>
+                </View>
+
+                <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
+                    <Icon name="trash-2" size={20} color="#BA1A1A" />
+                </TouchableOpacity>
+            </View>
+        );
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -54,7 +88,7 @@ const AdminSportType = () => {
             {/* Header */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <Icon name="chevron-left" size={24} color="white" />
+                    <Icon name="arrow-left" size={24} color="white" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>QUẢN LÝ LOẠI THỂ THAO</Text>
             </View>
@@ -85,13 +119,16 @@ const AdminSportType = () => {
 
                 {/* Sport List */}
                 <View style={styles.listContainer}>
-                    {sportData.map(renderSportItem)}
+                    {loading ? (
+                        <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 20 }} />
+                    ) : filtered.length === 0 ? (
+                        <Text style={{ textAlign: 'center', color: '#717783', marginTop: 20 }}>
+                            {searchQuery ? 'Không tìm thấy' : 'Chưa có loại thể thao nào'}
+                        </Text>
+                    ) : (
+                        filtered.map(renderSportItem)
+                    )}
                 </View>
-
-                {/* View All */}
-                <TouchableOpacity style={styles.viewAllButton}>
-                    <Text style={styles.viewAllText}>Tất cả</Text>
-                </TouchableOpacity>
             </ScrollView>
         </SafeAreaView>
     );

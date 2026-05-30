@@ -99,7 +99,7 @@ export function AdminAccountDetailScreen({ route, navigation }: Props) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Pressable style={styles.backButton} onPress={handleBack} hitSlop={12}>
-          <Image source={require('../../assets/icon/arrow.png')} style={styles.backIcon} />
+          <Icon name="arrow-left" size={22} color="white" />
         </Pressable>
         <Text style={styles.headerTitle}>THÔNG TIN TÀI KHOẢN</Text>
       </View>

@@ -1,10 +1,9 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   Image,
   Platform,
@@ -13,13 +12,40 @@ import {
   TextStyle,
   ImageStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { http } from '../../services/http';
+import { clearAuthSession } from '../../services/auth-session';
 
 const { width } = Dimensions.get('window');
 
 const SuperAdminHomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
+  const [profile, setProfile] = useState<any>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        try {
+          const res = await http.get<{ data: any }>('/auth/me');
+          if (active) setProfile(res.data?.data ?? res.data ?? null);
+        } catch {
+          /* giữ mặc định nếu lỗi */
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  const handleLogout = () => {
+    clearAuthSession();
+    navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+  };
 
   // Danh sách các chức năng quản lý để code gọn hơn
   const managementFunctions = [
@@ -33,7 +59,7 @@ const SuperAdminHomeScreen: React.FC = () => {
   ];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* 1. Header Bar */}
       <View style={styles.header}>
         <View style={styles.headerContent}>
@@ -43,15 +69,15 @@ const SuperAdminHomeScreen: React.FC = () => {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scrollArea} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
         {/* 2. Profile Card Section */}
         <View style={styles.profileCard}>
           <View style={styles.avatarContainer}>
             <View style={styles.avatarBorder}>
-              <Image 
-                source={{ uri: 'https://placehold.co/100x100' }} 
-                style={styles.avatarImg} 
+              <Image
+                source={{ uri: profile?.hinhanh || 'https://placehold.co/100x100' }}
+                style={styles.avatarImg}
               />
             </View>
             <View style={styles.activeBadge}>
@@ -60,10 +86,10 @@ const SuperAdminHomeScreen: React.FC = () => {
           </View>
 
           <View style={styles.profileInfo}>
-            <Text style={styles.adminName}>Alex Admin</Text>
+            <Text style={styles.adminName}>{profile?.hovaten || 'Quản trị viên'}</Text>
             <View style={styles.statusRow}>
               <View style={styles.roleTag}>
-                <Text style={styles.roleText}>Admin</Text>
+                <Text style={styles.roleText}>{profile?.role || 'SuperAdmin'}</Text>
               </View>
               <Text style={styles.activeStatus}>• ACTIVE</Text>
             </View>
@@ -101,23 +127,23 @@ const SuperAdminHomeScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity 
-            style={styles.logoutBtn} 
+            style={styles.logoutBtn}
             activeOpacity={0.8}
-            onPress={() => {}}
+            onPress={handleLogout}
           >
             <Text style={styles.btnTextWhite}>Đăng xuất</Text>
           </TouchableOpacity>
         </View>
 
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F9FC',
+    backgroundColor: '#59A2FF',
   },
   header: {
     height: 64,
@@ -140,6 +166,10 @@ const styles = StyleSheet.create({
     fontFamily: 'Plus Jakarta Sans',
     fontWeight: '800',
   } as TextStyle,
+  scrollArea: {
+    flex: 1,
+    backgroundColor: '#F9F9FC',
+  },
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 24,

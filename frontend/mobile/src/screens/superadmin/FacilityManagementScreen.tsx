@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import Icon from 'react-native-vector-icons/Feather'
 import { useFocusEffect } from '@react-navigation/native'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { facilityService } from '../../services/superadmin/facility.service'

@@ -4,29 +4,58 @@ import {
     Text,
     StyleSheet,
     TouchableOpacity,
-    SafeAreaView,
     TextInput,
     Platform,
     KeyboardAvoidingView,
     ScrollView,
     StatusBar,
+    Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
+import { hangKhachHangService } from '../../services/superadmin/hangkhachhang.service';
 
 const AdminCustomerTypeAdd = () => {
+    const insets = useSafeAreaInsets();
     const navigation = useNavigation();
+    const [typeCode, setTypeCode] = useState('');
     const [typeName, setTypeName] = useState('');
     const [discountRate, setDiscountRate] = useState('');
+    const [saving, setSaving] = useState(false);
 
-    const handleSave = () => {
-        // Xử lý logic lưu hạng khách hàng ở đây
-        console.log('Lưu hạng:', { typeName, discountRate });
-        navigation.goBack();
+    const handleSave = async () => {
+        if (!typeCode.trim() || !typeName.trim()) {
+            Alert.alert('Thiếu thông tin', 'Vui lòng nhập mã hạng và tên hạng.');
+            return;
+        }
+
+        const rate = parseFloat(discountRate.replace('%', '').trim());
+
+        try {
+            setSaving(true);
+            const success = await hangKhachHangService.create({
+                mahtv: typeCode.trim(),
+                tenhtv: typeName.trim(),
+                tilegiamgia: isNaN(rate) ? 0 : rate,
+            });
+
+            if (success) {
+                Alert.alert('Thành công', 'Thêm hạng khách hàng thành công!', [
+                    { text: 'OK', onPress: () => navigation.goBack() },
+                ]);
+            } else {
+                Alert.alert('Lỗi', 'Không thể thêm hạng khách hàng. Mã hạng có thể đã tồn tại.');
+            }
+        } catch {
+            Alert.alert('Lỗi', 'Có lỗi xảy ra khi thêm hạng khách hàng.');
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={[styles.container, { paddingTop: insets.top }]}>
             <StatusBar barStyle="light-content" />
             
             {/* Header */}
@@ -49,13 +78,27 @@ const AdminCustomerTypeAdd = () => {
                 <ScrollView contentContainerStyle={styles.scrollContent}>
                     {/* Form Input Card */}
                     <View style={styles.card}>
+                        {/* Mã hạng khách hàng */}
+                        <View style={styles.inputGroup}>
+                            <Text style={styles.label}>MÃ HẠNG KHÁCH HÀNG</Text>
+                            <View style={styles.inputWrapper}>
+                                <TextInput
+                                    style={styles.input}
+                                    placeholder="Ví dụ: HTV001"
+                                    placeholderTextColor="#717783"
+                                    value={typeCode}
+                                    onChangeText={setTypeCode}
+                                />
+                            </View>
+                        </View>
+
                         {/* Tên hạng khách hàng */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>TÊN HẠNG KHÁCH HÀNG</Text>
                             <View style={styles.inputWrapper}>
                                 <TextInput
                                     style={styles.input}
-                                    placeholder="Ví dụ: SanVui123"
+                                    placeholder="Ví dụ: Hạng Vàng"
                                     placeholderTextColor="#717783"
                                     value={typeName}
                                     onChangeText={setTypeName}
@@ -82,11 +125,12 @@ const AdminCustomerTypeAdd = () => {
                     <View style={styles.buttonContainer}>
                         {/* Nút Lưu */}
                         <TouchableOpacity 
-                            style={styles.saveButton} 
+                            style={[styles.saveButton, saving && { opacity: 0.7 }]} 
                             onPress={handleSave}
                             activeOpacity={0.8}
+                            disabled={saving}
                         >
-                            <Text style={styles.saveButtonText}>LƯU HẠNG KHÁCH HÀNG</Text>
+                            <Text style={styles.saveButtonText}>{saving ? 'ĐANG LƯU...' : 'LƯU HẠNG KHÁCH HÀNG'}</Text>
                         </TouchableOpacity>
 
                         {/* Nút Hủy */}
@@ -100,17 +144,18 @@ const AdminCustomerTypeAdd = () => {
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
-        </SafeAreaView>
+        </View>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#F4F4F5',
+        backgroundColor: '#59A2FF',
     },
     flex: {
         flex: 1,
+        backgroundColor: '#F4F4F5',
     },
     header: {
         height: 64,

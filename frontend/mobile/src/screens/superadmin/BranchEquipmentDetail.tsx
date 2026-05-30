@@ -1,10 +1,9 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   Image,
   Platform,
@@ -12,14 +11,63 @@ import {
   ViewStyle,
   TextStyle,
   ImageStyle,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { dungcuService } from '../../services/superadmin/dungcu.service';
 
 const { width } = Dimensions.get('window');
 
 const BranchEquipmentDetail: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  const route = useRoute<any>();
+  const equipmentId = route.params?.equipmentId;
+  const [loading, setLoading] = useState(true);
+  const [equipment, setEquipment] = useState<any>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        try {
+          setLoading(true);
+          const data = await dungcuService.getById(equipmentId);
+          if (active) setEquipment(data);
+        } catch { /* ignore */ }
+        finally { if (active) setLoading(false); }
+      })();
+      return () => { active = false; };
+    }, [equipmentId])
+  );
+
+  const handleDelete = () => {
+    Alert.alert('Xác nhận xóa', 'Bạn có chắc muốn xóa dụng cụ này?', [
+      { text: 'Hủy', style: 'cancel' },
+      {
+        text: 'Xóa', style: 'destructive',
+        onPress: async () => {
+          const ok = await dungcuService.remove(equipmentId);
+          if (ok) navigation.goBack();
+          else Alert.alert('Lỗi', 'Không thể xóa dụng cụ.');
+        },
+      },
+    ]);
+  };
+
+  const equipName = equipment?.loaidungcu?.tenloaidc ?? equipment?.madc ?? 'Dụng cụ';
+  const sportName = equipment?.loaidungcu?.loaithethao?.tenloaithethao ?? '';
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { paddingTop: insets.top }]}>
+        <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -31,7 +79,7 @@ const BranchEquipmentDetail: React.FC = () => {
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
           >
-            <Icon name="chevron-left" size={26} color="white" />
+            <Icon name="arrow-left" size={26} color="white" />
           </TouchableOpacity>
           <View style={styles.titleContainer}>
             <Text style={styles.headerTitle}>CHI TIẾT DỤNG CỤ</Text>
@@ -42,10 +90,10 @@ const BranchEquipmentDetail: React.FC = () => {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
-        {/* 2. Khung ảnh dụng cụ (Bo góc 48) */}
+        {/* 2. Khung ảnh dụng cụ */}
         <View style={styles.imageCard}>
           <Image 
-            source={{ uri: 'https://placehold.co/246x246' }} 
+            source={{ uri: equipment?.hinhanh || 'https://placehold.co/246x246' }} 
             style={styles.equipmentImg} 
             resizeMode="cover"
           />
@@ -53,8 +101,8 @@ const BranchEquipmentDetail: React.FC = () => {
 
         {/* 3. Thông tin cơ bản */}
         <View style={styles.infoSection}>
-          <Text style={styles.brandSubTitle}>Apex Sports</Text>
-          <Text style={styles.equipmentName}>Premium{"\n"}Soccer Ball</Text>
+          <Text style={styles.brandSubTitle}>{sportName}</Text>
+          <Text style={styles.equipmentName}>{equipName}</Text>
         </View>
 
         {/* 4. Thẻ thông số (Số lượng & Hãng) */}
@@ -66,7 +114,7 @@ const BranchEquipmentDetail: React.FC = () => {
               <View style={[styles.iconBox, { backgroundColor: '#33663D' }]}>
                 <Icon name="archive" size={25} color="white" />
               </View>
-              <Text style={styles.statValue}>42</Text>
+              <Text style={styles.statValue}>{equipment?.trangthai ?? 'Sẵn sàng'}</Text>
             </View>
           </View>
         </View>
@@ -75,8 +123,9 @@ const BranchEquipmentDetail: React.FC = () => {
         <View style={styles.descriptionSection}>
           <Text style={styles.sectionTitle}>Mô tả</Text>
           <Text style={styles.descriptionText}>
-            Bóng đá liên kết nhiệt độ cao, độ bền cao, đạt chứng nhận FIFA Quality Pro.{"\n"}
-            Được thiết kế để đạt độ chính xác và hiệu suất bay ổn định trong mọi điều kiện thời tiết.
+            Mã: {equipment?.madc ?? ''}{"\n"}
+            Giá cho thuê: {(equipment?.dongiachothue ?? 0).toLocaleString()}đ{"\n"}
+            Trạng thái: {equipment?.trangthai ?? 'Không rõ'}
           </Text>
         </View>
 
@@ -84,7 +133,7 @@ const BranchEquipmentDetail: React.FC = () => {
         <View style={styles.buttonGroup}>
           <TouchableOpacity 
             style={styles.editBtn} 
-            onPress={() => (navigation as any).navigate('BranchEquipmentChange')}
+            onPress={() => (navigation as any).navigate('BranchEquipmentChange', { equipmentId })}
             activeOpacity={0.8}
           >
             <Icon name="edit-3" size={20} color="white" />
@@ -94,6 +143,7 @@ const BranchEquipmentDetail: React.FC = () => {
           <TouchableOpacity 
             style={styles.deleteBtn} 
             activeOpacity={0.8}
+            onPress={handleDelete}
           >
             <Icon name="trash-2" size={20} color="white" />
             <Text style={styles.btnText}>XÓA DỤNG CỤ</Text>

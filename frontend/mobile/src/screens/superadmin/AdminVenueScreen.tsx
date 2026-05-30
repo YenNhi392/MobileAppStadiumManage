@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,11 +11,17 @@ import {
   Modal,
   FlatList,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { doanhThuService, DoanhThuTongQuan, HoaDonItem } from '../../services/superadmin/doanhthu.service';
+import { facilityService } from '../../services/superadmin/facility.service';
+import { SuperAdminFacility } from '../../types/superadmin';
 
 const { width, height } = Dimensions.get('window');
+
+const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VND`;
 
 /**
  * AdminVenue: Màn hình Báo cáo doanh thu hoàn chỉnh
@@ -24,17 +30,68 @@ const AdminVenueScreen: React.FC = () => {
   const navigation = useNavigation<any>();
 
   // --- States quản lý dữ liệu lọc ---
-  const [selectedYear, setSelectedYear] = useState('2024');
-  const [selectedMonth, setSelectedMonth] = useState('11');
+  const now = new Date();
+  const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
+  const [selectedMonth, setSelectedMonth] = useState(String(now.getMonth() + 1));
   const [selectedBranch, setSelectedBranch] = useState('Tất cả');
 
   // --- States quản lý Modal chọn ---
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState<'year' | 'month' | 'branch'>('year');
 
-  const years = ['2023', '2024', '2025', '2026'];
+  const [facilities, setFacilities] = useState<SuperAdminFacility[]>([]);
+  const [tq, setTq] = useState<DoanhThuTongQuan>({
+    doanhThu: 0,
+    chiPhi: 0,
+    loiNhuan: 0,
+    soHoaDon: 0,
+    bieuDoTheoNgay: [],
+  });
+  const [invoices, setInvoices] = useState<HoaDonItem[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const years = ['2023', '2024', '2025', '2026', '2027'];
   const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString());
-  const branches = ['Tất cả', 'Quận 1', 'Thủ Đức', 'Bình Thạnh'];
+  const branches = ['Tất cả', ...facilities.map((f) => f.name)];
+
+  const loadReport = useCallback(async () => {
+    setLoading(true);
+    const macs =
+      selectedBranch === 'Tất cả'
+        ? undefined
+        : facilities.find((f) => f.name === selectedBranch)?.id;
+    const params = {
+      macs,
+      month: Number(selectedMonth),
+      year: Number(selectedYear),
+    };
+    const [tongQuan, ds] = await Promise.all([
+      doanhThuService.getTongQuan(params),
+      doanhThuService.getHoaDon(params),
+    ]);
+    setTq(tongQuan);
+    setInvoices(ds);
+    setLoading(false);
+  }, [facilities, selectedBranch, selectedMonth, selectedYear]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        const fac = await facilityService.getFacilities();
+        if (active) setFacilities(fac);
+      })();
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      loadReport();
+    }, [loadReport]),
+  );
 
   const openPicker = (type: 'year' | 'month' | 'branch') => {
     setModalType(type);
@@ -102,8 +159,8 @@ const AdminVenueScreen: React.FC = () => {
 
           {/* Nút Áp dụng: Fix lỗi lệch bằng Flexbox */}
           <View style={styles.applyBtnWrapper}>
-            <TouchableOpacity style={styles.applyBtn} activeOpacity={0.8}>
-              <Text style={styles.applyBtnText}>Áp dụng</Text>
+            <TouchableOpacity style={styles.applyBtn} activeOpacity={0.8} onPress={loadReport} disabled={loading}>
+              <Text style={styles.applyBtnText}>{loading ? 'Đang tải...' : 'Áp dụng'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -112,7 +169,7 @@ const AdminVenueScreen: React.FC = () => {
         <View style={styles.statsContainer}>
           <View style={styles.profitCard}>
             <Text style={styles.profitLabel}>LỢI NHUẬN</Text>
-            <Text style={styles.profitValue}>150.000.000 VND</Text>
+            <Text style={styles.profitValue}>{fmtVND(tq.loiNhuan)}</Text>
           </View>
 
           <View style={styles.statsRow}>
@@ -122,7 +179,7 @@ const AdminVenueScreen: React.FC = () => {
                 <Icon name="trending-up" size={15} color="#33663D" />
               </View>
               <Text style={[styles.subStatLabel, { color: '#32643C' }]}>DOANH THU</Text>
-              <Text style={styles.subStatValue}>250.000.000 VND</Text>
+              <Text style={styles.subStatValue}>{fmtVND(tq.doanhThu)}</Text>
             </View>
 
             {/* Chi phí */}
@@ -131,7 +188,7 @@ const AdminVenueScreen: React.FC = () => {
                 <Icon name="trending-down" size={15} color="#BA1A1A" />
               </View>
               <Text style={[styles.subStatLabel, { color: '#BA1A1A' }]}>CHI PHÍ</Text>
-              <Text style={styles.subStatValue}>100.000.000 VND</Text>
+              <Text style={styles.subStatValue}>{fmtVND(tq.chiPhi)}</Text>
             </View>
           </View>
         </View>
@@ -175,9 +232,22 @@ const AdminVenueScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          <InvoiceItem id="INV-2024-001" date="May 14, 2024" amount="450.000 VND" />
-          <InvoiceItem id="INV-2024-002" date="May 12, 2024" amount="250.000 VND" />
-          <InvoiceItem id="INV-2024-003" date="May 11, 2024" amount="$2,400.00" />
+          {loading ? (
+            <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 16 }} />
+          ) : invoices.length === 0 ? (
+            <Text style={{ textAlign: 'center', color: '#717783', marginTop: 16 }}>
+              Chưa có hóa đơn trong kỳ này
+            </Text>
+          ) : (
+            invoices.map((hd) => (
+              <InvoiceItem
+                key={hd.maphieuthue}
+                id={hd.maphieuthue}
+                date={String(hd.ngaylap ?? '').slice(0, 10)}
+                amount={fmtVND(hd.tongtienphieuthue)}
+              />
+            ))
+          )}
         </View>
       </ScrollView>
 
@@ -215,7 +285,7 @@ const InvoiceItem = ({ id, date, amount }: any) => {
       </View>
       <View style={styles.invoiceRight}>
         <Text style={styles.invoiceAmount}>{amount}</Text>
-        <TouchableOpacity style={styles.detailsBadge} onPress={() => navigation.navigate('AdminInvoiceDetail')}>
+        <TouchableOpacity style={styles.detailsBadge} onPress={() => navigation.navigate('AdminInvoiceDetail', { maphieuthue: id })}>
           <Text style={styles.detailsText}>Chi tiết</Text>
         </TouchableOpacity>
       </View>

@@ -1,6 +1,14 @@
 import { Request, Response } from "express";
 import * as sanModel from "../../modules/san.model";
 
+/** Đưa tenloaithethao từ quan hệ join lên cấp gốc cho FE dễ đọc */
+const flattenLoaiTheThao = (row: any) => {
+  if (!row) return row;
+  const ten = row.loaithethao?.tenloaithethao ?? row.tenloaithethao ?? null;
+  const { loaithethao, ...rest } = row;
+  return { ...rest, tenloaithethao: ten };
+};
+
 // API GET (Lấy thống kê thông tin về các sân)
 export const getThongKe = async (req: Request, res: Response) => {
   try {
@@ -8,11 +16,12 @@ export const getThongKe = async (req: Request, res: Response) => {
     const { data, error } = await sanModel.getThongKeSan(macs);
     if (error) throw error;
 
-    // Đếm số lượng từ data trả về
     const thongke = {
       tongSo: data.length,
       hoatDong: data.filter((s) => s.trangthai === "Hoạt động").length,
-      baoTri: data.filter((s) => s.trangthai === "Bảo trì").length,
+      baoTri: data.filter(
+        (s) => s.trangthai === "Bảo trì" || s.trangthai === "Tạm đóng",
+      ).length,
     };
 
     res.status(200).json({ message: "Lay thong ke thanh cong", data: thongke });
@@ -29,7 +38,10 @@ export const getDanhSach = async (req: Request, res: Response) => {
     const { data, error } = await sanModel.findAll(req.query);
     if (error) throw error;
 
-    res.status(200).json({ message: "Lay data thanh cong", data: data });
+    res.status(200).json({
+      message: "Lay data thanh cong",
+      data: (data ?? []).map(flattenLoaiTheThao),
+    });
   } catch (error: any) {
     res.status(500).json({ message: "Loi khi lay data", error: error.message });
   }
@@ -42,7 +54,9 @@ export const getChiTiet = async (req: Request, res: Response) => {
     const { data, error } = await sanModel.findById(maSan);
     if (error) throw error;
 
-    res.status(200).json({ message: "Lay chi tiet thanh cong", data: data });
+    res
+      .status(200)
+      .json({ message: "Lay chi tiet thanh cong", data: flattenLoaiTheThao(data) });
   } catch (error: any) {
     res
       .status(500)
@@ -53,11 +67,21 @@ export const getChiTiet = async (req: Request, res: Response) => {
 // API POST
 export const themSan = async (req: Request, res: Response) => {
   try {
-    const dataMoi = req.body; // Lay data tu React/App gui len
-    const { error } = await sanModel.create(dataMoi);
+    const { tenloaithethao, maloaithethao, ...rest } = req.body;
+
+    // Cho phép FE gửi tên loại thể thao -> tự tìm/tạo maloaithethao
+    let maLoai = maloaithethao;
+    if (!maLoai && tenloaithethao) {
+      maLoai = await sanModel.timHoacTaoLoaiTheThao(tenloaithethao);
+    }
+
+    const { data, error } = await sanModel.create({
+      ...rest,
+      ...(maLoai ? { maloaithethao: maLoai } : {}),
+    });
     if (error) throw error;
 
-    res.status(201).json({ message: "Them san thanh cong!" });
+    res.status(201).json({ message: "Them san thanh cong!", data });
   } catch (error: any) {
     res.status(500).json({ message: "Loi khi them san", error: error.message });
   }
@@ -66,14 +90,20 @@ export const themSan = async (req: Request, res: Response) => {
 // API PUT
 export const suaSan = async (req: Request, res: Response) => {
   try {
-    const maSan = req.params.id as string; // Lay ID tren thanh URL
+    const maSan = req.params.id as string;
 
-    const { danhSachKhungGio, ...dataCapNhatSan } = req.body;
+    const { danhSachKhungGio, tenloaithethao, maloaithethao, ...dataCapNhatSan } =
+      req.body;
+
+    let maLoai = maloaithethao;
+    if (!maLoai && tenloaithethao) {
+      maLoai = await sanModel.timHoacTaoLoaiTheThao(tenloaithethao);
+    }
 
     await sanModel.updateSanVaKhungGio(
       maSan,
-      dataCapNhatSan,
-      danhSachKhungGio || [],
+      { ...dataCapNhatSan, ...(maLoai ? { maloaithethao: maLoai } : {}) },
+      danhSachKhungGio,
     );
 
     res.status(200).json({ message: "Cap nhat san thanh cong!" });
@@ -84,13 +114,12 @@ export const suaSan = async (req: Request, res: Response) => {
   }
 };
 
-// API DELETE
+// API DELETE (xóa mềm)
 export const xoaSan = async (req: Request, res: Response) => {
   try {
     const maSan = req.params.id as string;
     const { error } = await sanModel.Delete(maSan);
     if (error) {
-      // 23503 là mã lỗi chuẩn của PostgreSQL/Supabase khi vi phạm ràng buộc dữ liệu
       if (error.code === "23503") {
         return res.status(400).json({
           message:

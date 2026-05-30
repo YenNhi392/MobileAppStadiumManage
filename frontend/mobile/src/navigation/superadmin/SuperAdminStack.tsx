@@ -37,6 +37,9 @@ import AdminSportEquip from '../../screens/superadmin/AdminSportEquip'
 import AdminSportEquipAdd from '../../screens/superadmin/AdminSportEquipAdd'
 import AdminCustomerType from '../../screens/superadmin/AdminCustomerType'
 import AdminCustomerTypeAdd from '../../screens/superadmin/AdminCustomerTypeAdd'
+import ImportSlipList from '../../screens/superadmin/ImportSlipList'
+import ImportSlipAdd from '../../screens/superadmin/ImportSlipAdd'
+import ImportSlipDetail from '../../screens/superadmin/ImportSlipDetail'
 
 const Stack = createNativeStackNavigator<SuperAdminStackParamList>()
 
@@ -81,6 +84,9 @@ export function SuperAdminStack() {
       <Stack.Screen name="AdminSportEquipmentAdd" component={AdminSportEquipAdd} />
       <Stack.Screen name="AdminCustomerType" component={AdminCustomerType} />
       <Stack.Screen name="AdminCustomerTypeAdd" component={AdminCustomerTypeAdd} />
+      <Stack.Screen name="ImportSlips" component={ImportSlipList} />
+      <Stack.Screen name="ImportSlipAdd" component={ImportSlipAdd} />
+      <Stack.Screen name="ImportSlipDetail" component={ImportSlipDetail} />
     </Stack.Navigator>
   )
 }

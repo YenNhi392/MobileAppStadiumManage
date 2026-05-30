@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
     View,
     Text,
@@ -9,9 +9,19 @@ import {
     FlatList,
     Platform,
     StatusBar,
+    Alert,
+    ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { loaiDungCuService, LoaiDungCu } from '../../services/superadmin/loai.service';
+
+const PALETTE = [
+    { borderColor: '#FFBEB6', tagBg: '#FFD3CE' },
+    { borderColor: '#717783', tagBg: '#E0E2EA' },
+    { borderColor: '#008BFF', tagBg: '#C3E4FF' },
+    { borderColor: '#8DFC71', tagBg: '#C6FFCA' },
+];
 
 interface EquipmentType {
     id: string;
@@ -23,79 +33,66 @@ interface EquipmentType {
 }
 
 const AdminSportEquip = () => {
-    const navigation = useNavigation();
+    const navigation = useNavigation<any>();
     const [searchQuery, setSearchQuery] = useState('');
+    const [list, setList] = useState<LoaiDungCu[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    // Dữ liệu mẫu dựa trên thiết kế của bạn
-    const [equipments, setEquipments] = useState<EquipmentType[]>([
-        {
-            id: '1',
-            name: 'Găng tay bóng đá',
-            quantity: 500,
-            category: 'Bóng đá',
-            borderColor: '#FFBEB6',
-            tagBg: '#FFD3CE',
-        },
-        {
-            id: '2',
-            name: 'Bóng đá',
-            quantity: 500,
-            category: 'Bóng đá',
-            borderColor: '#FFBEB6',
-            tagBg: '#FFD3CE',
-        },
-        {
-            id: '3',
-            name: 'Bóng chuyền',
-            quantity: 500,
-            category: 'Bóng chuyền',
-            borderColor: '#717783',
-            tagBg: '#E0E2EA',
-        },
-        {
-            id: '4',
-            name: 'Vợt',
-            quantity: 500,
-            category: 'Cầu lông',
-            borderColor: '#8DFC71',
-            tagBg: '#C6FFCA',
-        },
-        {
-            id: '5',
-            name: 'Bóng rổ',
-            quantity: 500,
-            category: 'Bóng rổ',
-            borderColor: '#008BFF',
-            tagBg: '#C3E4FF',
-        },
-    ]);
+    const fetchData = useCallback(async () => {
+        setLoading(true);
+        const data = await loaiDungCuService.getAll();
+        setList(data);
+        setLoading(false);
+    }, []);
 
-    const renderItem = ({ item }: { item: EquipmentType }) => (
-        <View style={[styles.card, { borderLeftColor: item.borderColor }]}>
-            <View style={styles.cardHeader}>
-                {/* Tên dụng cụ */}
-                <View style={styles.titleContainer}>
-                    <Text style={styles.equipName}>{item.name}</Text>
-                </View>
-                
-                {/* Tag loại thể thao ở góc trên bên phải */}
-                <View style={[styles.categoryTag, { backgroundColor: item.tagBg }]}>
-                    <Text style={styles.categoryText}>{item.category}</Text>
-                </View>
-            </View>
+    useFocusEffect(useCallback(() => { fetchData(); }, [fetchData]));
 
-            <View style={styles.cardFooter}>
-                <View style={styles.quantityContainer}>
-                    <Icon name="package" size={18} color="#717783" />
-                    <Text style={styles.quantityText}>Số lượng: {item.quantity}</Text>
-                </View>
+    const handleDelete = (item: LoaiDungCu) => {
+        Alert.alert('Xác nhận xóa', `Xóa loại dụng cụ "${item.tenloaidc}"?`, [
+            { text: 'Hủy', style: 'cancel' },
+            {
+                text: 'Xóa', style: 'destructive',
+                onPress: async () => {
+                    const ok = await loaiDungCuService.remove(item.maloaidc);
+                    if (ok) fetchData();
+                    else Alert.alert('Lỗi', 'Không thể xóa (có thể đang được sử dụng).');
+                },
+            },
+        ]);
+    };
 
-                <TouchableOpacity style={styles.deleteButton}>
-                    <Icon name="trash-2" size={18} color="#BA1A1A" />
-                </TouchableOpacity>
-            </View>
-        </View>
+    const filtered = list.filter(i =>
+        (i.tenloaidc ?? '').toLowerCase().includes(searchQuery.toLowerCase()),
     );
+
+    const renderItem = ({ item, index }: { item: LoaiDungCu; index: number }) => {
+        const c = PALETTE[index % PALETTE.length];
+        return (
+            <View style={[styles.card, { borderLeftColor: c.borderColor }]}>
+                <View style={styles.cardHeader}>
+                    <View style={styles.titleContainer}>
+                        <Text style={styles.equipName}>{item.tenloaidc}</Text>
+                    </View>
+                    <View style={[styles.categoryTag, { backgroundColor: c.tagBg }]}>
+                        <Text style={styles.categoryText}>
+                            {item.loaithethao?.tenloaithethao || 'Chung'}
+                        </Text>
+                    </View>
+                </View>
+
+                <View style={styles.cardFooter}>
+                    <View style={styles.quantityContainer}>
+                        <Icon name="package" size={18} color="#717783" />
+                        <Text style={styles.quantityText}>Số lượng: {item.soluonghienco ?? 0}</Text>
+                    </View>
+
+                    <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
+                        <Icon name="trash-2" size={18} color="#BA1A1A" />
+                    </TouchableOpacity>
+                </View>
+            </View>
+        );
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -137,18 +134,22 @@ const AdminSportEquip = () => {
                 </View>
 
                 {/* Equipment List */}
-                <FlatList
-                    data={equipments}
-                    renderItem={renderItem}
-                    keyExtractor={(item) => item.id}
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.listPadding}
-                    ListFooterComponent={
-                        <TouchableOpacity style={styles.viewAllButton}>
-                            <Text style={styles.viewAllText}>Tất cả</Text>
-                        </TouchableOpacity>
-                    }
-                />
+                {loading ? (
+                    <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 20 }} />
+                ) : (
+                    <FlatList
+                        data={filtered}
+                        renderItem={renderItem}
+                        keyExtractor={(item) => item.maloaidc}
+                        showsVerticalScrollIndicator={false}
+                        contentContainerStyle={styles.listPadding}
+                        ListEmptyComponent={
+                            <Text style={{ textAlign: 'center', color: '#717783', marginTop: 20 }}>
+                                {searchQuery ? 'Không tìm thấy' : 'Chưa có loại dụng cụ nào'}
+                            </Text>
+                        }
+                    />
+                )}
             </View>
         </SafeAreaView>
     );

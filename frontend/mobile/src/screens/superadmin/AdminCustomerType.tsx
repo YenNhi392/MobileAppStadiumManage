@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     View,
     Text,
     StyleSheet,
     TouchableOpacity,
-    SafeAreaView,
     TextInput,
     FlatList,
     Platform,
     StatusBar,
+    Alert,
+    ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { hangKhachHangService, HangKhachHang } from '../../services/superadmin/hangkhachhang.service';
 
 interface CustomerType {
     id: string;
@@ -20,17 +23,78 @@ interface CustomerType {
     bgColor: string;
 }
 
+const GRADE_COLORS: Record<string, { bgColor: string }> = {
+    'đồng': { bgColor: '#FFE1E1' },
+    'bạc': { bgColor: 'rgba(193, 198, 212, 0.62)' },
+    'vàng': { bgColor: 'rgba(89, 162, 255, 0.33)' },
+    'kim cương': { bgColor: '#C6FFCA' },
+};
+
+function getGradeColor(name: string): string {
+    const lower = name.toLowerCase();
+    for (const [key, value] of Object.entries(GRADE_COLORS)) {
+        if (lower.includes(key)) return value.bgColor;
+    }
+    return '#E8F2FF';
+}
+
 const AdminCustomerType = () => {
+    const insets = useSafeAreaInsets();
     const navigation = useNavigation();
     const [searchQuery, setSearchQuery] = useState('');
+    const [customerTypes, setCustomerTypes] = useState<CustomerType[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    // Dữ liệu mẫu dựa trên thiết kế
-    const customerTypes: CustomerType[] = [
-        { id: '1', name: 'Hạng Đồng', discount: '5%', bgColor: '#FFE1E1' },
-        { id: '2', name: 'Hạng Bạc', discount: '10%', bgColor: 'rgba(193, 198, 212, 0.62)' },
-        { id: '3', name: 'Hạng Vàng', discount: '15%', bgColor: 'rgba(89, 162, 255, 0.33)' },
-        { id: '4', name: 'Hạng Kim Cương', discount: '20%', bgColor: '#C6FFCA' },
-    ];
+    const fetchData = useCallback(async () => {
+        try {
+            setLoading(true);
+            const data = await hangKhachHangService.getAll();
+            const mapped: CustomerType[] = data.map((item: HangKhachHang) => ({
+                id: item.mahtv,
+                name: item.tenhtv,
+                discount: item.tilegiamgia != null ? `${item.tilegiamgia}%` : '0%',
+                bgColor: getGradeColor(item.tenhtv),
+            }));
+            setCustomerTypes(mapped);
+        } catch (error) {
+            Alert.alert('Lỗi', 'Không thể tải danh sách hạng khách hàng.');
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    // Refresh data when screen comes into focus
+    useFocusEffect(
+        useCallback(() => {
+            fetchData();
+        }, [fetchData])
+    );
+
+    const handleDelete = (item: CustomerType) => {
+        Alert.alert(
+            'Xác nhận xóa',
+            `Bạn có chắc muốn xóa "${item.name}"?`,
+            [
+                { text: 'Hủy', style: 'cancel' },
+                {
+                    text: 'Xóa',
+                    style: 'destructive',
+                    onPress: async () => {
+                        const success = await hangKhachHangService.remove(item.id);
+                        if (success) {
+                            fetchData();
+                        } else {
+                            Alert.alert('Lỗi', 'Không thể xóa. Có thể dữ liệu đang bị ràng buộc.');
+                        }
+                    },
+                },
+            ],
+        );
+    };
+
+    const filteredData = customerTypes.filter(item =>
+        item.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
 
     const renderItem = ({ item }: { item: CustomerType }) => (
         <View style={styles.card}>
@@ -48,7 +112,7 @@ const AdminCustomerType = () => {
                 </View>
 
                 {/* Nút xóa */}
-                <TouchableOpacity style={styles.deleteButton}>
+                <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
                     <Icon name="trash-2" size={20} color="#BA1A1A" />
                 </TouchableOpacity>
             </View>
@@ -56,7 +120,7 @@ const AdminCustomerType = () => {
     );
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={[styles.container, { paddingTop: insets.top }]}>
             <StatusBar barStyle="light-content" />
             
             {/* Header */}
@@ -94,27 +158,31 @@ const AdminCustomerType = () => {
                 </View>
 
                 {/* Danh sách hạng khách hàng */}
-                <FlatList
-                    data={customerTypes}
-                    renderItem={renderItem}
-                    keyExtractor={(item) => item.id}
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.listPadding}
-                    ListFooterComponent={
-                        <TouchableOpacity style={styles.viewAllButton}>
-                            <Text style={styles.viewAllText}>Tất cả</Text>
-                        </TouchableOpacity>
-                    }
-                />
+                {loading ? (
+                    <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 40 }} />
+                ) : (
+                    <FlatList
+                        data={filteredData}
+                        renderItem={renderItem}
+                        keyExtractor={(item) => item.id}
+                        showsVerticalScrollIndicator={false}
+                        contentContainerStyle={styles.listPadding}
+                        ListEmptyComponent={
+                            <Text style={{ textAlign: 'center', color: '#717783', marginTop: 40 }}>
+                                {searchQuery ? 'Không tìm thấy kết quả' : 'Chưa có dữ liệu'}
+                            </Text>
+                        }
+                    />
+                )}
             </View>
-        </SafeAreaView>
+        </View>
     );
 };
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#F9F9FC',
+        backgroundColor: '#59A2FF',
     },
     header: {
         height: 64,
@@ -142,6 +210,7 @@ const styles = StyleSheet.create({
     },
     body: {
         flex: 1,
+        backgroundColor: '#F9F9FC',
         paddingHorizontal: 20,
         paddingTop: 24,
     },

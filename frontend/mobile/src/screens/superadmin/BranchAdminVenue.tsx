@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
     View,
     Text,
@@ -11,9 +11,13 @@ import {
     TextStyle,
     Modal,
     FlatList,
+    ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { doanhThuService, DoanhThuTongQuan, HoaDonItem } from '../../services/superadmin/doanhthu.service';
+
+const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VND`;
 
 /**
  * AdminVenue: Màn hình Báo cáo doanh thu (Cập nhật UI mới)
@@ -21,11 +25,45 @@ import { useNavigation } from '@react-navigation/native';
  */
 const BranchAdminVenue: React.FC = () => {
     const navigation = useNavigation<any>();
+    const route = useRoute<any>();
+    const branchId = route.params?.branchId;
 
-    const [month, setMonth] = useState('11');
-    const [year, setYear] = useState('2024');
+    const now = new Date();
+    const [month, setMonth] = useState(String(now.getMonth() + 1));
+    const [year, setYear] = useState(String(now.getFullYear()));
     const [showMonthModal, setShowMonthModal] = useState(false);
     const [showYearModal, setShowYearModal] = useState(false);
+    const [tq, setTq] = useState<DoanhThuTongQuan>({
+        doanhThu: 0,
+        chiPhi: 0,
+        loiNhuan: 0,
+        soHoaDon: 0,
+        bieuDoTheoNgay: [],
+    });
+    const [invoices, setInvoices] = useState<HoaDonItem[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    const loadReport = useCallback(async () => {
+        setLoading(true);
+        const params = {
+            macs: branchId || undefined,
+            month: Number(month),
+            year: Number(year),
+        };
+        const [tongQuan, ds] = await Promise.all([
+            doanhThuService.getTongQuan(params),
+            doanhThuService.getHoaDon(params),
+        ]);
+        setTq(tongQuan);
+        setInvoices(ds);
+        setLoading(false);
+    }, [branchId, month, year]);
+
+    useFocusEffect(
+        useCallback(() => {
+            loadReport();
+        }, [loadReport]),
+    );
 
     // Danh sách dữ liệu mẫu
     const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString());
@@ -57,7 +95,11 @@ const BranchAdminVenue: React.FC = () => {
         <SafeAreaView style={styles.container}>
             {/* 1. Header Bar */}
             <View style={styles.header}>
+                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+                    <Icon name="arrow-left" size={24} color="white" />
+                </TouchableOpacity>
                 <Text style={styles.headerTitle}>BÁO CÁO DOANH THU</Text>
+                <View style={{ width: 40 }} />
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -86,8 +128,8 @@ const BranchAdminVenue: React.FC = () => {
                         </TouchableOpacity>
                     </View>
 
-                    <TouchableOpacity style={styles.createReportBtn}>
-                        <Text style={styles.createReportText}>Tạo báo cáo</Text>
+                    <TouchableOpacity style={styles.createReportBtn} onPress={loadReport} disabled={loading}>
+                        <Text style={styles.createReportText}>{loading ? 'Đang tải...' : 'Tạo báo cáo'}</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -97,7 +139,7 @@ const BranchAdminVenue: React.FC = () => {
                     {/* Card Lợi Nhuận (Full width) */}
                     <View style={styles.profitCard}>
                         <Text style={styles.profitLabel}>LỢI NHUẬN</Text>
-                        <Text style={styles.profitValue}>150.000.000 VND</Text>
+                        <Text style={styles.profitValue}>{fmtVND(tq.loiNhuan)}</Text>
                     </View>
 
                     {/* Row Doanh Thu & Chi Phí (Chia đôi màn hình) */}
@@ -109,7 +151,7 @@ const BranchAdminVenue: React.FC = () => {
                             </View>
                             <View style={styles.statTextWrap}>
                                 <Text style={styles.revenueLabel}>DOANH THU</Text>
-                                <Text style={styles.statSubValue}>250.000.000 VND</Text>
+                                <Text style={styles.statSubValue}>{fmtVND(tq.doanhThu)}</Text>
                             </View>
                         </View>
 
@@ -120,7 +162,7 @@ const BranchAdminVenue: React.FC = () => {
                             </View>
                             <View style={styles.statTextWrap}>
                                 <Text style={styles.costLabel}>CHI PHÍ</Text>
-                                <Text style={styles.statSubValue}>100.000.000 VND</Text>
+                                <Text style={styles.statSubValue}>{fmtVND(tq.chiPhi)}</Text>
                             </View>
                         </View>
                     </View>
@@ -166,9 +208,22 @@ const BranchAdminVenue: React.FC = () => {
                         </TouchableOpacity>
                     </View>
 
-                    <InvoiceItem id="INV-2024-001" date="May 14, 2024" amount="450.000 VND" />
-                    <InvoiceItem id="INV-2024-002" date="May 12, 2024" amount="250.000 VND" />
-                    <InvoiceItem id="INV-2024-003" date="May 11, 2024" amount="$2,400.00" />
+                    {loading ? (
+                        <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 16 }} />
+                    ) : invoices.length === 0 ? (
+                        <Text style={{ textAlign: 'center', color: '#717783', marginTop: 16 }}>
+                            Chưa có hóa đơn trong kỳ này
+                        </Text>
+                    ) : (
+                        invoices.map((hd) => (
+                            <InvoiceItem
+                                key={hd.maphieuthue}
+                                id={hd.maphieuthue}
+                                date={String(hd.ngaylap ?? '').slice(0, 10)}
+                                amount={fmtVND(hd.tongtienphieuthue)}
+                            />
+                        ))
+                    )}
                 </View>
 
             </ScrollView>
@@ -229,11 +284,9 @@ const InvoiceItem = ({ id, date, amount }: { id: string, date: string, amount: s
                 <Text style={styles.invoiceAmount}>{amount}</Text>
                 <TouchableOpacity 
                     style={styles.detailsBadge} 
-                    onPress={() => navigation.navigate('AdminInvoiceDetail', { 
-                        invoiceId: id, 
+                    onPress={() => navigation.navigate('AdminInvoiceDetail', {
+                        maphieuthue: id,
                         flowType: 'COMPLETED',
-                        hasEquipment: true, 
-                        hasExtraFee: false 
                     })}
                 >
                     <Text style={styles.detailsText}>Chi tiết</Text>
@@ -249,14 +302,18 @@ const styles = StyleSheet.create({
         backgroundColor: '#F9F9FC',
     },
     header: {
-        paddingTop: 50,
-        height: 110,
+        height: 64,
         backgroundColor: '#59A2FF',
-        justifyContent: 'center',
+        flexDirection: 'row',
         alignItems: 'center',
+        paddingHorizontal: 16,
         borderBottomWidth: 1,
         borderBottomColor: '#F4F4F5',
     } as ViewStyle,
+    backBtn: {
+        padding: 4,
+        marginRight: 8,
+    },
     headerTitle: {
         color: 'white',
         fontSize: 20,

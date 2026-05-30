@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,17 +9,34 @@ import {
   Image,
   Alert,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { adminHoatDongService } from '../../services/admin/hoatdong.service';
 
 const XacNhanChoThueDungCu: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { invoiceId } = route.params || {};
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleConfirm = () => {
-    navigation.navigate('InvoiceDetail', { invoiceId, flowType: 'RETURN_EQUIPMENT' });
+  const handleConfirm = async () => {
+    setSubmitting(true);
+    try {
+      const success = await adminHoatDongService.choThueDungCu(invoiceId);
+      if (success) {
+        Alert.alert('Thành công', 'Đã xác nhận cho thuê dụng cụ!', [
+          { text: 'OK', onPress: () => navigation.navigate('InvoiceDetail', { invoiceId, flowType: 'RETURN_EQUIPMENT' }) },
+        ]);
+      } else {
+        Alert.alert('Lỗi', 'Không thể xác nhận cho thuê dụng cụ.');
+      }
+    } catch {
+      Alert.alert('Lỗi', 'Đã xảy ra lỗi khi xác nhận.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const equipmentList = [

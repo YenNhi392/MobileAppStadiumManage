@@ -10,19 +10,41 @@ import {
     KeyboardAvoidingView,
     ScrollView,
     StatusBar,
+    Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
+import { loaiTheThaoService } from '../../services/superadmin/loai.service';
 
 const AdminSportTypeAdd = () => {
     const navigation = useNavigation();
     const [sportName, setSportName] = useState('');
     const [note, setNote] = useState('');
+    const [saving, setSaving] = useState(false);
 
-    const handleSave = () => {
-        // Xử lý lưu dữ liệu ở đây
-        console.log('Saving:', { sportName, note });
-        navigation.goBack();
+    const handleSave = async () => {
+        if (!sportName.trim()) {
+            Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên loại thể thao.');
+            return;
+        }
+        try {
+            setSaving(true);
+            const ok = await loaiTheThaoService.create({
+                tenloaithethao: sportName.trim(),
+                ghichu: note.trim() || undefined,
+            });
+            if (ok) {
+                Alert.alert('Thành công', 'Thêm loại thể thao thành công!', [
+                    { text: 'OK', onPress: () => navigation.goBack() },
+                ]);
+            } else {
+                Alert.alert('Lỗi', 'Không thể thêm loại thể thao.');
+            }
+        } catch {
+            Alert.alert('Lỗi', 'Có lỗi xảy ra.');
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -83,12 +105,13 @@ const AdminSportTypeAdd = () => {
                     {/* Action Buttons */}
                     <View style={styles.buttonContainer}>
                         {/* Lưu Button */}
-                        <TouchableOpacity 
-                            style={styles.saveButton} 
+                        <TouchableOpacity
+                            style={[styles.saveButton, saving && { opacity: 0.7 }]}
                             onPress={handleSave}
                             activeOpacity={0.8}
+                            disabled={saving}
                         >
-                            <Text style={styles.saveButtonText}>LƯU LOẠI THỂ THAO</Text>
+                            <Text style={styles.saveButtonText}>{saving ? 'ĐANG LƯU...' : 'LƯU LOẠI THỂ THAO'}</Text>
                         </TouchableOpacity>
 
                         {/* Hủy Button */}
