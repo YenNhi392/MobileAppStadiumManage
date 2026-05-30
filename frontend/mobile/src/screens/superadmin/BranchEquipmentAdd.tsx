@@ -17,13 +17,17 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
+import { dungcuService } from '../../services/superadmin/dungcu.service';
 
 const { width } = Dimensions.get('window');
 
 const BranchEquipmentAdd: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const branchId = route.params?.branchId;
+  const [saving, setSaving] = useState(false);
 
   // --- 1. State quản lý Form ---
   const [equipmentName, setEquipmentName] = useState('');
@@ -75,14 +79,40 @@ const BranchEquipmentAdd: React.FC = () => {
     ]);
   };
 
-
+  const handleSave = async () => {
+    if (!equipmentName.trim()) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên dụng cụ.');
+      return;
+    }
+    try {
+      setSaving(true);
+      const ok = await dungcuService.create({
+        tenloaidc: equipmentName.trim(),
+        tenloaithethao: sportType,
+        macs: branchId || '',
+        dongiachothue: price ? Number(String(price).replace(/\D/g, '')) : 0,
+        hinhanh: imageUrl || undefined,
+      });
+      if (ok) {
+        Alert.alert('Thành công', 'Thêm dụng cụ thành công!', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+      } else {
+        Alert.alert('Lỗi', 'Không thể thêm dụng cụ.');
+      }
+    } catch {
+      Alert.alert('Lỗi', 'Có lỗi xảy ra khi thêm dụng cụ.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Header Bar */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-left" size={26} color="white" />
+          <Icon name="arrow-left" size={26} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>NHẬP DỤNG CỤ</Text>
         <View style={{ width: 40 }} />
@@ -200,8 +230,13 @@ const BranchEquipmentAdd: React.FC = () => {
 
         {/* 4. Nút hành động */}
         <View style={styles.bottomActions}>
-          <TouchableOpacity style={styles.saveBtn} activeOpacity={0.8}>
-            <Text style={styles.saveBtnText}>LƯU DỤNG CỤ</Text>
+          <TouchableOpacity
+            style={[styles.saveBtn, saving && { opacity: 0.7 }]}
+            activeOpacity={0.8}
+            disabled={saving}
+            onPress={handleSave}
+          >
+            <Text style={styles.saveBtnText}>{saving ? 'ĐANG LƯU...' : 'LƯU DỤNG CỤ'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

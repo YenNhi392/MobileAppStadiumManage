@@ -92,7 +92,10 @@ const LoginScreen: React.FC = () => {
 
       const role = String(response?.data?.role ?? '').toLowerCase();
       const userId = String(response?.data?.profile?.userid ?? '');
-      setAuthSession({ userId, role });
+      const macs = String(response?.data?.profile?.macs ?? '');
+      const hovaten = String(response?.data?.profile?.hovaten ?? '');
+      const hinhanh = String(response?.data?.profile?.hinhanh ?? '');
+      setAuthSession({ userId, role, macs, hovaten, hinhanh });
       if (role === 'superadmin') {
         navigation.navigate('MainApp');
         return;

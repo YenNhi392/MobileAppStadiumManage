@@ -13,6 +13,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import Icon from 'react-native-vector-icons/Feather'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
 import { PROVINCE_NAMES, PROVINCES_DATA } from '../../data/vietnamLocations'

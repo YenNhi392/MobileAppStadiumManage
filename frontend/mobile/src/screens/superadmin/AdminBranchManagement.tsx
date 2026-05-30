@@ -1,19 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   TextInput,
   Image,
   StatusBar,
   Dimensions,
   Platform,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { facilityService } from '../../services/superadmin/facility.service';
 
 const { width } = Dimensions.get('window');
 
@@ -65,7 +68,7 @@ const StatCard: React.FC<StatCardProps> = ({
  * Thẻ hiển thị từng cơ sở
  * Đã sửa: Status Badge ôm khít nội dung (Hug content)
  */
-const BranchItem: React.FC<{ item: Branch }> = ({ item }) => {
+const BranchItem: React.FC<{ item: Branch; onDelete: (id: string) => void }> = ({ item, onDelete }) => {
   const navigation = useNavigation<any>();
   const isAvailable = item.status === 'ACTIVE';
   
@@ -83,13 +86,12 @@ const BranchItem: React.FC<{ item: Branch }> = ({ item }) => {
             </View>
           </View>
           
-          {/* Badge ôm khít nội dung nhờ alignSelf: 'flex-start' */}
           <View style={[
             styles.statusBadge, 
             { backgroundColor: isAvailable ? 'rgba(16, 110, 0, 0.1)' : '#FFD3CE' }
           ]}>
             <Text style={[styles.statusText, { color: isAvailable ? '#106E00' : '#7A5955' }]}>
-              {item.status}
+              {isAvailable ? 'Hoạt động' : 'Bảo trì'}
             </Text>
           </View>
         </View>
@@ -98,7 +100,7 @@ const BranchItem: React.FC<{ item: Branch }> = ({ item }) => {
           <TouchableOpacity style={styles.viewBtn} onPress={() => navigation.navigate('BranchDetail', { branchId: item.id })}>
             <Text style={styles.viewBtnText}>Chi tiết</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.deleteBtn}>
+          <TouchableOpacity style={styles.deleteBtn} onPress={() => onDelete(item.id)}>
             <Icon name="trash-2" size={16} color="#BA1A1A" />
           </TouchableOpacity>
         </View>
@@ -110,47 +112,71 @@ const BranchItem: React.FC<{ item: Branch }> = ({ item }) => {
 // --- Main Component ---
 
 const AdminBranchManagement: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const [search, setSearch] = useState('');
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const branches: Branch[] = [
-    {
-      id: '1',
-      name: 'Elite Soccer Arena',
-      location: 'Downtown District',
-      status: 'ACTIVE',
-      image: 'https://placehold.co/80x80',
-    },
-    {
-      id: '2',
-      name: 'Hoops Hub Central',
-      location: 'North Side',
-      status: 'MAINTENANCE',
-      image: 'https://placehold.co/80x80',
-    },
-    {
-      id: '3',
-      name: 'Grand Slam Courts',
-      location: 'The Valley',
-      status: 'ACTIVE',
-      image: 'https://placehold.co/80x80',
-    },
-  ];
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await facilityService.getFacilities();
+      setBranches(data.map(f => ({
+        id: f.id,
+        name: f.name,
+        location: f.address || '',
+        status: f.status === 'MAINTENANCE' ? 'MAINTENANCE' as const : 'ACTIVE' as const,
+        image: f.imageUrl || 'https://placehold.co/80x80',
+      })));
+    } catch {
+      // keep empty
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => { fetchData(); }, [fetchData]));
+
+  const handleDelete = (id: string) => {
+    const branch = branches.find(b => b.id === id);
+    Alert.alert('Xác nhận xóa', `Bạn có chắc muốn xóa "${branch?.name}"?`, [
+      { text: 'Hủy', style: 'cancel' },
+      {
+        text: 'Xóa', style: 'destructive',
+        onPress: async () => {
+          const ok = await facilityService.deleteFacility(id);
+          if (ok) fetchData();
+          else Alert.alert('Lỗi', 'Không thể xóa cơ sở.');
+        },
+      },
+    ]);
+  };
+
+  const filteredBranches = branches.filter(b =>
+    b.name.toLowerCase().includes(search.toLowerCase()) ||
+    b.location.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const totalCount = branches.length;
+  const activeCount = branches.filter(b => b.status === 'ACTIVE').length;
+  const maintenanceCount = branches.filter(b => b.status === 'MAINTENANCE').length;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
       {/* 1. Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>QUẢN LÝ CƠ SỞ</Text>
         <View style={{ width: 40 }} /> 
       </View>
 
-      <ScrollView 
+      <ScrollView
+        style={styles.scrollArea}
         contentContainerStyle={styles.scrollBody}
         showsVerticalScrollIndicator={false}
       >
@@ -158,7 +184,7 @@ const AdminBranchManagement: React.FC = () => {
         <View style={styles.statsContainer}>
           <StatCard 
             label="TỔNG SỐ" 
-            value="12" 
+            value={totalCount} 
             iconName="database"
             iconColor="#005FAF" 
             topBorderColor="#59A2FF" 
@@ -166,15 +192,15 @@ const AdminBranchManagement: React.FC = () => {
           />
           <StatCard 
             label="HOẠT ĐỘNG" 
-            value="10" 
+            value={activeCount} 
             iconName="activity"
             iconColor="#33FF41" 
             topBorderColor="#7CFA85" 
           />
           <StatCard 
-            label="MỚI" 
-            value="2" 
-            iconName="plus-circle"
+            label="BẢO TRÌ" 
+            value={maintenanceCount} 
+            iconName="tool"
             iconColor="#BA1A1A" 
             topBorderColor="#BA1A1A" 
           />
@@ -208,20 +234,28 @@ const AdminBranchManagement: React.FC = () => {
 
         {/* 5. Branch List */}
         <View style={styles.listContainer}>
-          {branches.map(item => (
-            <BranchItem key={item.id} item={item} />
-          ))}
+          {loading ? (
+            <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 20 }} />
+          ) : filteredBranches.length === 0 ? (
+            <Text style={{ textAlign: 'center', color: '#717783', marginTop: 20 }}>
+              {search ? 'Không tìm thấy cơ sở' : 'Chưa có cơ sở nào'}
+            </Text>
+          ) : (
+            filteredBranches.map(item => (
+              <BranchItem key={item.id} item={item} onDelete={handleDelete} />
+            ))
+          )}
         </View>
 
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F9FC',
+    backgroundColor: '#59A2FF',
   },
   header: {
     height: 64,
@@ -241,6 +275,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: 'Lexend',
     fontWeight: '700',
+  },
+  scrollArea: {
+    flex: 1,
+    backgroundColor: '#F9F9FC',
   },
   scrollBody: {
     paddingHorizontal: 20,

@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import Icon from 'react-native-vector-icons/Feather'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
@@ -114,18 +115,13 @@ export function SelfAccountEditScreen({ navigation }: Props) {
     <SafeAreaView style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top, minHeight: 64 + insets.top }]}>
         <Pressable style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={12}>
-          <Image source={require('../../assets/icon/arrow.png')} style={styles.backIcon} />
+          <Icon name="arrow-left" size={22} color="white" />
         </Pressable>
         <Text style={styles.headerTitle}>CHỈNH SỬA THÔNG TIN</Text>
         <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} decelerationRate="normal">
-        <Pressable style={styles.uploadBox}>
-          <Image source={require('../../assets/icon/picture.png')} style={styles.uploadIcon} />
-          <Text style={styles.uploadText}>Thêm hình ảnh</Text>
-        </Pressable>
-
         <View style={styles.formCard}>
           <Field
             label="HỌ VÀ TÊN"
@@ -257,24 +253,6 @@ const styles = StyleSheet.create({
   },
   headerSpacer: { width: 40 },
   content: { paddingHorizontal: 20, paddingTop: 26, paddingBottom: 132, gap: 14 },
-  uploadBox: {
-    height: 192,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: '#c1c6d4',
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  uploadIcon: { width: 30, height: 30, tintColor: '#586172', marginBottom: 8 },
-  uploadText: {
-    color: '#414752',
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-  },
   formCard: {
     backgroundColor: '#fff',
     borderRadius: 16,

@@ -11,44 +11,55 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { hoatDongService } from '../../services/superadmin/hoatdong.service';
 
 const BranchThanhToanPhatSinh: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { invoiceId } = route.params || {};
+  const maphieuthue = route.params?.maphieuthue ?? route.params?.invoiceId;
+  const invoiceId = maphieuthue;
+  const soTien = Number(route.params?.soTien ?? 0);
 
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'qr'>('cash');
   const [proofUploaded, setProofUploaded] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const costItems = [
     { label: 'vợt Tennis', amount: '300,000 đ' },
     { label: 'bóng Tennis', amount: '150,000 đ' },
   ];
 
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = async () => {
     if (paymentMethod === 'qr' && !proofUploaded) {
       Alert.alert('Thông báo', 'Vui lòng tải ảnh minh chứng chuyển khoản trước khi xác nhận.');
       return;
     }
+    if (!maphieuthue) {
+      Alert.alert('Lỗi', 'Thiếu mã phiếu thuê.');
+      return;
+    }
 
-    Alert.alert(
-      'Thành công',
-      'Đã xác nhận thanh toán thành công!',
-      [
-        {
-          text: 'OK',
-          onPress: () => {
-            // Navigate to InvoiceDetail (flow COMPLETED)
-            navigation.navigate('BranchAdminInvoiceDetail', { 
-              invoiceId, 
-              flowType: 'COMPLETED',
-              hasEquipment: true, 
-              hasExtraFee: true 
-            });
-          },
-        },
-      ],
-    );
+    setSaving(true);
+    // Trả dụng cụ + ghi nhận tiền phát sinh, hoàn tất phiếu
+    await hoatDongService.traDungCu(maphieuthue);
+    const ok = await hoatDongService.thanhToanPhatSinh(maphieuthue, soTien);
+    setSaving(false);
+
+    if (!ok) {
+      Alert.alert('Lỗi', 'Không thể xác nhận thanh toán.');
+      return;
+    }
+
+    Alert.alert('Thành công', 'Đã xác nhận thanh toán thành công!', [
+      {
+        text: 'OK',
+        onPress: () =>
+          navigation.navigate('AdminInvoiceDetail', {
+            maphieuthue,
+            flowType: 'COMPLETED',
+          }),
+      },
+    ]);
   };
 
   const handleUploadProof = () => {
@@ -62,7 +73,7 @@ const BranchThanhToanPhatSinh: React.FC = () => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>THANH TOÁN PHÁT SINH</Text>
         <View style={{ width: 40 }} />
@@ -187,8 +198,8 @@ const BranchThanhToanPhatSinh: React.FC = () => {
 
       {/* Footer Button */}
       <View style={styles.bottomBtnContainer}>
-        <TouchableOpacity style={styles.confirmBtn} activeOpacity={0.8} onPress={handleConfirmPayment}>
-          <Text style={styles.confirmBtnText}>XÁC NHẬN THANH TOÁN</Text>
+        <TouchableOpacity style={[styles.confirmBtn, saving && { opacity: 0.7 }]} activeOpacity={0.8} onPress={handleConfirmPayment} disabled={saving}>
+          <Text style={styles.confirmBtnText}>{saving ? 'ĐANG XỬ LÝ...' : 'XÁC NHẬN THANH TOÁN'}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

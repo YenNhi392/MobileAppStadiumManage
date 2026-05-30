@@ -163,6 +163,18 @@ export const getCourtsByFacilityId = async (facilityId: string) => {
   });
 };
 
+// Lay chi tiet 1 co so
+export const getCosoById = async (maCS: string) => {
+  const { data, error } = await supabase
+    .from("coso")
+    .select("*")
+    .eq("macs", maCS)
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
 // Them moi
 export const createCoso = async (coso: ICoso) => {
   const macs = await generateNextCosoId();

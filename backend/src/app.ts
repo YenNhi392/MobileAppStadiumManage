@@ -5,8 +5,16 @@ import { errorHandler } from "./middlewares/errorhandler.js";
 import { authRoutes } from "./routes/general/auth.routes.js";
 import { superAdminAdminAccountRoutes } from "./routes/superadmin/adminaccount.routes.js";
 import superAdminCosoRoutes from "./routes/superadmin/coso.route.js";
+import superAdminSanRoute from "./routes/superadmin/san.route";
+import superAdminDungCuRoute from "./routes/superadmin/dungcu.route";
+import { loaiTheThaoRouter, loaiDungCuRouter } from "./routes/superadmin/loai.route";
+import superAdminDoanhThuRoute from "./routes/superadmin/doanhthu.route";
+import superAdminHoatDongRoute from "./routes/superadmin/hoatdong.route";
+import superAdminPhieuNhapRoute from "./routes/superadmin/phieunhap.route";
 import sanRoute from "./routes/admin/san.route";
-import dungcuRoute from "./routes/admin/dungcu.route.js";
+import adminDungCuRoute from "./routes/admin/dungcu.route";
+import adminDoanhThuRoute from "./routes/admin/doanhthu.route";
+import adminHoatDongRoute from "./routes/admin/hoatdong.route";
 import datSanCustomerRoute from "./routes/customer/datsan.route";
 import uploadRoute from "./routes/general/upload.route";
 import cosoRoute from "./routes/customer/coso.route";
@@ -35,8 +43,17 @@ export function createApp() {
   app.use("/superadmin/adminaccounts", superAdminAdminAccountRoutes);
 
   app.use("/superadmin/coso", superAdminCosoRoutes);
+  app.use("/superadmin/san", superAdminSanRoute);
+  app.use("/superadmin/dungcu", superAdminDungCuRoute);
+  app.use("/superadmin/loaithethao", loaiTheThaoRouter);
+  app.use("/superadmin/loaidungcu", loaiDungCuRouter);
+  app.use("/superadmin/doanhthu", superAdminDoanhThuRoute);
+  app.use("/superadmin/hoatdong", superAdminHoatDongRoute);
+  app.use("/superadmin/phieunhap", superAdminPhieuNhapRoute);
   app.use("/admin/san", sanRoute);
-  app.use("/admin/dungcu", dungcuRoute);
+  app.use("/admin/dungcu", adminDungCuRoute);
+  app.use("/admin/doanhthu", adminDoanhThuRoute);
+  app.use("/admin/hoatdong", adminHoatDongRoute);
 
   app.use("/customer/datsan", datSanCustomerRoute);
   app.use("/customer/coso", cosoRoute);

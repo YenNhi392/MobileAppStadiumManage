@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import Icon from 'react-native-vector-icons/Feather'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { facilityService } from '../../services/superadmin/facility.service'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
@@ -209,7 +210,7 @@ export function AdminAccountCreateFormScreen({ navigation, route }: Props) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Pressable style={styles.backButton} onPress={handleBack} hitSlop={12}>
-          <Image source={require('../../assets/icon/arrow.png')} style={styles.backIcon} />
+          <Icon name="arrow-left" size={22} color="white" />
         </Pressable>
         <Text style={styles.headerTitle}>
           {isEditMode ? 'CHỈNH SỬA TÀI KHOẢN' : 'THÊM TÀI KHOẢN'}

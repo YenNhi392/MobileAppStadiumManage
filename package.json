@@ -2,7 +2,9 @@
   "scripts": {
     "android": "cd frontend/mobile && npm run android",
     "ios": "cd frontend/mobile && npm run ios",
-    "start": "cd frontend/mobile && npm run start"
+    "start": "cd frontend/mobile && npm run start",
+    "dev:backend": "cd backend && npm run dev",
+    "dev": "npx -y concurrently \"npm run dev:backend\" \"npm start\" \"npm run android\""
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",

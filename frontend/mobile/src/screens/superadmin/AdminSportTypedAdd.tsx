@@ -11,67 +11,39 @@ import {
     ScrollView,
     StatusBar,
     Alert,
-    ActivityIndicator
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
+import { loaiTheThaoService } from '../../services/superadmin/loai.service';
 
 const AdminSportTypeAdd = () => {
     const navigation = useNavigation();
     const [sportName, setSportName] = useState('');
     const [note, setNote] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
-
-    const API_URL = 'http://10.0.2.2:3000/superadmin/loaithethao';
+    const [saving, setSaving] = useState(false);
 
     const handleSave = async () => {
-        // Kiểm tra không cho để trống tên
         if (!sportName.trim()) {
-            Alert.alert('Lỗi nhập liệu', 'Vui lòng nhập tên loại thể thao!');
+            Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên loại thể thao.');
             return;
         }
-
-        setIsLoading(true);
-
         try {
-            // Tự động sinh Mã loại thể thao (VD: LT + 4 số ngẫu nhiên)
-            const random4Digits = Math.floor(1000 + Math.random() * 9000);
-            const generatedMaLoai = "LT" + random4Digits.toString();
-
-            // Chuẩn bị dữ liệu gửi 
-            const payload = {
-                maloaithethao: generatedMaLoai,
+            setSaving(true);
+            const ok = await loaiTheThaoService.create({
                 tenloaithethao: sportName.trim(),
-                ghichu: note.trim() === '' ? null : note.trim() 
-            };
-
-            // Gọi API
-            const response = await fetch(API_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(payload),
+                ghichu: note.trim() || undefined,
             });
-
-            const data = await response.json();
-
-            // Xử lý kết quả
-            if (response.ok) {
-                Alert.alert('Thành công', 'Đã thêm loại thể thao mới!', [
-                    { 
-                        text: 'OK', 
-                        onPress: () => navigation.goBack() 
-                    }
+            if (ok) {
+                Alert.alert('Thành công', 'Thêm loại thể thao thành công!', [
+                    { text: 'OK', onPress: () => navigation.goBack() },
                 ]);
             } else {
-                Alert.alert('Lỗi', data.message || 'Không thể thêm loại thể thao');
+                Alert.alert('Lỗi', 'Không thể thêm loại thể thao.');
             }
-        } catch (error) {
-            console.error('Lỗi khi lưu:', error);
-            Alert.alert('Lỗi mạng', 'Không thể kết nối đến Server');
+        } catch {
+            Alert.alert('Lỗi', 'Có lỗi xảy ra.');
         } finally {
-            setIsLoading(false);
+            setSaving(false);
         }
     };
 
@@ -133,17 +105,13 @@ const AdminSportTypeAdd = () => {
                     {/* Action Buttons */}
                     <View style={styles.buttonContainer}>
                         {/* Lưu Button */}
-                        <TouchableOpacity 
-                            style={[styles.saveButton, isLoading && { opacity: 0.7 }]} 
+                        <TouchableOpacity
+                            style={[styles.saveButton, saving && { opacity: 0.7 }]}
                             onPress={handleSave}
                             activeOpacity={0.8}
-                            disabled={isLoading} // Khóa nút khi đang gửi API
+                            disabled={saving}
                         >
-                            {isLoading ? (
-                                <ActivityIndicator color="white" />
-                            ) : (
-                                <Text style={styles.saveButtonText}>LƯU LOẠI THỂ THAO</Text>
-                            )}
+                            <Text style={styles.saveButtonText}>{saving ? 'ĐANG LƯU...' : 'LƯU LOẠI THỂ THAO'}</Text>
                         </TouchableOpacity>
 
                         {/* Hủy Button */}
@@ -151,7 +119,6 @@ const AdminSportTypeAdd = () => {
                             style={styles.cancelButton} 
                             onPress={() => navigation.goBack()}
                             activeOpacity={0.8}
-                            disabled={isLoading} // Khóa nút hủy nếu đang lưu
                         >
                             <Text style={styles.cancelButtonText}>HỦY</Text>
                         </TouchableOpacity>

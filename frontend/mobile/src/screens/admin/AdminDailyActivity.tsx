@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,41 +9,64 @@ import {
   TextInput,
   Image,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { adminHoatDongService, HoatDongItem } from '../../services/admin/hoatdong.service';
 
 const AdminDailyActivity: React.FC = () => {
   const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [tongKhach, setTongKhach] = useState(0);
+  const [activityList, setActivityList] = useState<HoatDongItem[]>([]);
   const navigation = useNavigation<any>();
 
-  // Data with flow state
-  const [activityList, setActivityList] = useState([
-    { id: 1, court: 'Tên sân con 1', orderId: '#11111', time: '12:00 - 13:00', date: '25/05/2026', hasEquipment: false, status: 'pending_checkin' },
-    { id: 2, court: 'Tên sân con 2', orderId: '#22222', time: '3:00 - 6:00', date: '25/05/2026', hasEquipment: true, status: 'pending_checkin' },
-    { id: 3, court: 'Tên sân con 3', orderId: '#33333', time: '02:00 - 17:00', date: '25/05/2026', hasEquipment: true, status: 'renting' },
-    { id: 4, court: 'Tên sân con 4', orderId: '#44444', time: '08:00 - 09:00', date: '25/05/2026', hasEquipment: false, status: 'completed' },
-  ]);
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const result = await adminHoatDongService.getDanhSach();
+      setActivityList(result.items);
+      setTongKhach(result.tongKhach);
+    } catch (e) {
+      console.error('Lỗi khi tải hoạt động:', e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const handleActivityPress = (item: any) => {
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [fetchData]),
+  );
+
+  const handleActivityPress = (item: HoatDongItem) => {
     if (item.status === 'pending_checkin') {
-      navigation.navigate('InvoiceDetail', { 
-        invoiceId: item.orderId, 
-        flowType: item.hasEquipment ? 'CONFIRM_RENTAL' : 'CHECK_IN' 
+      navigation.navigate('InvoiceDetail', {
+        invoiceId: item.orderId,
+        flowType: item.hasEquipment ? 'CONFIRM_RENTAL' : 'CHECK_IN',
       });
     } else if (item.status === 'renting') {
-      navigation.navigate('InvoiceDetail', { 
-        invoiceId: item.orderId, 
-        flowType: 'RETURN_EQUIPMENT' 
+      navigation.navigate('InvoiceDetail', {
+        invoiceId: item.orderId,
+        flowType: 'RETURN_EQUIPMENT',
       });
     } else if (item.status === 'completed') {
-      navigation.navigate('InvoiceDetail', { 
-        invoiceId: item.orderId, 
+      navigation.navigate('InvoiceDetail', {
+        invoiceId: item.orderId,
         flowType: 'COMPLETED',
-        hasEquipment: item.hasEquipment 
+        hasEquipment: item.hasEquipment,
       });
     }
   };
+
+  // Filter bằng search text
+  const filtered = activityList.filter(
+    (item) =>
+      item.court.toLowerCase().includes(search.toLowerCase()) ||
+      item.orderId.toLowerCase().includes(search.toLowerCase()),
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -58,7 +81,7 @@ const AdminDailyActivity: React.FC = () => {
         <View style={styles.summaryContainer}>
           <View style={styles.totalCard}>
             <Text style={styles.totalLabel}>TỔNG KHÁCH HÀNG</Text>
-            <Text style={styles.totalValue}>100</Text>
+            <Text style={styles.totalValue}>{tongKhach}</Text>
           </View>
         </View>
 
@@ -73,9 +96,9 @@ const AdminDailyActivity: React.FC = () => {
               value={search}
               onChangeText={setSearch}
             />
-            <TouchableOpacity style={styles.filterBtn}>
-              <Icon name="sliders" size={16} color="#005CA9" />
-              <Text style={styles.filterText}>Lọc</Text>
+            <TouchableOpacity style={styles.filterBtn} onPress={fetchData}>
+              <Icon name="refresh-cw" size={16} color="#005CA9" />
+              <Text style={styles.filterText}>Tải lại</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -85,42 +108,89 @@ const AdminDailyActivity: React.FC = () => {
           <Text style={styles.sectionTitle}>Danh sách đặt sân hôm nay</Text>
         </View>
 
-        {/* Activity List */}
-        <View style={styles.listContainer}>
-          {activityList.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={styles.activityCard}
-              onPress={() => handleActivityPress(item)}
-            >
-              {/* Thumbnail Image */}
-              <View style={styles.imageFrame}>
-                <Image source={{ uri: 'https://placehold.co/80x80' }} style={styles.courtImg} />
-              </View>
+        {/* Loading Indicator */}
+        {loading ? (
+          <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 40 }} />
+        ) : filtered.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Icon name="inbox" size={48} color="#C1C6D4" />
+            <Text style={styles.emptyText}>Không có hoạt động nào hôm nay</Text>
+          </View>
+        ) : (
+          /* Activity List */
+          <View style={styles.listContainer}>
+            {filtered.map((item, index) => (
+              <TouchableOpacity
+                key={`${item.orderId}-${index}`}
+                style={styles.activityCard}
+                onPress={() => handleActivityPress(item)}
+              >
+                {/* Thumbnail Image */}
+                <View style={styles.imageFrame}>
+                  <Image
+                    source={{ uri: item.image || 'https://placehold.co/80x80' }}
+                    style={styles.courtImg}
+                  />
+                </View>
 
-              {/* Info Column */}
-              <View style={styles.infoContainer}>
-                <Text style={styles.courtName}>{item.court}</Text>
-                <Text style={styles.orderIdText}>Mã đơn: {item.orderId}</Text>
+                {/* Info Column */}
+                <View style={styles.infoContainer}>
+                  <Text style={styles.courtName}>{item.court}</Text>
+                  <Text style={styles.orderIdText}>Mã đơn: {item.orderId}</Text>
 
-                {/* Badges Row */}
-                <View style={styles.badgesRow}>
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{item.time}</Text>
-                  </View>
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{item.date}</Text>
+                  {/* Badges Row */}
+                  <View style={styles.badgesRow}>
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{item.time}</Text>
+                    </View>
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{item.date}</Text>
+                    </View>
+                    {/* Status badge */}
+                    <View
+                      style={[
+                        styles.statusBadge,
+                        {
+                          backgroundColor:
+                            item.status === 'completed'
+                              ? '#C6FFCA'
+                              : item.status === 'renting'
+                              ? '#FFF3CD'
+                              : '#E8F2FF',
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.statusBadgeText,
+                          {
+                            color:
+                              item.status === 'completed'
+                                ? '#33663D'
+                                : item.status === 'renting'
+                                ? '#856404'
+                                : '#005CA9',
+                          },
+                        ]}
+                      >
+                        {item.status === 'completed'
+                          ? 'Hoàn thành'
+                          : item.status === 'renting'
+                          ? 'Đang thuê'
+                          : 'Chờ check-in'}
+                      </Text>
+                    </View>
                   </View>
                 </View>
-              </View>
 
-              {/* Action Button */}
-              <View style={styles.actionBtn}>
-                <Icon name="chevron-right" size={16} color="#717783" />
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
+                {/* Action Button */}
+                <View style={styles.actionBtn}>
+                  <Icon name="chevron-right" size={16} color="#717783" />
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
       </ScrollView>
     </SafeAreaView>
@@ -184,7 +254,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'white',
-    borderRadius: 30, // Node 30
+    borderRadius: 30,
     paddingHorizontal: 16,
     height: 50,
     borderWidth: 1.5,
@@ -231,15 +301,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'white',
     padding: 16,
-    borderRadius: 20, // Exact 20 from Figma
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#D1D5DB', // Chuẩn Flat Design xám rõ ràng giống AdminSportEquipment
+    borderColor: '#D1D5DB',
   },
   imageFrame: {
     width: 80,
     height: 80,
-    backgroundColor: '#F1F5F9', // Exact
-    borderRadius: 12, // Exact
+    backgroundColor: '#F1F5F9',
+    borderRadius: 12,
     overflow: 'hidden',
     marginRight: 16,
   },
@@ -252,17 +322,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   courtName: {
-    fontSize: 16, // Exact 16
+    fontSize: 16,
     fontFamily: 'Lexend',
     color: '#1A1C1E',
-    fontWeight: '600', // Đậm một chút để nổi bật
+    fontWeight: '600',
     marginBottom: 2,
   },
   orderIdText: {
-    fontSize: 12, // Exact 12
+    fontSize: 12,
     fontFamily: 'Plus Jakarta Sans',
     color: '#94A3B8',
-    fontWeight: '500', // Exact 500
+    fontWeight: '500',
     marginBottom: 8,
   },
   badgesRow: {
@@ -271,8 +341,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   badge: {
-    backgroundColor: 'rgba(89, 162, 255, 0.1)', // Light blue background
-    borderRadius: 9999, // Pill shape
+    backgroundColor: 'rgba(89, 162, 255, 0.1)',
+    borderRadius: 9999,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -282,14 +352,36 @@ const styles = StyleSheet.create({
     fontFamily: 'Plus Jakarta Sans',
     fontWeight: '600',
   },
+  statusBadge: {
+    borderRadius: 9999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontFamily: 'Plus Jakarta Sans',
+    fontWeight: '700',
+  },
   actionBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#F4F4F5', // Exact
+    backgroundColor: '#F4F4F5',
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 8,
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  emptyText: {
+    fontSize: 16,
+    fontFamily: 'Plus Jakarta Sans',
+    fontWeight: '500',
+    color: '#94A3B8',
   },
 });
 

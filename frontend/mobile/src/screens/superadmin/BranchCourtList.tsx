@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,9 +11,11 @@ import {
   StatusBar,
   Dimensions,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { sanService, SanRecord } from '../../services/superadmin/san.service';
 
 const { width } = Dimensions.get('window');
 
@@ -83,15 +85,56 @@ const CourtItem: React.FC<CourtItemProps> = ({ item, onPress }) => {
 
 const BranchCourtList: React.FC = () => {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const branchId = route.params?.branchId;
   const [activeFilter, setActiveFilter] = useState('All');
   const [search, setSearch] = useState('');
+  const [courts, setCourts] = useState<CourtData[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const courts: CourtData[] = [
-    { id: '1', name: 'Sân Pickleball 1', type: 'Pickleball', size: '20m x 10m', status: 'ACTIVE', image: 'https://placehold.co/80x80' },
-    { id: '2', name: 'Sân Pickleball 2', type: 'Pickleball', size: '20m x 10m', status: 'ACTIVE', image: 'https://placehold.co/80x80' },
-    { id: '3', name: 'Sân Pickleball 3', type: 'Pickleball', size: '20m x 10m', status: 'MAINTENANCE', image: 'https://placehold.co/80x80' },
-    { id: '4', name: 'Sân Pickleball 4', type: 'Tennis', size: 'Tiêu chuẩn', status: 'ACTIVE', image: 'https://placehold.co/80x80' },
-  ];
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        try {
+          setLoading(true);
+          const data = await sanService.getAll(branchId ? { macs: branchId } : undefined);
+          if (!active) return;
+          setCourts(data.map((item: SanRecord) => {
+            const tt = (item.trangthai ?? '').toLowerCase();
+            const isMaintenance = tt.includes('bảo trì') || tt.includes('tạm');
+            return {
+              id: item.masan,
+              name: item.tensan,
+              type: item.tenloaithethao ?? 'Chung',
+              size: item.dongiathuesan
+                ? `${Number(item.dongiathuesan).toLocaleString()}đ`
+                : '',
+              status: isMaintenance ? 'MAINTENANCE' as const : 'ACTIVE' as const,
+              image: item.hinhanh || 'https://placehold.co/80x80',
+            };
+          }));
+        } catch {
+          // Keep empty list on error
+        } finally {
+          if (active) setLoading(false);
+        }
+      })();
+      return () => { active = false; };
+    }, [branchId])
+  );
+
+  const filteredCourts = courts.filter(item => {
+    const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase());
+    const matchesFilter = activeFilter === 'All'
+      || (activeFilter === 'Active' && item.status === 'ACTIVE')
+      || (activeFilter === 'Maintenance' && item.status === 'MAINTENANCE');
+    return matchesSearch && matchesFilter;
+  });
+
+  const totalCount = courts.length;
+  const activeCount = courts.filter(c => c.status === 'ACTIVE').length;
+  const maintenanceCount = courts.filter(c => c.status === 'MAINTENANCE').length;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -100,7 +143,7 @@ const BranchCourtList: React.FC = () => {
       {/* 1. Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>QUẢN LÝ SÂN CON</Text>
         <View style={{ width: 40 }} />
@@ -112,9 +155,9 @@ const BranchCourtList: React.FC = () => {
       >
         {/* 2. Stats Section */}
         <View style={styles.statsContainer}>
-          <StatCard label="TỔNG SỐ" value="12" iconColor="#005FAF" borderColor="#59A2FF" valueColor="#005FAF" />
-          <StatCard label="HOẠT ĐỘNG" value="10" iconColor="#33FF41" borderColor="#7CFA85" />
-          <StatCard label="BẢO TRÌ" value="2" iconColor="#BA1A1A" borderColor="#BA1A1A" />
+          <StatCard label="TỔNG SỐ" value={String(totalCount)} iconColor="#005FAF" borderColor="#59A2FF" valueColor="#005FAF" />
+          <StatCard label="HOẠT ĐỘNG" value={String(activeCount)} iconColor="#33FF41" borderColor="#7CFA85" />
+          <StatCard label="BẢO TRÌ" value={String(maintenanceCount)} iconColor="#BA1A1A" borderColor="#BA1A1A" />
         </View>
 
         {/* 3. Search & Filter Section */}
@@ -160,13 +203,21 @@ const BranchCourtList: React.FC = () => {
 
         {/* 5. Court List */}
         <View style={styles.listContainer} >
-          {courts.map(item => (
-            <CourtItem 
-              key={item.id} 
-              item={item} 
-              onPress={() => navigation.navigate('BranchCourtDetail', { courtId: item.id })} 
-            />
-          ))}
+          {loading ? (
+            <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 20 }} />
+          ) : filteredCourts.length === 0 ? (
+            <Text style={{ textAlign: 'center', color: '#717783', marginTop: 20 }}>
+              {search || activeFilter !== 'All' ? 'Không tìm thấy sân phù hợp' : 'Chưa có sân nào'}
+            </Text>
+          ) : (
+            filteredCourts.map(item => (
+              <CourtItem 
+                key={item.id} 
+                item={item} 
+                onPress={() => navigation.navigate('BranchCourtDetail', { courtId: item.id })} 
+              />
+            ))
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

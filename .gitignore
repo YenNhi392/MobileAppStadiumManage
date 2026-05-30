@@ -139,4 +139,6 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
->>>>>>> 484bf288c1b84d6f9c9f2307014a4bcb725c0176
+
+# MCP server config (chứa cấu hình kết nối, không commit)
+.mcp.json

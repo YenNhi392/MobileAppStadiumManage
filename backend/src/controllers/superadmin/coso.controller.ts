@@ -166,6 +166,26 @@ export const getDanhSachSanTheoCoSo = async (req: Request, res: Response) => {
   }
 };
 
+// API GET (chi tiet 1 co so)
+export const getChiTiet = async (req: Request, res: Response) => {
+  try {
+    const maCS = String(req.params.id ?? "").trim();
+    if (!maCS) {
+      res.status(400).json({ message: "Thiếu mã cơ sở" });
+      return;
+    }
+    const data = await cosoModel.getCosoById(maCS);
+    res.status(200).json({
+      message: "Lay chi tiet co so thanh cong",
+      data: getOperatingState(data),
+    });
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: "Loi khi lay chi tiet co so", error: error.message });
+  }
+};
+
 // API POST
 export const themCoso = async (req: Request, res: Response) => {
   try {

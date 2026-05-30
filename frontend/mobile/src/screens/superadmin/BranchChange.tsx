@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,20 +10,107 @@ import {
   StatusBar,
   Dimensions,
   Platform,
+  Alert,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { facilityService } from '../../services/superadmin/facility.service';
+import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
 
 const { width } = Dimensions.get('window');
 
 const BranchChange: React.FC = () => {
   const navigation = useNavigation();
+  const route = useRoute<any>();
+  const branchId = route.params?.branchId;
 
-  // --- States quản lý dữ liệu chỉnh sửa ---
-  const [branchName, setBranchName] = useState('Elite Sports Hub'); // Ví dụ dữ liệu cũ
-  const [address, setAddress] = useState('Số 1 Võ Văn Ngân, Thủ Đức, Hồ Chí Minh');
-  const [phone, setPhone] = useState('0123456789');
-  const [description, setDescription] = useState('Cơ sở thể thao hiện đại bậc nhất khu vực...');
+  const [branchName, setBranchName] = useState('');
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
+  const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [localImageUri, setLocalImageUri] = useState<string | undefined>(undefined);
+  const [isUploading, setIsUploading] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        try {
+          const data = await facilityService.getFacilityDetail(branchId);
+          if (active && data) {
+            setBranchName(data.name || '');
+            setAddress(data.address || '');
+            setPhone(data.hotline || '');
+            if (data.imageUrl) setImageUrl(data.imageUrl);
+          }
+        } catch { /* ignore */ }
+      })();
+      return () => { active = false; };
+    }, [branchId])
+  );
+
+  const handlePickImage = () => {
+    Alert.alert('Chọn ảnh', 'Bạn muốn lấy ảnh từ đâu?', [
+      {
+        text: 'Thư viện ảnh',
+        onPress: async () => {
+          const asset = await pickImageFromGallery();
+          if (!asset) return;
+          setLocalImageUri(asset.uri);
+          setIsUploading(true);
+          const result = await uploadImage('coso', asset);
+          setIsUploading(false);
+          if (result.success) setImageUrl(result.url);
+          else Alert.alert('Lỗi upload', result.error || 'Không thể upload ảnh.');
+        },
+      },
+      {
+        text: 'Chụp ảnh',
+        onPress: async () => {
+          const asset = await pickImageFromCamera();
+          if (!asset) return;
+          setLocalImageUri(asset.uri);
+          setIsUploading(true);
+          const result = await uploadImage('coso', asset);
+          setIsUploading(false);
+          if (result.success) setImageUrl(result.url);
+          else Alert.alert('Lỗi upload', result.error || 'Không thể upload ảnh.');
+        },
+      },
+      { text: 'Hủy', style: 'cancel' },
+    ]);
+  };
+
+  const handleSave = async () => {
+    if (!branchName.trim()) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên cơ sở.');
+      return;
+    }
+    try {
+      setSaving(true);
+      const ok = await facilityService.updateFacility(branchId, {
+        name: branchName.trim(),
+        address: address.trim(),
+        hotline: phone.trim(),
+        ...(imageUrl ? { imageUrl } : {}),
+      });
+      if (ok) {
+        Alert.alert('Thành công', 'Cập nhật cơ sở thành công!', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+      } else {
+        Alert.alert('Lỗi', 'Không thể cập nhật.');
+      }
+    } catch {
+      Alert.alert('Lỗi', 'Có lỗi xảy ra.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -32,7 +119,7 @@ const BranchChange: React.FC = () => {
       {/* 1. Header: CHỈNH SỬA CƠ SỞ */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <View style={styles.headerTitleWrapper}>
           <Text style={styles.headerTitle}>CHỈNH SỬA CƠ SỞ</Text>
@@ -44,11 +131,24 @@ const BranchChange: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         {/* 2. Box thay đổi hình ảnh */}
-        <TouchableOpacity style={styles.imagePickerBox} activeOpacity={0.7}>
-          <View style={styles.uploadIconWrapper}>
-            <Icon name="image" size={30} color="#414752" />
-          </View>
-          <Text style={styles.uploadText}>Thêm hình ảnh</Text>
+        <TouchableOpacity style={styles.imagePickerBox} activeOpacity={0.7} onPress={handlePickImage} disabled={isUploading}>
+          {localImageUri || imageUrl ? (
+            <>
+              <Image source={{ uri: localImageUri || imageUrl }} style={styles.uploadPreview} resizeMode="cover" />
+              {isUploading && (
+                <View style={styles.uploadOverlay}>
+                  <ActivityIndicator size="large" color="#fff" />
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              <View style={styles.uploadIconWrapper}>
+                <Icon name="image" size={30} color="#414752" />
+              </View>
+              <Text style={styles.uploadText}>Thêm hình ảnh</Text>
+            </>
+          )}
         </TouchableOpacity>
 
         {/* 3. Form Input Card */}
@@ -108,8 +208,8 @@ const BranchChange: React.FC = () => {
 
         {/* 4. Action Buttons */}
         <View style={styles.footerButtons}>
-          <TouchableOpacity style={styles.saveBtn} activeOpacity={0.8}>
-            <Text style={styles.saveBtnText}>LƯU CƠ SỞ</Text>
+          <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.7 }]} activeOpacity={0.8} onPress={handleSave} disabled={saving}>
+            <Text style={styles.saveBtnText}>{saving ? 'ĐANG LƯU...' : 'LƯU CƠ SỞ'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
@@ -180,6 +280,18 @@ const styles = StyleSheet.create({
   },
   uploadIconWrapper: {
     marginBottom: 8,
+  },
+  uploadPreview: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 14,
+  },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
   },
   uploadText: {
     color: '#414752',

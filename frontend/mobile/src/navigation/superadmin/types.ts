@@ -113,4 +113,7 @@ export type SuperAdminStackParamList = {
   AdminSportEquipmentAdd: undefined
   AdminCustomerType: undefined
   AdminCustomerTypeAdd: undefined
+  ImportSlips: undefined
+  ImportSlipAdd: undefined
+  ImportSlipDetail: { maphieunhap: string }
 }

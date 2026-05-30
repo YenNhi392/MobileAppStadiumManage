@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -6,24 +6,35 @@ import {
   TouchableOpacity,
   SafeAreaView,
   ScrollView,
-  Image,
   Alert,
   Platform,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { hoatDongService } from '../../services/superadmin/hoatdong.service';
 
 const BranchXacNhanChoThueDungCu: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { invoiceId } = route.params || {};
+  const maphieuthue = route.params?.maphieuthue ?? route.params?.invoiceId;
+  const invoiceId = maphieuthue;
+  const [saving, setSaving] = useState(false);
 
-  const handleConfirm = () => {
-    navigation.navigate('BranchAdminInvoiceDetail', { 
-      invoiceId, 
-      flowType: 'EQUIPMENT_RENTAL', 
-      hasEquipment: true, 
-    });
+  const handleConfirm = async () => {
+    if (!maphieuthue) {
+      Alert.alert('Lỗi', 'Thiếu mã phiếu thuê.');
+      return;
+    }
+    setSaving(true);
+    const ok = await hoatDongService.choThueDungCu(maphieuthue);
+    setSaving(false);
+    if (ok) {
+      Alert.alert('Thành công', 'Đã xác nhận cho thuê dụng cụ.', [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
+    } else {
+      Alert.alert('Lỗi', 'Không thể xác nhận. Vui lòng thử lại.');
+    }
   };
 
   const equipmentList = [
@@ -39,7 +50,7 @@ const BranchXacNhanChoThueDungCu: React.FC = () => {
           style={styles.backBtn}
           onPress={() => navigation.goBack()}
         >
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>XÁC NHẬN CHO THUÊ DỤNG CỤ</Text>
         <View style={{ width: 40 }} />
@@ -141,8 +152,8 @@ const BranchXacNhanChoThueDungCu: React.FC = () => {
 
       {/* Footer Action */}
       <View style={styles.bottomBtnContainer}>
-        <TouchableOpacity style={styles.confirmBtn} activeOpacity={0.8} onPress={handleConfirm}>
-          <Text style={styles.confirmBtnText}>CHECK IN</Text>
+        <TouchableOpacity style={[styles.confirmBtn, saving && { opacity: 0.7 }]} activeOpacity={0.8} onPress={handleConfirm} disabled={saving}>
+          <Text style={styles.confirmBtnText}>{saving ? 'ĐANG XỬ LÝ...' : 'XÁC NHẬN CHO THUÊ'}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

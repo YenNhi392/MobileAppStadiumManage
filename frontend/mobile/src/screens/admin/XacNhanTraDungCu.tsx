@@ -12,11 +12,13 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { adminHoatDongService } from '../../services/admin/hoatdong.service';
 
 const XacNhanTraDungCu: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { invoiceId } = route.params || {};
+  const [submitting, setSubmitting] = useState(false);
 
   // State for equipment items with sub-item statuses
   const [equipmentList, setEquipmentList] = useState([
@@ -66,25 +68,37 @@ const XacNhanTraDungCu: React.FC = () => {
     sum + e.items.reduce((s, i) => s + (i.status === 'damaged' ? (parseInt(i.cost) || 0) : 0), 0), 0
   );
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (hasDamaged) {
       // Navigate to ThanhToanPhatSinh
       navigation.navigate('ThanhToanPhatSinh', { invoiceId });
     } else {
-      // No damage - confirm and go to InvoiceDetail (flow COMPLETED)
-      Alert.alert(
-        'Thành công',
-        'Đã xác nhận trả dụng cụ thành công!',
-        [{ 
-          text: 'OK', 
-          onPress: () => navigation.navigate('InvoiceDetail', { 
-            invoiceId, 
-            flowType: 'COMPLETED',
-            hasEquipment: true, 
-            hasExtraFee: false 
-          }) 
-        }],
-      );
+      // No damage - call API to confirm return
+      setSubmitting(true);
+      try {
+        const success = await adminHoatDongService.traDungCu(invoiceId);
+        if (success) {
+          Alert.alert(
+            'Thành công',
+            'Đã xác nhận trả dụng cụ thành công!',
+            [{ 
+              text: 'OK', 
+              onPress: () => navigation.navigate('InvoiceDetail', { 
+                invoiceId, 
+                flowType: 'COMPLETED',
+                hasEquipment: true, 
+                hasExtraFee: false 
+              }) 
+            }],
+          );
+        } else {
+          Alert.alert('Lỗi', 'Không thể xác nhận trả dụng cụ.');
+        }
+      } catch {
+        Alert.alert('Lỗi', 'Đã xảy ra lỗi khi xác nhận.');
+      } finally {
+        setSubmitting(false);
+      }
     }
   };
 

@@ -12,11 +12,14 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { hoatDongService } from '../../services/superadmin/hoatdong.service';
 
 const BranchXacNhanTraDungCu: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { invoiceId } = route.params || {};
+  const maphieuthue = route.params?.maphieuthue ?? route.params?.invoiceId;
+  const invoiceId = maphieuthue;
+  const [saving, setSaving] = useState(false);
 
   // State for equipment items with sub-item statuses
   const [equipmentList, setEquipmentList] = useState([
@@ -66,25 +69,35 @@ const BranchXacNhanTraDungCu: React.FC = () => {
     sum + e.items.reduce((s, i) => s + (i.status === 'damaged' ? (parseInt(i.cost) || 0) : 0), 0), 0
   );
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
+    if (!maphieuthue) {
+      Alert.alert('Lỗi', 'Thiếu mã phiếu thuê.');
+      return;
+    }
     if (hasDamaged) {
-      // Navigate to ThanhToanPhatSinh
-      navigation.navigate('BranchThanhToanPhatSinh', { invoiceId });
+      // Có hư hỏng -> sang màn thanh toán phát sinh, kèm số tiền đền bù
+      navigation.navigate('BranchThanhToanPhatSinh', {
+        maphieuthue,
+        soTien: totalDamageCost,
+      });
+      return;
+    }
+    setSaving(true);
+    const ok = await hoatDongService.traDungCu(maphieuthue);
+    setSaving(false);
+    if (ok) {
+      Alert.alert('Thành công', 'Đã xác nhận trả dụng cụ thành công!', [
+        {
+          text: 'OK',
+          onPress: () =>
+            navigation.navigate('AdminInvoiceDetail', {
+              maphieuthue,
+              flowType: 'COMPLETED',
+            }),
+        },
+      ]);
     } else {
-      // No damage - confirm and go to InvoiceDetail (flow COMPLETED)
-      Alert.alert(
-        'Thành công',
-        'Đã xác nhận trả dụng cụ thành công!',
-        [{ 
-          text: 'OK', 
-          onPress: () => navigation.navigate('BranchAdminInvoiceDetail', { 
-            invoiceId, 
-            flowType: 'COMPLETED',
-            hasEquipment: true, 
-            hasExtraFee: false 
-          }) 
-        }],
-      );
+      Alert.alert('Lỗi', 'Không thể xác nhận trả dụng cụ.');
     }
   };
 
@@ -93,7 +106,7 @@ const BranchXacNhanTraDungCu: React.FC = () => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>XÁC NHẬN TRẢ DỤNG CỤ</Text>
         <View style={{ width: 40 }} />
@@ -263,9 +276,9 @@ const BranchXacNhanTraDungCu: React.FC = () => {
 
       {/* Footer */}
       <View style={styles.bottomBtnContainer}>
-        <TouchableOpacity style={styles.confirmBtn} activeOpacity={0.8} onPress={handleConfirm}>
+        <TouchableOpacity style={[styles.confirmBtn, saving && { opacity: 0.7 }]} activeOpacity={0.8} onPress={handleConfirm} disabled={saving}>
           <Text style={styles.confirmBtnText}>
-            {hasDamaged ? 'THANH TOÁN PHÁT SINH' : 'XÁC NHẬN TRẢ DỤNG CỤ'}
+            {saving ? 'ĐANG XỬ LÝ...' : hasDamaged ? 'THANH TOÁN PHÁT SINH' : 'XÁC NHẬN TRẢ DỤNG CỤ'}
           </Text>
         </TouchableOpacity>
       </View>

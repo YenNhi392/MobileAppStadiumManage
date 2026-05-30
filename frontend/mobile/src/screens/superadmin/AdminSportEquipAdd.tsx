@@ -10,19 +10,41 @@ import {
     KeyboardAvoidingView,
     ScrollView,
     StatusBar,
+    Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
+import { loaiDungCuService } from '../../services/superadmin/loai.service';
 
 const AdminSportEquipAdd = () => {
     const navigation = useNavigation();
     const [equipName, setEquipName] = useState('');
     const [quantity, setQuantity] = useState('');
+    const [saving, setSaving] = useState(false);
 
-    const handleSave = () => {
-        // Logic xử lý lưu dụng cụ
-        console.log('Saving Equipment:', { equipName, quantity });
-        navigation.goBack();
+    const handleSave = async () => {
+        if (!equipName.trim()) {
+            Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên loại dụng cụ.');
+            return;
+        }
+        try {
+            setSaving(true);
+            const ok = await loaiDungCuService.create({
+                tenloaidc: equipName.trim(),
+                soluonghienco: quantity ? Number(String(quantity).replace(/\D/g, '')) : 0,
+            });
+            if (ok) {
+                Alert.alert('Thành công', 'Thêm loại dụng cụ thành công!', [
+                    { text: 'OK', onPress: () => navigation.goBack() },
+                ]);
+            } else {
+                Alert.alert('Lỗi', 'Không thể thêm loại dụng cụ.');
+            }
+        } catch {
+            Alert.alert('Lỗi', 'Có lỗi xảy ra.');
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -82,12 +104,13 @@ const AdminSportEquipAdd = () => {
                     {/* Action Buttons */}
                     <View style={styles.actionContainer}>
                         {/* Nút Lưu */}
-                        <TouchableOpacity 
-                            style={styles.saveButton} 
+                        <TouchableOpacity
+                            style={[styles.saveButton, saving && { opacity: 0.7 }]}
                             onPress={handleSave}
                             activeOpacity={0.8}
+                            disabled={saving}
                         >
-                        <Text style={styles.saveButtonText}>LƯU LOẠI DỤNG CỤ</Text>
+                        <Text style={styles.saveButtonText}>{saving ? 'ĐANG LƯU...' : 'LƯU LOẠI DỤNG CỤ'}</Text>
                         </TouchableOpacity>
 
                         {/* Nút Hủy */}

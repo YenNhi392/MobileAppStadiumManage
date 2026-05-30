@@ -1,133 +1,97 @@
-import { Request, Response } from "express";
-import { asyncHandler } from "../../common/asynchandler";
-import { HttpError } from "../../common/httperror";
-import * as dungcuModel from "../../modules/dungcu.model";
+import { Request, Response } from 'express';
+import { asyncHandler } from '../../common/asynchandler.js';
+import { HttpError } from '../../common/httperror.js';
+import * as dungcuModel from '../../modules/superadmin/dungcu.model.js';
 
-function getBodyName(body: dungcuModel.CreateEquipmentInput) {
-  return (
-    body.tendc ||
-    body.TenDC ||
-    body.tendungcu ||
-    body.TenDungCu ||
-    ""
-  ).trim();
-}
+/**
+ * Admin dụng cụ controller – Tái sử dụng model superadmin,
+ * nhưng admin sẽ tự động filter theo macs của chính mình
+ * (frontend gửi macs qua query/body).
+ */
 
-function hasTypeInfo(body: dungcuModel.CreateEquipmentInput) {
-  return Boolean(
-    body.maloaidc ||
-      body.MaLoaiDC ||
-      body.tenloaidc ||
-      body.TenLoaiDC ||
-      body.maloaitt ||
-      body.MaLoaiTT ||
-      body.loaithethao ||
-      body.tenloaitt ||
-      body.TenLoaiTT,
-  );
-}
+/** GET /admin/dungcu?macs=CS001 */
+export const getDanhSach = asyncHandler(async (req: Request, res: Response) => {
+  const macs = req.query.macs as string | undefined;
 
-export const getAllDungCu = asyncHandler(async (req: Request, res: Response) => {
-  const { data, error } = await dungcuModel.findAll(req.query);
-  if (error) {
-    throw error;
-  }
-
-  res.status(200).json({ message: "Lay danh sach dung cu thanh cong", data });
-});
-
-export const getThongKeDungCu = asyncHandler(async (req: Request, res: Response) => {
-  const macs = typeof req.query.macs === "string" ? req.query.macs : undefined;
-  const data = await dungcuModel.getThongKeDungCu(macs);
-  res.status(200).json({ message: "Lay thong ke dung cu thanh cong", data });
-});
-
-export const getAllLoaiDungCu = asyncHandler(async (_req: Request, res: Response) => {
-  const data = await dungcuModel.getAllLoaiDungCu();
-  res.status(200).json({ message: "Lay danh sach loai dung cu thanh cong", data });
-});
-
-export const getDungCuById = asyncHandler(async (req: Request, res: Response) => {
-  const maDC = String(req.params.id ?? "").trim();
-  const { data, error } = await dungcuModel.findById(maDC);
-  if (error) {
-    throw error;
-  }
-
-  if (!data) {
-    throw new HttpError(404, "Khong tim thay dung cu");
-  }
-
-  res.status(200).json({ message: "Lay chi tiet dung cu thanh cong", data });
-});
-
-export const createDungCu = asyncHandler(async (req: Request, res: Response) => {
-  const body = req.body as dungcuModel.CreateEquipmentInput;
-
-  if (!(body.macs || body.MaCS)) {
-    throw new HttpError(400, "macs la bat buoc");
-  }
-
-  if (!getBodyName(body)) {
-    throw new HttpError(400, "Ten dung cu la bat buoc");
-  }
-
-  if (!hasTypeInfo(body)) {
-    throw new HttpError(400, "maloaidc, tenloaidc hoac loaithethao la bat buoc");
-  }
-
-  const { data, error } = await dungcuModel.create(body);
-  if (error) {
-    throw error;
-  }
-
-  res.status(201).json({ message: "Them dung cu thanh cong", data });
-});
-
-export const updateDungCu = asyncHandler(async (req: Request, res: Response) => {
-  const maDC = String(req.params.id ?? "").trim();
-  const body = req.body as dungcuModel.UpdateEquipmentInput;
-
-  if (Object.keys(body).length === 0) {
-    throw new HttpError(400, "Can it nhat mot truong de cap nhat");
-  }
-
-  const { data, error } = await dungcuModel.update(maDC, body);
-  if (error) {
-    throw error;
-  }
-
-  if (!data) {
-    throw new HttpError(404, "Khong tim thay dung cu");
-  }
-
-  res.status(200).json({ message: "Cap nhat dung cu thanh cong", data });
-});
-
-export const deleteDungCu = asyncHandler(async (req: Request, res: Response) => {
-  const maDC = String(req.params.id ?? "").trim();
-
-  try {
-    const { data, error } = await dungcuModel.Delete(maDC);
-    if (error) {
-      throw error;
-    }
-
-    res.status(200).json({ message: "Xoa dung cu thanh cong", data });
-  } catch (error: any) {
-    if (error?.code === "23503") {
-      throw new HttpError(
-        400,
-        "Khong the xoa dung cu nay vi dang co du lieu thue/tra hoac phieu nhap lien quan",
-      );
-    }
-
-    throw error;
+  if (macs) {
+    const { data, error } = await dungcuModel.getAllDungCuByCoSo(macs);
+    if (error) throw error;
+    res.json({ message: 'OK', data: data ?? [] });
+  } else {
+    // Admin không có macs -> trả mảng rỗng (admin phải gắn với 1 cơ sở)
+    res.json({ message: 'OK', data: [] });
   }
 });
 
-export const getEquipmentListController = getAllDungCu;
-export const getEquipmentDetailController = getDungCuById;
-export const createEquipmentController = createDungCu;
-export const updateEquipmentController = updateDungCu;
-export const deleteEquipmentController = deleteDungCu;
+/** GET /admin/dungcu/:id */
+export const getChiTiet = asyncHandler(async (req: Request, res: Response) => {
+  const id = req.params.id as string;
+  if (!id) throw new HttpError(400, 'Thiếu mã dụng cụ.');
+
+  const { data, error } = await dungcuModel.getDungCuById(id);
+  if (error) throw error;
+  if (!data) throw new HttpError(404, 'Không tìm thấy dụng cụ.');
+
+  res.json({ message: 'OK', data });
+});
+
+/** POST /admin/dungcu */
+export const themDungCu = asyncHandler(async (req: Request, res: Response) => {
+  const {
+    madc,
+    maloaidc,
+    tenloaidc,
+    tenloaithethao,
+    macs,
+    dongiachothue,
+    sotienthechan,
+    trangthai,
+    hinhanh,
+  } = req.body;
+
+  if (!macs) throw new HttpError(400, 'Thiếu macs.');
+  if (!maloaidc && !tenloaidc) {
+    throw new HttpError(400, 'Thiếu maloaidc hoặc tenloaidc.');
+  }
+
+  const { data, error } = await dungcuModel.themDungCu({
+    madc,
+    maloaidc,
+    tenloaidc,
+    tenloaithethao,
+    macs,
+    dongiachothue,
+    trangthai,
+    hinhanh,
+  });
+  if (error) throw error;
+
+  res.status(201).json({ message: 'Thêm dụng cụ thành công.', data });
+});
+
+/** PUT /admin/dungcu/:id */
+export const capNhatDungCu = asyncHandler(async (req: Request, res: Response) => {
+  const id = req.params.id as string;
+  if (!id) throw new HttpError(400, 'Thiếu mã dụng cụ.');
+
+  const { dongiachothue, trangthai, hinhanh } = req.body;
+  const { data, error } = await dungcuModel.capNhatDungCu(id, {
+    dongiachothue,
+    trangthai,
+    hinhanh,
+  });
+  if (error) throw error;
+
+  res.json({ message: 'Cập nhật dụng cụ thành công.', data });
+});
+
+/** DELETE /admin/dungcu/:id */
+export const xoaDungCu = asyncHandler(async (req: Request, res: Response) => {
+  const id = req.params.id as string;
+  if (!id) throw new HttpError(400, 'Thiếu mã dụng cụ.');
+
+  const { error } = await dungcuModel.xoaDungCu(id);
+  if (error) throw error;
+
+  res.json({ message: 'Xóa dụng cụ thành công.' });
+});
