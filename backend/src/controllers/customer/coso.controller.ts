@@ -7,7 +7,21 @@ export const layDanhSachCoSo = async (req: Request, res: Response) => {
 
     if (error) throw error;
 
-    res.status(200).json(data);
+    const formattedData = data.map((cs: any) => {
+      const rawSports = cs.san?.map((item: any) => item.loaithethao?.tenloaithethao) || [];
+      
+      const uniqueSports = [...new Set(rawSports)].filter(Boolean);
+
+      return {
+        macs: cs.macs,
+        tencs: cs.tencs,
+        diachi: cs.diachi,
+        hinhanh: cs.hinhanh,
+        loaithethao: uniqueSports, 
+      };
+    });
+
+    res.status(200).json(formattedData);
   } catch (error: any) {
     res.status(500).json({
       message: "Lỗi khi lấy danh sách cơ sở",

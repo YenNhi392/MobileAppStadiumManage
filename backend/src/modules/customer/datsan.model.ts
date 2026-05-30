@@ -22,7 +22,8 @@ export const getKhungGioDaDat = async (maSan: string, ngayDat: string) => {
     `,
     )
     .eq("masan", maSan)
-    .eq("phieuthue.ngaylap", ngayDat)
+    .gte("phieuthue.ngaylap", `${ngayDat} 00:00:00`)
+    .lte("phieuthue.ngaylap", `${ngayDat} 23:59:59`)
     .in("phieuthue.trangthai", [
       "Chưa thanh toán",
       "Đã thanh toán",
@@ -31,11 +32,11 @@ export const getKhungGioDaDat = async (maSan: string, ngayDat: string) => {
 };
 
 // Lấy tất cả sân và gộp luôn mảng khunggio của từng sân vào
-export const getTatCaSanVaKhungGio = async (macs:string) => {
+export const getTatCaSanVaKhungGio = async (macs: string) => {
   return await supabase
     .from("san")
     .select("*, khunggio(*), loaithethao(tenloaithethao)") // Lấy thông tin sân, kèm theo tất cả khung giờ của nó
-    .eq('macs', macs)
+    .eq("macs", macs)
     .order("masan", { ascending: true });
 };
 
@@ -51,6 +52,7 @@ export const getTatCaKhungGioDaDatTrongNgay = async (ngayDat: string) => {
       phieuthue!inner (ngaylap, trangthai)
     `,
     )
-    .eq("phieuthue.ngaylap", ngayDat)
+    .gte("phieuthue.ngaylap", `${ngayDat} 00:00:00`)
+    .lte("phieuthue.ngaylap", `${ngayDat} 23:59:59`)
     .neq("phieuthue.trangthai", "Đã hủy");
 };

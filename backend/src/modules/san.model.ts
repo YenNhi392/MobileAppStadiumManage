@@ -134,7 +134,7 @@ export const create = async (payload: any) => {
 
   const { data: sanInserted, error: errorSan } = await supabase
     .from("san")
-    .insert([{ ...sanData, is_delete: 0 }])
+    .insert([{ ...sanData }])
     .select()
     .single();
 
@@ -150,7 +150,6 @@ export const create = async (payload: any) => {
       giobatdau: kg.giobatdau ?? kg.gio ?? null,
       gioketthuc: kg.gioketthuc ?? null,
       giathue: kg.giathue ?? kg.dongia ?? sanData.dongiathuesan ?? 0,
-      is_delete: 0,
     }));
     const { error: errorKG } = await supabase.from("khunggio").insert(rows);
     if (errorKG) return { data: sanInserted, error: errorKG };

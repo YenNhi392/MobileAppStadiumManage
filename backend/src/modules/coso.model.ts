@@ -205,3 +205,35 @@ export const deleteCoso = async (maCS: string) => {
   if (error) throw error;
   return data;
 };
+
+// --- TÌM KIẾM SÂN TRỐNG (AVAILABLE COURTS) ---
+export interface GetSanTrongInput {
+  ngay: string;       // 'DD/MM/YYYY' hoặc 'YYYY-MM-DD'
+  giobd: string;      // 'HH:mm'
+  giokt: string;      // 'HH:mm'
+  sports?: string[];  // ['Bóng đá', 'Pickleball']
+  city?: string;
+  district?: string;
+}
+
+export const getDanhSachSanTrong = async (input: GetSanTrongInput) => {
+  // 1. Chuyển đổi ngày từ DD/MM/YYYY (Frontend) sang YYYY-MM-DD (Database)
+  let ngayChuan = input.ngay;
+  if (ngayChuan.includes('/')) {
+    const [d, m, y] = ngayChuan.split('/');
+    ngayChuan = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  }
+
+  // 2. Gọi hàm RPC SQL trên Supabase
+  const { data, error } = await supabase.rpc('check_san_trong_kem_coso', {
+    p_ngay: ngayChuan,
+    p_giobd: input.giobd ? `${input.giobd}:00` : null, // Thêm :00 để khớp kiểu TIME
+    p_giokt: input.giokt ? `${input.giokt}:00` : null,
+    p_sports: input.sports && input.sports.length > 0 ? input.sports : null,
+    p_city: input.city || null,
+    p_district: input.district || null
+  });
+
+  if (error) throw error;
+  return data ?? [];
+};

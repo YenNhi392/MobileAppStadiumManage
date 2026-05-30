@@ -2,10 +2,14 @@ import supabase from "../../config/supabase.config";
 
 export const hangKhachHangModel = {
   // Lấy tất cả hạng
-  getAllHang: async () => {
-    const { data, error } = await supabase
-      .from("hangkhachhang")
-      .select("*")
+  getAllHang: async (searchQuery?: string) => {
+    let query = supabase.from('hangkhachhang').select('*').order('tilegiamgia', { ascending: true });; 
+    
+    if (searchQuery) {
+        query = query.ilike('tenhtv', `%${searchQuery}%`); 
+    }
+    
+    const { data, error } = await query;
     return { data, error };
   },
 

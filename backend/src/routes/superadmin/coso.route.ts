@@ -22,4 +22,6 @@ router.put("/:id", cosoController.suaCoso);
 // Dinh nghia API xoa co so
 router.delete("/:id", cosoController.xoaCoso);
 
+router.post('/search-availability', cosoController.searchSanTrong);
+
 export default router;

@@ -1,93 +1,141 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   StyleSheet, Text, View, ScrollView, TouchableOpacity,
-  TextInput, Image, Platform, StatusBar
+  TextInput, Image, Platform, StatusBar, ActivityIndicator
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
-
-const RESULTS_DATA = [
-  {
-    id: '1', name: 'Sân Bóng Chảo Lửa', rating: 4.8,
-    location: 'Quận Tân Bình • Cách 2.5km',
-    courts: ['Sân 5', 'Sân 7'], price: '150.000đ',
-    availability: '2 Sân trống • 21:00 - 22:00',
-    image: require('../../assets/icon/SanbongCUS.png'),
-  },
-  {
-    id: '2', name: 'Khu Thể Thao K34', rating: 4.9,
-    location: 'Quận Gò Vấp • Cách 4.1km',
-    courts: ['Sân 7', 'Sân 11'], price: '200.000đ',
-    availability: '2 Sân trống • 21:00 - 22:00',
-    image: require('../../assets/icon/SanbongCUS.png'),
-  },
-]
-
-const RECOMMEND_DATA = [
-  {
-    id: 'r1', name: 'Pickleball Elite Club', rating: 4.7,
-    location: 'Quận 7 • Cách 5.2km',
-    courts: ['Sân 3', 'Sân 5'], price: '180.000đ',
-    availability: '3 Sân trống • 19:00 - 21:00',
-    image: require('../../assets/icon/SanbongCUS.png'),
-  },
-  {
-    id: 'r2', name: 'Sân Cầu Lông Kỳ Hòa', rating: 4.6,
-    location: 'Quận 10 • Cách 3.8km',
-    courts: ['Sân 1', 'Sân 2'], price: '120.000đ',
-    availability: '1 Sân trống • 20:00 - 22:00',
-    image: require('../../assets/icon/SanbongCUS.png'),
-  },
-]
+import { useNavigation, useRoute } from '@react-navigation/native'
+import { coSoService, CoSoItem } from '../../services/customer/coso.service'
 
 export function CustomerSearchResultScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
+  const route = useRoute<any>()
+
   const [searchQuery, setSearchQuery] = useState('')
+  const [results, setResults] = useState<CoSoItem[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  const filterParams = route.params ? route.params : {}
+
+  useEffect(() => {
+  const fetchResults = async () => {
+    setIsLoading(true);
+    try {
+      let data;
+      // Nếu có tham số tìm kiếm (date, time), dùng API mới
+      if (filterParams.date && filterParams.timeFrom && filterParams.timeTo) {
+        data = await coSoService.searchSanTrong({
+          date: filterParams.date,
+          timeFrom: filterParams.timeFrom,
+          timeTo: filterParams.timeTo,
+          sports: filterParams.sports,
+          city: filterParams.city,
+          district: filterParams.district
+        });
+      } else {
+        // Tìm kiếm thông thường
+        data = await coSoService.layDanhSachCoSo();
+      }
+      setResults(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Lỗi tải sân:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  fetchResults();
+}, [JSON.stringify(filterParams)]); 
 
   const filteredResults = useMemo(() => {
-    if (!searchQuery.trim()) return RESULTS_DATA
-    const q = searchQuery.toLowerCase()
-    return RESULTS_DATA.filter(f => f.name.toLowerCase().includes(q) || f.location.toLowerCase().includes(q))
-  }, [searchQuery])
+    let finalData = results;
+
+    // 1. Lọc theo Tỉnh / Thành phố
+    if (filterParams.city) {
+      finalData = finalData.filter(f => 
+        f.diachi && f.diachi.includes(filterParams.city)
+      );
+    }
+
+    // 2. Lọc theo Quận / Huyện
+    if (filterParams.district) {
+      finalData = finalData.filter(f => 
+        f.diachi && f.diachi.includes(filterParams.district)
+      );
+    }
+
+    // 3. Lọc theo Môn thể thao 
+    if (filterParams.sports && filterParams.sports.length > 0) {
+      finalData = finalData.filter(f => 
+        filterParams.sports.some((sp: string) => f.loaithethao?.includes(sp))
+      );
+    }
+
+    // 4. Lọc theo thanh tìm kiếm cục bộ trên giao diện này
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      finalData = finalData.filter(f => 
+        (f.tencs && f.tencs.toLowerCase().includes(q)) || 
+        (f.diachi && f.diachi.toLowerCase().includes(q))
+      );
+    }
+
+    return finalData;
+  }, [searchQuery, results, filterParams])
 
   const hasResults = filteredResults.length > 0
 
-  const renderCard = (field: typeof RESULTS_DATA[0]) => (
-    <View key={field.id} style={s.fieldCard}>
-      <Image source={field.image} style={s.cardImage} />
+  const formatPrice = (p?: number | null) => {
+    if (p === null || p === undefined) return 'Đang cập nhật';
+    return p.toLocaleString('vi-VN') + 'đ';
+  }
+
+  const renderCard = (field: CoSoItem) => (
+    <View key={field.macs} style={s.fieldCard}>
+      <Image 
+        source={field.hinhanh ? { uri: field.hinhanh } : require('../../assets/icon/SanbongCUS.png')} 
+        style={s.cardImage} 
+      />
       <View style={s.cardContent}>
         <View style={s.titleRow}>
-          <Text style={s.cardTitle} numberOfLines={1}>{field.name}</Text>
+          <Text style={s.cardTitle} numberOfLines={1}>{field.tencs ? field.tencs : 'Sân chưa có tên'}</Text>
           <View style={s.ratingBox}>
             <Icon name="star" size={14} color="#FFB94D" />
-            <Text style={s.ratingText}>{field.rating}</Text>
+            <Text style={s.ratingText}>5.0</Text>
           </View>
         </View>
         <View style={s.locationRow}>
           <Icon name="map-pin" size={14} color="#717783" />
-          <Text style={s.locationText}>{field.location}</Text>
+          <Text style={s.locationText} numberOfLines={2}>
+            {field.diachi ? field.diachi : ''}
+          </Text>
         </View>
-        <View style={s.courtsRow}>
-          {field.courts.map((c, i) => (
-            <View key={i} style={s.courtBadge}><Text style={s.courtBadgeText}>{c}</Text></View>
-          ))}
-        </View>
+
         <View style={s.cardFooter}>
           <View style={s.priceRow}>
-            <Text style={s.priceValue}>{field.price}</Text>
-            <Text style={s.priceLabel}> / h</Text>
+            <Text style={s.priceValue}>{formatPrice(field.giaThapNhat)}</Text>
+            {(field.giaThapNhat !== null && field.giaThapNhat !== undefined) ? (
+              <Text style={s.priceLabel}> / h</Text>
+            ) : null}
           </View>
-          <TouchableOpacity style={s.bookBtn} onPress={() => navigation.navigate('CustomerBooking' as never)}>
+          <TouchableOpacity 
+            style={s.bookBtn} 
+            onPress={() => (navigation as any).navigate('CustomerBooking', { macs: field.macs })} 
+          >
             <Text style={s.bookBtnText}>Đặt ngay</Text>
           </TouchableOpacity>
         </View>
       </View>
-      {/* Availability Bar */}
+
       <View style={s.availBar}>
         <View style={s.availContent}>
-          <Text style={s.availText}>{field.availability}</Text>
+          <Text style={s.availText}>
+            {(filterParams.timeFrom && filterParams.timeTo) 
+              ? `Còn sân trống khung ${filterParams.timeFrom} - ${filterParams.timeTo}` 
+              : 'Đang mở cửa hoạt động'}
+          </Text>
         </View>
         <Icon name="chevron-right" size={16} color="#0D6832" />
       </View>
@@ -98,65 +146,47 @@ export function CustomerSearchResultScreen() {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
-      {/* Header */}
       <View style={s.header}>
         <TouchableOpacity style={s.backBtn} onPress={() => navigation.goBack()}>
           <Icon name="chevron-left" size={28} color="#FFF" />
         </TouchableOpacity>
-        <Text style={s.headerTitle}>TÌM KIẾM SÂN</Text>
+        <Text style={s.headerTitle}>KẾT QUẢ TÌM KIẾM</Text>
         <View style={{ width: 40 }} />
       </View>
 
-      {/* Search & Filter */}
       <View style={s.searchSection}>
         <View style={s.searchInputBox}>
-          <TextInput style={s.searchInput} placeholder="Tìm tên sân, khu vực..."
+          <TextInput style={s.searchInput} placeholder="Tìm tên sân trong kết quả..."
             placeholderTextColor="#6B7280" value={searchQuery} onChangeText={setSearchQuery} />
           <TouchableOpacity style={s.searchIconBtn}>
             <Icon name="search" size={20} color="#717783" />
           </TouchableOpacity>
         </View>
         <TouchableOpacity style={s.filterBtn} onPress={() => navigation.navigate('CustomerSearchTuning' as never)}>
-          <Icon name="sliders" size={20} color="#414752" />
+          <Icon name="sliders" size={20} color="#59A2FF" />
         </TouchableOpacity>
       </View>
 
       <ScrollView style={s.body} contentContainerStyle={s.bodyContent}>
-        {hasResults ? (
+        {isLoading ? (
+          <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 40 }} />
+        ) : hasResults ? (
           <>
+            {((filterParams.city) || (filterParams.sports && filterParams.sports.length > 0)) ? (
+              <Text style={{ fontFamily: 'Lexend', fontSize: 13, color: '#717783', marginBottom: 12, paddingHorizontal: 4 }}>
+                Kết quả cho: {filterParams.city ? filterParams.city : 'Mọi khu vực'} {(filterParams.sports && filterParams.sports.length > 0) ? `• ${filterParams.sports.join(', ')}` : ''}
+              </Text>
+            ) : null}
             {filteredResults.map(renderCard)}
           </>
         ) : (
-          <>
-            {/* No Results Message */}
-            <View style={s.emptyBox}>
-              <Icon name="search" size={48} color="#C1C6D4" />
-              <Text style={s.emptyTitle}>Không tìm thấy sân nào trùng khớp</Text>
-              <Text style={s.emptySub}>Thử thay đổi tiêu chí tìm kiếm hoặc xem các sân gợi ý bên dưới</Text>
-            </View>
-
-            {/* Recommended Fields */}
-            <Text style={s.recommendTitle}>Sân gợi ý cho bạn</Text>
-            {RECOMMEND_DATA.map(renderCard)}
-          </>
+          <View style={s.emptyBox}>
+            <Icon name="search" size={48} color="#C1C6D4" />
+            <Text style={s.emptyTitle}>Không tìm thấy sân nào</Text>
+            <Text style={s.emptySub}>Không có sân nào phù hợp với tiêu chí lọc của bạn. Thử mở rộng khu vực hoặc đổi môn thể thao nhé!</Text>
+          </View>
         )}
       </ScrollView>
-
-      {/* Bottom Nav */}
-      <View style={[s.bottomNav, { paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom, 20) : 0 }]}>
-        <TouchableOpacity style={s.navItem} onPress={() => navigation.navigate('CustomerHome' as never)}>
-          <Icon name="home" size={24} color="#A1A1AA" /><Text style={s.navText}>Trang chủ</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={s.navItem} onPress={() => navigation.navigate('CustomerSearch' as never)}>
-          <Icon name="compass" size={24} color="#489CFF" /><Text style={[s.navText, s.navActive]}>Khám phá</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={s.navItem} onPress={() => navigation.navigate('CustomerHistory' as never)}>
-          <Icon name="clock" size={24} color="#A1A1AA" /><Text style={s.navText}>Lịch sử</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={s.navItem} onPress={() => navigation.navigate('CustomerProfile' as never)}>
-          <Icon name="user" size={24} color="#A1A1AA" /><Text style={s.navText}>Cá nhân</Text>
-        </TouchableOpacity>
-      </View>
     </View>
   )
 }
