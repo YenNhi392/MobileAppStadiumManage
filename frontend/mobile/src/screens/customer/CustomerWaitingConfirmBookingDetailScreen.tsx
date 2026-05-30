@@ -13,19 +13,26 @@ import {
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, CommonActions } from '@react-navigation/native'
+// 1. Nhập useBooking để lấy dữ liệu thật
+import { useBooking } from '../../context/BookingContext'
 
 export function CustomerWaitingConfirmBookingDetailScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
+  
+  // 2. Lấy data từ context
+  const { booking } = useBooking()
 
   const [cancelModalVisible, setCancelModalVisible] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
   const [successModalVisible, setSuccessModalVisible] = useState(false)
   const [countdown, setCountdown] = useState(10)
 
+  const formatPrice = (p?: number) => p ? p.toLocaleString('vi-VN') + 'đ' : '0đ'
+
   // Handle countdown logic for success modal
   useEffect(() => {
-    let timerId: NodeJS.Timeout
+    let timerId: ReturnType<typeof setInterval>
     if (successModalVisible && countdown > 0) {
       timerId = setInterval(() => {
         setCountdown(prev => prev - 1)
@@ -47,11 +54,13 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
   }
 
   const handleConfirmCancel = () => {
-    // Logic to submit cancellation reason to backend would go here
     setCancelModalVisible(false)
     setSuccessModalVisible(true)
     setCountdown(10) // Reset countdown
   }
+
+  // Đảm bảo không bị crash nếu booking rỗng
+  if (!booking) return null;
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
@@ -75,8 +84,9 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
               <Icon name="user" size={24} color="#A1A1AA" />
             </View>
             <View style={styles.customerDetails}>
-              <Text style={styles.customerName}>Nguyễn Văn An</Text>
-              <Text style={styles.customerPhone}>090 123 4567</Text>
+              {/* Load Tên và SĐT thật */}
+              <Text style={styles.customerName}>{booking.customerName || 'Khách hàng'}</Text>
+              <Text style={styles.customerPhone}>{booking.customerPhone || '---'}</Text>
             </View>
           </View>
         </View>
@@ -87,7 +97,12 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
           <View style={styles.bookingHeaderRow}>
             <View style={styles.bookingIdBox}>
               <Text style={styles.bookingIdLabel}>MÃ LỊCH</Text>
-              <Text style={styles.bookingIdValue}>#161</Text>
+              {/* Load mã đơn thật */}
+              <Text style={styles.bookingIdValue}>#{booking.orderId || 'ĐANG TẠO'}</Text>
+            </View>
+            {/* ĐỔI TRẠNG THÁI: Thành Đã xác nhận & Ép màu Xanh lá bằng inline styles */}
+            <View style={[styles.statusBadge, { backgroundColor: '#D1FAE5' }]}>
+              <Text style={[styles.statusBadgeText, { color: '#065F46' }]}>Đã xác nhận</Text>
             </View>
           </View>
 
@@ -95,10 +110,10 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
 
           {/* Field Details */}
           <View style={styles.fieldDetailsContainer}>
-            <Text style={styles.fieldTitle}>Pickleball Elite Club</Text>
+            <Text style={styles.fieldTitle}>{booking.fieldName || 'Cơ sở thể thao'}</Text>
             <View style={styles.addressRow}>
               <Icon name="map-pin" size={14} color="#C1C6D4" />
-              <Text style={styles.addressText}>123 Đường Thể Thao, Quận 7, TP.HCM</Text>
+              <Text style={styles.addressText}>{booking.fieldAddress || 'Đang cập nhật địa chỉ'}</Text>
             </View>
             <TouchableOpacity style={styles.callButton}>
               <Icon name="phone" size={18} color="#59A2FF" />
@@ -109,49 +124,89 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
           <View style={styles.timeDetailsSection}>
             <View style={styles.timeRow}>
               <Icon name="calendar" size={16} color="#414752" />
-              <Text style={styles.timeText}>25/04/2026</Text>
+              {/* Load ngày đặt sân */}
+              <Text style={styles.timeText}>{booking.date}</Text>
             </View>
 
-            <View style={styles.slotDetailRow}>
-              <View style={styles.slotCourtBadge}>
-                <Text style={styles.slotCourtText}>Sân 5</Text>
+            {/* Vòng lặp render các sân đã chọn từ data thật */}
+            {/* Vòng lặp render các sân đã chọn từ data thật */}
+            {booking.slots && booking.slots.map((slot: any, index: number) => (
+              <View 
+                key={index} 
+                style={[
+                  styles.slotDetailRow, 
+                  { 
+                    flexDirection: 'row', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'center', 
+                    marginBottom: 12,
+                    width: '100%' 
+                  }
+                ]}
+              >
+                <View style={styles.slotCourtBadge}>
+                  <Text style={styles.slotCourtText}>{slot.courtName || `Sân ${slot.masan}`}</Text>
+                </View>
+                
+                <View style={[styles.slotTimeBox, { flexDirection: 'row', alignItems: 'center' }]}>
+                  <Icon name="clock" size={14} color="#414752" />
+                  <Text style={[styles.slotTimeText, { marginLeft: 6 }]}>
+                    {slot.time || `${slot.giobd} - ${slot.giokt}`}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.slotTimeBox}>
-                <Icon name="clock" size={14} color="#414752" />
-                <Text style={styles.slotTimeText}>12:30 - 14:00 (1.5 giờ / sân)</Text>
-              </View>
-            </View>
-
-            <View style={styles.slotDetailRow}>
-              <View style={styles.slotCourtBadge}>
-                <Text style={styles.slotCourtText}>Sân 7</Text>
-              </View>
-              <View style={styles.slotTimeBox}>
-                <Icon name="clock" size={14} color="#414752" />
-                <Text style={styles.slotTimeText}>12:30 - 14:00 (1.5 giờ / sân)</Text>
-              </View>
-            </View>
+            ))}
           </View>
+          
+          {booking.equipment && booking.equipment.length > 0 && (
+            <>
+              <View style={styles.divider} />
+              <View style={{ paddingVertical: 4, paddingHorizontal: 4 }}>
+                <Text style={{ fontSize: 14, color: '#717783', fontWeight: '600', marginBottom: 12 }}>
+                  Dụng cụ thuê
+                </Text>
+                
+                {booking.equipment.map((item: any, idx: number) => {
+                  // Trong giỏ hàng, item.price là đơn giá đã nhân giờ, 
+                  // ta nhân thêm số lượng để ra tổng tiền của dòng này
+                  const itemTotal = item.thanhtien || (item.price * item.quantity);
+                  
+                  return (
+                    <View key={idx} style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <Text style={{ fontSize: 14, color: '#414752' }}>
+                        {item.name} x{item.quantity}
+                      </Text>
+                      <Text style={{ fontSize: 14, color: '#414752', fontWeight: '600' }}>
+                        {formatPrice(itemTotal)}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </>
+          )}
 
           {/* Pricing Summary */}
           <View style={styles.pricingSummarySection}>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Tổng thời gian (3 sân)</Text>
-              <Text style={styles.summaryValue}>4h30p</Text>
+              <Text style={styles.summaryLabel}>Tiền thuê sân ({booking.slots?.length || 0} sân)</Text>
+              <Text style={styles.summaryValue}>{formatPrice(booking.courtTotal)}</Text>
             </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Giảm giá</Text>
-              <Text style={styles.summaryValueGreen}>0đ</Text>
-            </View>
+            {booking.equipmentTotal > 0 && (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Tiền dụng cụ</Text>
+                <Text style={styles.summaryValue}>{formatPrice(booking.equipmentTotal)}</Text>
+              </View>
+            )}
             <View style={[styles.summaryRow, { marginTop: 8 }]}>
               <Text style={styles.summaryTotalLabel}>Tổng thanh toán</Text>
-              <Text style={styles.summaryTotalValue}>360.000đ</Text>
+              <Text style={styles.summaryTotalValue}>{formatPrice(booking.grandTotal)}</Text>
             </View>
           </View>
 
         </View>
 
-        {/* Payment Proof Card */}
+        {/* Payment Proof Card (Có thể ẩn nếu không cần thiết nữa) */}
         <View style={styles.sectionCard}>
           <View style={styles.proofHeader}>
             <Icon name="file-text" size={18} color="#59A2FF" />
@@ -418,28 +473,31 @@ const styles = StyleSheet.create({
   slotDetailRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 12,
   },
   slotCourtBadge: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E0E2EA',
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     marginRight: 12,
-    width: 60,
-    alignItems: 'center',
+    flexShrink: 0,
+    maxWidth: '50%',
   },
   slotCourtText: {
     color: '#59A2FF',
     fontSize: 13,
     fontWeight: '600',
     fontFamily: 'Lexend',
+    textAlign: 'center',
   },
   slotTimeBox: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    flexWrap: 'wrap',
   },
   slotTimeText: {
     color: '#414752',

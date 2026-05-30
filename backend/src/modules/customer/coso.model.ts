@@ -4,7 +4,7 @@ import { supabaseAdminClient } from '../../config/supabase.js';
 export const getDanhSachCoSoCustomer = async () => {
   return await supabase
     .from("coso")
-    .select("macs, tencs, diachi, hinhanh")
+    .select("macs, tencs, diachi, hinhanh, san(loaithethao(tenloaithethao))")
     .eq("trangthai", "Hoạt động")
 };
 
@@ -28,7 +28,6 @@ export const searchCoSo = async (params: {
       .from('san')
       .select('macs')
       .eq('maloaithethao', params.loaithethao)
-      .eq('is_delete', 0);
 
     macsFilter = (sanList ?? []).map((s: any) => s.macs);
     if (!macsFilter.length) return { data: [], error: null };
@@ -38,7 +37,6 @@ export const searchCoSo = async (params: {
     .from('coso')
     .select('macs, tencs, diachi, hinhanh, tinh, GioMC, GioDC')
     .eq('trangthai', 'Hoạt động')
-    .eq('is_delete', 0);
 
   if (params.q) {
     query = query.or(`tencs.ilike.%${params.q}%,diachi.ilike.%${params.q}%,diachict.ilike.%${params.q}%`);
@@ -60,7 +58,6 @@ export const searchCoSo = async (params: {
         .from('khunggio')
         .select('giathue, san!inner(macs)')
         .eq('san.macs', cs.macs)
-        .eq('is_delete', 0)
         .order('giathue', { ascending: true })
         .limit(1);
 

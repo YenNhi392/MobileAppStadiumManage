@@ -20,7 +20,6 @@ import loaithethaoRoute from "./routes/superadmin/loaithethao.route.js";
 /** Application factory for HTTP server */
 export function createApp() {
   const app = express();
-
   app.use(
     cors({
       origin: env.CORS_ORIGIN,

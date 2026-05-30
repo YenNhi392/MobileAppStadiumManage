@@ -207,3 +207,37 @@ export const xoaCoso = async (req: Request, res: Response) => {
     res.status(500).json({ message: "Loi khi xoa", error: error.message });
   }
 };
+
+// API POST: Tìm kiếm cơ sở có sân trống
+export const searchSanTrong = async (req: Request, res: Response) => {
+  try {
+    const { date, timeFrom, timeTo, sports, city, district } = req.body;
+
+    // Validate bắt buộc phải có Ngày và Khung giờ
+    if (!date || !timeFrom || !timeTo) {
+      return res.status(400).json({ 
+        message: "Vui lòng chọn đầy đủ Ngày, Giờ bắt đầu và Giờ kết thúc." 
+      });
+    }
+
+    // Gọi model để lấy dữ liệu
+    const data = await cosoModel.getDanhSachSanTrong({
+      ngay: date,
+      giobd: timeFrom,
+      giokt: timeTo,
+      sports,
+      city,
+      district
+    });
+
+    return res.status(200).json({ 
+      message: "Tìm kiếm sân trống thành công!", 
+      data 
+    });
+  } catch (error: any) {
+    return res.status(500).json({ 
+      message: "Lỗi khi tìm kiếm sân trống", 
+      error: error.message 
+    });
+  }
+};

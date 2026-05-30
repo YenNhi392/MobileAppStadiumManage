@@ -6,6 +6,9 @@ export type BookingSlot = {
   courtName: string
   time: string
   price: number
+  giobd?: string
+  giokt?: string
+  maloaithethao?: string
 }
 
 export type BookingData = {
@@ -41,6 +44,8 @@ type BookingContextType = {
   setNote: (note: string) => void
   setOrderId: (id: string) => void
   resetBooking: () => void
+  // Chuẩn hóa type của setBooking theo đúng useState của React
+  setBooking: React.Dispatch<React.SetStateAction<BookingData>>
 }
 
 const defaultBooking: BookingData = {
@@ -69,6 +74,8 @@ const BookingContext = createContext<BookingContextType>({
   setNote: () => {},
   setOrderId: () => {},
   resetBooking: () => {},
+  // 👉 1. FIX LỖI THIẾU Ở ĐÂY (Default Value)
+  setBooking: () => {}, 
 })
 
 export function BookingProvider({ children }: { children: React.ReactNode }) {
@@ -129,6 +136,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       setNote,
       setOrderId,
       resetBooking,
+      setBooking, 
     }}>
       {children}
     </BookingContext.Provider>

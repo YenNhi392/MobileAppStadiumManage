@@ -54,7 +54,6 @@ export async function ensureKhachHang(userId: string): Promise<string> {
       cccd: null,
       diachi: null,
       mahtv: null,
-      is_delete: 0,
     });
 
   if (insertErr) throw new Error('Không thể tạo thông tin khách hàng: ' + insertErr.message);
@@ -77,31 +76,28 @@ export interface CreatePhieuThueInput {
   macs: string;
   ngaylap: string;           // 'YYYY-MM-DD'
   ghichu?: string;
-  // Thông tin 1 sân (1 phiếu = 1 sân)
-  masan: string;
-  giobd: string;             // 'HH:mm'
-  giokt: string;             // 'HH:mm'
-  thanhtienSan: number;      // tiền thuê sân (tính sẵn từ FE hoặc BE tính lại)
+  slots: {
+    masan: string;
+    giobd: string;
+    giokt: string;
+    thanhtien: number; // Tiền của riêng khung giờ sân này
+  }[];
   // Dụng cụ (chọn theo loại, số lượng)
   equipment: {
     maloaidc: string;
     soluong: number;
-    dongiachothue: number;   // giá/giờ của loại đó
+    dongiachothue: number;
+    thanhtien: number; // Tổng tiền của riêng món này (FE đã nhân giờ)
   }[];
-  soGio: number;             // tổng số giờ thuê sân (để tính tiền dụng cụ)
 }
 
 export async function createPhieuThue(input: CreatePhieuThueInput) {
   const maphieuthue = await generateMaPhieuThue();
-  const ngaylap = new Date().toISOString();
+  const ngaylap = input.ngaylap || new Date().toISOString();
 
   // Tính tổng tiền dụng cụ
-  const tongtienthuedc = input.equipment.reduce(
-    (sum, e) => sum + e.dongiachothue * e.soluong * input.soGio,
-    0,
-  );
-
-  const tongtienthuesan = input.thanhtienSan;
+  const tongtienthuesan = input.slots.reduce((sum, s) => sum + s.thanhtien, 0);
+  const tongtienthuedc = input.equipment.reduce((sum, e) => sum + e.thanhtien, 0);
   const tongtienphieuthue = tongtienthuesan + tongtienthuedc;
 
   // 1. Insert phieuthue
@@ -120,16 +116,18 @@ export async function createPhieuThue(input: CreatePhieuThueInput) {
 
   if (ptErr) throw new Error('Không thể tạo phiếu thuê: ' + ptErr.message);
 
-  // 2. Insert ct_thuesan (1 dòng duy nhất)
-  const { error: ctErr } = await supabase.from('ct_thuesan').insert({
+  // 2. Insert ct_thuesan (nhiều dòng)
+  const ctSanRows = input.slots.map(s => ({
     maphieuthue,
-    masan: input.masan,
-    giobd: input.giobd,
-    giokt: input.giokt,
+    masan: s.masan,
+    giobd: s.giobd,
+    giokt: s.giokt,
     phuthu: 0,
     giamgia: 0,
-    thanhtien: tongtienthuesan,
-  });
+    thanhtien: s.thanhtien,
+  }));
+
+  const { error: ctErr } = await supabase.from('ct_thuesan').insert(ctSanRows);
 
   if (ctErr) {
     // Rollback phieuthue
@@ -140,17 +138,26 @@ export async function createPhieuThue(input: CreatePhieuThueInput) {
   // 3. Nếu có dụng cụ: tìm N cái vật lý còn Sẵn sàng rồi insert ct_thuedungcu
   if (input.equipment.length > 0) {
     for (const eq of input.equipment) {
-      // Lấy đúng N cái vật lý còn sẵn sàng thuộc loại này và cơ sở này
+      // Lấy đúng N cái vật lý còn sẵn sàng thuộc loại này và thuộc cơ sở này (qua bảng loaidungcu)
       const { data: dcList, error: dcErr } = await supabase
         .from('dungcu')
-        .select('madc, dongiachothue')
+        .select(`
+          madc, 
+          dongiachothue,
+          loaidungcu!inner(macs)
+        `)
         .eq('maloaidc', eq.maloaidc)
-        .eq('macs', input.macs)
+        .eq('dongiachothue', eq.dongiachothue)
+        .eq('loaidungcu.macs', input.macs) 
         .eq('trangthai', 'Sẵn sàng')
-        .eq('is_delete', 0)
         .limit(eq.soluong);
 
-      if (dcErr) throw new Error('Lỗi khi tìm dụng cụ: ' + dcErr.message);
+      if (dcErr) {
+        // Rollback
+        await supabase.from('ct_thuesan').delete().eq('maphieuthue', maphieuthue);
+        await supabase.from('phieuthue').delete().eq('maphieuthue', maphieuthue);
+        throw new Error('Lỗi khi tìm dụng cụ: ' + dcErr.message);
+      }
 
       if (!dcList || dcList.length < eq.soluong) {
         // Rollback
