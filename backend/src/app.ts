@@ -6,6 +6,7 @@ import { authRoutes } from "./routes/general/auth.routes.js";
 import { superAdminAdminAccountRoutes } from "./routes/superadmin/adminaccount.routes.js";
 import superAdminCosoRoutes from "./routes/superadmin/coso.route.js";
 import sanRoute from "./routes/admin/san.route";
+import dungcuRoute from "./routes/admin/dungcu.route.js";
 import datSanCustomerRoute from "./routes/customer/datsan.route";
 import uploadRoute from "./routes/general/upload.route";
 import cosoRoute from "./routes/customer/coso.route";
@@ -36,6 +37,7 @@ export function createApp() {
 
   app.use("/superadmin/coso", superAdminCosoRoutes);
   app.use("/admin/san", sanRoute);
+  app.use("/admin/dungcu", dungcuRoute);
 
   app.use("/customer/datsan", datSanCustomerRoute);
   app.use("/customer/coso", cosoRoute);
