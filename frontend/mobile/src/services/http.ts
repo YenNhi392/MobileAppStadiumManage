@@ -2,7 +2,7 @@ import axios from 'axios'
 import { getAuthSession } from './auth-session'
 
 // Use Android emulator loopback by default; change for physical device.
-const API_BASE_URL = 'http://10.0.2.2:3000'
+const API_BASE_URL = 'http://192.168.1.43:3000'
 
 export const http = axios.create({
   baseURL: API_BASE_URL,

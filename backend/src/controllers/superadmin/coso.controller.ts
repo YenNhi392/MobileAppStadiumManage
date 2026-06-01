@@ -166,6 +166,26 @@ export const getDanhSachSanTheoCoSo = async (req: Request, res: Response) => {
   }
 };
 
+// API GET (chi tiet 1 co so)
+export const getChiTiet = async (req: Request, res: Response) => {
+  try {
+    const maCS = String(req.params.id ?? "").trim();
+    if (!maCS) {
+      res.status(400).json({ message: "Thiếu mã cơ sở" });
+      return;
+    }
+    const data = await cosoModel.getCosoById(maCS);
+    res.status(200).json({
+      message: "Lay chi tiet co so thanh cong",
+      data: getOperatingState(data),
+    });
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: "Loi khi lay chi tiet co so", error: error.message });
+  }
+};
+
 // API POST
 export const themCoso = async (req: Request, res: Response) => {
   try {
@@ -205,5 +225,39 @@ export const xoaCoso = async (req: Request, res: Response) => {
       });
     }
     res.status(500).json({ message: "Loi khi xoa", error: error.message });
+  }
+};
+
+// API POST: Tìm kiếm cơ sở có sân trống
+export const searchSanTrong = async (req: Request, res: Response) => {
+  try {
+    const { date, timeFrom, timeTo, sports, city, district } = req.body;
+
+    // Validate bắt buộc phải có Ngày và Khung giờ
+    if (!date || !timeFrom || !timeTo) {
+      return res.status(400).json({ 
+        message: "Vui lòng chọn đầy đủ Ngày, Giờ bắt đầu và Giờ kết thúc." 
+      });
+    }
+
+    // Gọi model để lấy dữ liệu
+    const data = await cosoModel.getDanhSachSanTrong({
+      ngay: date,
+      giobd: timeFrom,
+      giokt: timeTo,
+      sports,
+      city,
+      district
+    });
+
+    return res.status(200).json({ 
+      message: "Tìm kiếm sân trống thành công!", 
+      data 
+    });
+  } catch (error: any) {
+    return res.status(500).json({ 
+      message: "Lỗi khi tìm kiếm sân trống", 
+      error: error.message 
+    });
   }
 };

@@ -6,11 +6,12 @@ export const createPhieuThue = async (req: Request, res: Response) => {
   try {
     const userId = req.authUser!.userId;
 
-    const { macs, ngaylap, masan, giobd, giokt, thanhtienSan, equipment = [], ghichu } = req.body;
+    // Nhận mảng `slots` thay vì các biến đơn lẻ
+    const { macs, ngaylap, slots, equipment = [], ghichu } = req.body;
 
-    // Validate bắt buộc
-    if (!macs || !ngaylap || !masan || !giobd || !giokt || thanhtienSan === undefined) {
-      return res.status(400).json({ message: 'Thiếu thông tin bắt buộc: macs, ngaylap, masan, giobd, giokt, thanhtienSan.' });
+    // Validate bắt buộc theo cấu trúc mới
+    if (!macs || !ngaylap || !slots || !Array.isArray(slots) || slots.length === 0) {
+      return res.status(400).json({ message: 'Thiếu thông tin bắt buộc: macs, ngaylap, hoặc danh sách sân (slots).' });
     }
 
     // Validate ngày không được là quá khứ
@@ -19,35 +20,41 @@ export const createPhieuThue = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'Không thể đặt sân cho ngày đã qua.' });
     }
 
-    // Validate giobd < giokt
-    const [hBd, mBd] = giobd.split(':').map(Number);
-    const [hKt, mKt] = giokt.split(':').map(Number);
-    const bdMin = hBd * 60 + mBd;
-    const ktMin = hKt * 60 + mKt;
-    if (bdMin >= ktMin) {
-      return res.status(400).json({ message: 'Giờ bắt đầu phải trước giờ kết thúc.' });
+    // Validate giờ từng slot
+    for (const slot of slots) {
+      if (!slot.masan || !slot.giobd || !slot.giokt || slot.thanhtien === undefined) {
+         return res.status(400).json({ message: 'Thông tin slot sân không hợp lệ.' });
+      }
+      const [hBd, mBd] = slot.giobd.split(':').map(Number);
+      const [hKt, mKt] = slot.giokt.split(':').map(Number);
+      const bdMin = hBd * 60 + mBd;
+      const ktMin = hKt * 60 + mKt;
+      if (bdMin >= ktMin) {
+        return res.status(400).json({ message: `Giờ bắt đầu phải trước giờ kết thúc (Sân ${slot.masan}).` });
+      }
     }
-
-    const soGio = bookingModel.tinhSoGio(giobd, giokt);
 
     // Lazy-create khachhang nếu chưa có
     const makh = await bookingModel.ensureKhachHang(userId);
 
+    // Truyền cấu trúc mới sang Model
     const result = await bookingModel.createPhieuThue({
       makh,
       macs,
       ngaylap,
       ghichu,
-      masan,
-      giobd,
-      giokt,
-      thanhtienSan: Number(thanhtienSan),
+      slots: slots.map((s: any) => ({
+        masan: s.masan,
+        giobd: s.giobd,
+        giokt: s.giokt,
+        thanhtien: Number(s.thanhtien)
+      })),
       equipment: equipment.map((e: any) => ({
         maloaidc: e.maloaidc,
         soluong: Number(e.soluong),
         dongiachothue: Number(e.dongiachothue),
-      })),
-      soGio,
+        thanhtien: Number(e.thanhtien) // Bắt buộc nhận thanhtien từ FE
+      }))
     });
 
     return res.status(201).json(result);

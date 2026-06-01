@@ -17,7 +17,12 @@ import { profileService } from '../../services/customer/profile.service'
 export function CustomerBookingConfirmScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
-  const { booking, setCustomer } = useBooking()
+  const { booking, setBooking, setCustomer, setEquipment } = useBooking()
+
+  const handleRemoveEquipment = (idToRemove: string) => {
+    const updatedEquipment = booking.equipment.filter(item => item.id !== idToRemove);
+    setEquipment(updatedEquipment);
+  }
 
   const [profileLoading, setProfileLoading] = useState(false)
 
@@ -40,6 +45,27 @@ export function CustomerBookingConfirmScreen() {
 
 
   const formatPrice = (p: number) => p.toLocaleString('vi-VN') + 'đ'
+
+  const calculatedTotalHours = booking.slots.reduce((total, slot) => {
+    if (!slot.time) return total;
+    
+    const [startTime, endTime] = slot.time.split('-').map(t => t.trim());
+    
+    // Tách giờ và phút an toàn
+    const [startHStr, startMStr] = startTime.split(':');
+    const [endHStr, endMStr] = endTime.split(':');
+    
+    const startH = parseInt(startHStr) || 0;
+    const startM = parseInt(startMStr) || 0;
+    const endH = parseInt(endHStr) || 0;
+    const endM = parseInt(endMStr) || 0;
+    
+    const startInMinutes = startH * 60 + startM;
+    const endInMinutes = endH * 60 + endM;
+    
+    const duration = (endInMinutes - startInMinutes) / 60;
+    return total + duration;
+  }, 0);
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
@@ -123,7 +149,7 @@ export function CustomerBookingConfirmScreen() {
           <View style={styles.bookingSummary}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Tổng giờ:</Text>
-              <Text style={styles.summaryValue}>{booking.slots.length}h</Text>
+              <Text style={styles.summaryValue}>{calculatedTotalHours}h</Text>
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryRow}>
@@ -141,17 +167,49 @@ export function CustomerBookingConfirmScreen() {
           </TouchableOpacity>
           
           {booking.equipment.length > 0 ? (
-            <View style={styles.equipmentList}>
-              {booking.equipment.map(item => (
-                <View key={item.id} style={styles.equipmentItem}>
-                  <View style={styles.equipmentItemLeft}>
-                    <Icon name="package" size={16} color="#775652" />
-                    <Text style={styles.equipmentText}>{item.name} x{item.quantity}</Text>
-                  </View>
-                  <Text style={styles.equipmentPrice}>{formatPrice(item.price * item.quantity)}</Text>
-                </View>
-              ))}
-            </View>
+            <>
+              <View style={styles.equipmentList}>
+                {booking.equipment.map(item => {
+                  // Tính ngược lại số giờ để hiển thị cho khách xem
+                  const soGio = item.price / item.dongiachothue;
+                  const itemTotalPrice = item.price * item.quantity;
+                  
+                  return (
+                    <View key={item.id} style={styles.equipmentItem}>
+                      <View style={{ flex: 1, marginRight: 12 }}>
+                        <View style={styles.equipmentItemLeft}>
+                          <Icon name="package" size={16} color="#775652" />
+                          <Text style={styles.equipmentText}>{item.name} x{item.quantity}</Text>
+                        </View>
+                        {/* Hiện chi tiết phép tính cho khách yên tâm */}
+                        <Text style={{ fontFamily: 'Lexend', fontSize: 12, color: '#717783', marginLeft: 24, marginTop: 4 }}>
+                          {formatPrice(item.dongiachothue)} × {soGio}h × {item.quantity} cái
+                        </Text>
+                      </View>
+                      
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={styles.equipmentPrice}>{formatPrice(itemTotalPrice)}</Text>
+                        {/* Nút xóa dụng cụ */}
+                        <TouchableOpacity 
+                          onPress={() => handleRemoveEquipment(item.id)}
+                          style={{ marginTop: 8, padding: 4 }}
+                          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        >
+                          <Text style={{ color: '#E53E3E', fontFamily: 'Lexend', fontSize: 12 }}>Xóa</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+              
+              {/* Dòng Tổng tiền dụng cụ */}
+              <View style={[styles.summaryDivider, { marginTop: 12 }]} />
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryTotalLabel}>Tổng tiền dụng cụ:</Text>
+                <Text style={styles.summaryTotalValue}>{formatPrice(booking.equipmentTotal)}</Text>
+              </View>
+            </>
           ) : (
             <Text style={{ color: '#717783', fontFamily: 'Lexend', fontSize: 13, marginTop: 8 }}>Chưa chọn dụng cụ nào</Text>
           )}

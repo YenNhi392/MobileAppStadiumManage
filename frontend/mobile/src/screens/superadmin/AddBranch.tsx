@@ -10,20 +10,88 @@ import {
   StatusBar,
   Dimensions,
   Platform,
+  Alert,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
+import { facilityService } from '../../services/superadmin/facility.service';
+import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
 
 const { width } = Dimensions.get('window');
 
 const AddBranch: React.FC = () => {
   const navigation = useNavigation();
 
-  // --- States quản lý form ---
   const [branchName, setBranchName] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [localImageUri, setLocalImageUri] = useState<string | undefined>(undefined);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handlePickImage = () => {
+    Alert.alert('Chọn ảnh', 'Bạn muốn lấy ảnh từ đâu?', [
+      {
+        text: 'Thư viện ảnh',
+        onPress: async () => {
+          const asset = await pickImageFromGallery();
+          if (!asset) return;
+          setLocalImageUri(asset.uri);
+          setIsUploading(true);
+          const result = await uploadImage('coso', asset);
+          setIsUploading(false);
+          if (result.success) setImageUrl(result.url);
+          else Alert.alert('Lỗi upload', result.error || 'Không thể upload ảnh.');
+        },
+      },
+      {
+        text: 'Chụp ảnh',
+        onPress: async () => {
+          const asset = await pickImageFromCamera();
+          if (!asset) return;
+          setLocalImageUri(asset.uri);
+          setIsUploading(true);
+          const result = await uploadImage('coso', asset);
+          setIsUploading(false);
+          if (result.success) setImageUrl(result.url);
+          else Alert.alert('Lỗi upload', result.error || 'Không thể upload ảnh.');
+        },
+      },
+      { text: 'Hủy', style: 'cancel' },
+    ]);
+  };
+
+  const handleSave = async () => {
+    if (!branchName.trim()) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên cơ sở.');
+      return;
+    }
+    try {
+      setSaving(true);
+      const ok = await facilityService.createFacility({
+        name: branchName.trim(),
+        address: address.trim(),
+        hotline: phone.trim(),
+        status: 'ACTIVE',
+        imageUrl: imageUrl || undefined,
+      });
+      if (ok) {
+        Alert.alert('Thành công', 'Thêm cơ sở thành công!', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+      } else {
+        Alert.alert('Lỗi', 'Không thể thêm cơ sở.');
+      }
+    } catch {
+      Alert.alert('Lỗi', 'Có lỗi xảy ra.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -32,7 +100,7 @@ const AddBranch: React.FC = () => {
       {/* 1. Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <View style={styles.headerTitleWrapper}>
           <Text style={styles.headerTitle}>THÊM CƠ SỞ</Text>
@@ -44,11 +112,22 @@ const AddBranch: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         {/* 2. Upload Image Box */}
-        <TouchableOpacity style={styles.uploadBox} activeOpacity={0.7}>
-          <View style={styles.uploadContent}>
-            <Icon name="image" size={30} color="#414752" />
-            <Text style={styles.uploadText}>Thêm hình ảnh</Text>
-          </View>
+        <TouchableOpacity style={styles.uploadBox} activeOpacity={0.7} onPress={handlePickImage} disabled={isUploading}>
+          {localImageUri || imageUrl ? (
+            <>
+              <Image source={{ uri: localImageUri || imageUrl }} style={styles.uploadPreview} resizeMode="cover" />
+              {isUploading && (
+                <View style={styles.uploadOverlay}>
+                  <ActivityIndicator size="large" color="#fff" />
+                </View>
+              )}
+            </>
+          ) : (
+            <View style={styles.uploadContent}>
+              <Icon name="image" size={30} color="#414752" />
+              <Text style={styles.uploadText}>Thêm hình ảnh</Text>
+            </View>
+          )}
         </TouchableOpacity>
 
         {/* 3. Form Input Card */}
@@ -109,11 +188,11 @@ const AddBranch: React.FC = () => {
         {/* 4. Action Buttons */}
         <View style={styles.buttonContainer}>
           {/* Nút Lưu */}
-          <TouchableOpacity style={styles.saveBtn} activeOpacity={0.8}>
+          <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.7 }]} activeOpacity={0.8} onPress={handleSave} disabled={saving}>
             <View style={styles.btnIconWrapper}>
                <Icon name="check" size={20} color="white" />
             </View>
-            <Text style={styles.saveBtnText}>LƯU CƠ SỞ</Text>
+            <Text style={styles.saveBtnText}>{saving ? 'ĐANG LƯU...' : 'LƯU CƠ SỞ'}</Text>
           </TouchableOpacity>
 
           {/* Nút Hủy */}
@@ -188,6 +267,18 @@ const styles = StyleSheet.create({
   uploadContent: {
     alignItems: 'center',
     gap: 8,
+  },
+  uploadPreview: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 14,
+  },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
   },
   uploadText: {
     color: '#414752',

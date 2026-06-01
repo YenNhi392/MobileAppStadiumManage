@@ -4,6 +4,24 @@
   <component name="GradleSettings">
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
+<<<<<<< HEAD
+=======
+        <compositeConfiguration>
+          <compositeBuild compositeDefinitionSource="SCRIPT">
+            <builds>
+              <build path="$PROJECT_DIR$/frontend/mobile/node_modules/@react-native/gradle-plugin" name="gradle-plugin-root">
+                <projects>
+                  <project path="$PROJECT_DIR$/frontend/mobile/node_modules/@react-native/gradle-plugin" />
+                  <project path="$PROJECT_DIR$/frontend/mobile/node_modules/@react-native/gradle-plugin/react-native-gradle-plugin" />
+                  <project path="$PROJECT_DIR$/frontend/mobile/node_modules/@react-native/gradle-plugin/settings-plugin" />
+                  <project path="$PROJECT_DIR$/frontend/mobile/node_modules/@react-native/gradle-plugin/shared" />
+                  <project path="$PROJECT_DIR$/frontend/mobile/node_modules/@react-native/gradle-plugin/shared-testutil" />
+                </projects>
+              </build>
+            </builds>
+          </compositeBuild>
+        </compositeConfiguration>
+>>>>>>> 69569d2a39af624232fc8babb76a007d22affd74
         <option name="testRunner" value="CHOOSE_PER_TEST" />
         <option name="externalProjectPath" value="$PROJECT_DIR$/frontend/mobile/android" />
         <option name="gradleJvm" value="#JAVA_HOME" />

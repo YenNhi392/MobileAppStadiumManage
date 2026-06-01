@@ -1,17 +1,21 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  
   TouchableOpacity,
   SafeAreaView,
   ScrollView,
   Image,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { doanhThuService } from '../../services/superadmin/doanhthu.service';
+
+const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VNĐ`;
+const fmtGio = (g?: string) => (g ? String(g).slice(0, 5) : '');
 
 /**
  * Các loại flow tương ứng với trạng thái của đơn hàng
@@ -25,12 +29,38 @@ export type FlowType = 'CONFIRM_RENTAL' | 'CHECK_IN' | 'RETURN_EQUIPMENT' | 'COM
 const AdminInvoiceDetail: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { 
-    invoiceId, 
-    flowType = 'COMPLETED',
-    hasEquipment = true, 
-    hasExtraFee = false 
-  } = route.params || {};
+  const { flowType = 'COMPLETED' } = route.params || {};
+  const maphieuthue = route.params?.maphieuthue ?? route.params?.invoiceId;
+
+  const [loading, setLoading] = useState(true);
+  const [hd, setHd] = useState<any>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        if (!maphieuthue) {
+          setLoading(false);
+          return;
+        }
+        setLoading(true);
+        const data = await doanhThuService.getHoaDonDetail(maphieuthue);
+        if (active) {
+          setHd(data);
+          setLoading(false);
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }, [maphieuthue]),
+  );
+
+  const ctSan = hd?.ct_thuesan?.[0];
+  const ctDungCu: any[] = hd?.ct_thuedungcu ?? [];
+  const hasEquipment = ctDungCu.length > 0;
+  const hasExtraFee = Number(hd?.tongtienthechandc ?? 0) > 0;
+  const invoiceId = maphieuthue;
 
   // Cấu hình linh hoạt dựa trên flowType
   const getConfig = () => {
@@ -38,7 +68,7 @@ const AdminInvoiceDetail: React.FC = () => {
       case 'CONFIRM_RENTAL':
         return {
           buttonLabel: 'XÁC NHẬN CHO THUÊ',
-          buttonAction: () => navigation.navigate('XacNhanChoThueDungCu', { invoiceId }),
+          buttonAction: () => navigation.navigate('XacNhanChoThueDungCu', { maphieuthue }),
           statusText: 'CHỜ XÁC NHẬN',
           equipLabel: 'DỤNG CỤ THUÊ',
           buttonColor: '#005FAF',
@@ -47,7 +77,7 @@ const AdminInvoiceDetail: React.FC = () => {
       case 'CHECK_IN':
         return {
           buttonLabel: 'CHECK IN',
-          buttonAction: () => navigation.navigate('InvoiceDetail', { invoiceId, flowType: 'COMPLETED' }), // Ví dụ sau checkin qua completed
+          buttonAction: () => navigation.navigate('AdminInvoiceDetail', { maphieuthue, flowType: 'COMPLETED' }),
           statusText: 'CHỜ CHECK-IN',
           equipLabel: 'DỤNG CỤ THUÊ',
           buttonColor: '#005FAF',
@@ -56,7 +86,7 @@ const AdminInvoiceDetail: React.FC = () => {
       case 'RETURN_EQUIPMENT':
         return {
           buttonLabel: 'TRẢ DỤNG CỤ',
-          buttonAction: () => navigation.navigate('XacNhanTraDungCu', { invoiceId }),
+          buttonAction: () => navigation.navigate('XacNhanTraDungCu', { maphieuthue }),
           statusText: 'ĐÃ NHẬN SÂN',
           equipLabel: 'DỤNG CỤ ĐANG THUÊ',
           buttonColor: '#005FAF',
@@ -77,9 +107,25 @@ const AdminInvoiceDetail: React.FC = () => {
 
   const config = getConfig();
 
-  let totalAmount = 150000;
-  if (hasEquipment) totalAmount += 6500;
-  if (hasExtraFee) totalAmount += 6500;
+  const tienSan = Number(hd?.tongtienthuesan ?? ctSan?.thanhtien ?? 0);
+  const tienDC = Number(hd?.tongtienthuedc ?? 0);
+  const tienPhatSinh = Number(hd?.tongtienthechandc ?? 0);
+  const totalAmount = Number(hd?.tongtienphieuthue ?? tienSan + tienDC + tienPhatSinh);
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <Icon name="arrow-left" size={24} color="white" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>CHI TIẾT HÓA ĐƠN</Text>
+          <View style={{ width: 40 }} />
+        </View>
+        <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -89,7 +135,7 @@ const AdminInvoiceDetail: React.FC = () => {
           style={styles.backBtn}
           onPress={() => navigation.goBack()}
         >
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>CHI TIẾT HÓA ĐƠN</Text>
         <View style={{ width: 40 }} />
@@ -98,8 +144,8 @@ const AdminInvoiceDetail: React.FC = () => {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Status & Identity */}
         <View style={styles.orderHeader}>
-          <Text style={styles.orderId}>MÃ ĐƠN {invoiceId || '#88219'}</Text>
-          <Text style={styles.paymentDate}>Trạng thái: {config.statusText}</Text>
+          <Text style={styles.orderId}>MÃ ĐƠN {invoiceId || '—'}</Text>
+          <Text style={styles.paymentDate}>Trạng thái: {hd?.trangthai || config.statusText}</Text>
         </View>
 
         {/* Venue Hero Card */}
@@ -111,11 +157,14 @@ const AdminInvoiceDetail: React.FC = () => {
           <View style={styles.venueInfoPadding}>
             <View style={styles.venueNameRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.venueTitle}>Tên sân con</Text>
-                <Text style={styles.venueSubTitle}>Pickleball • 20m x 10m</Text>
+                <Text style={styles.venueTitle}>{ctSan?.san?.tensan || 'Sân'}</Text>
+                <Text style={styles.venueSubTitle}>
+                  {ctSan?.san?.loaithethao?.tenloaithethao || 'Chung'}
+                  {hd?.coso?.tencs ? ` • ${hd.coso.tencs}` : ''}
+                </Text>
                 <View style={styles.addressRow}>
                   <Icon name="map-pin" size={14} color="#5A5C5C" />
-                  <Text style={styles.addressText}>Số 123, Đường ABC, TP. HCM</Text>
+                  <Text style={styles.addressText}>{hd?.coso?.diachi || 'Chưa có địa chỉ'}</Text>
                 </View>
               </View>
               <TouchableOpacity style={styles.blueIconCircle}>
@@ -128,14 +177,16 @@ const AdminInvoiceDetail: React.FC = () => {
                 <Text style={styles.dateTimeLabel}>DATE</Text>
                 <View style={styles.valIconRow}>
                   <Icon name="calendar" size={14} color="#59A2FF" />
-                  <Text style={styles.dateTimeValue}>25/10/2023</Text>
+                  <Text style={styles.dateTimeValue}>{String(hd?.ngaylap ?? '').slice(0, 10) || '—'}</Text>
                 </View>
               </View>
               <View style={styles.dateTimeItem}>
                 <Text style={styles.dateTimeLabel}>TIME</Text>
                 <View style={styles.valIconRow}>
                   <Icon name="clock" size={14} color="#59A2FF" />
-                  <Text style={styles.dateTimeValue}>12:00 - 13:00</Text>
+                  <Text style={styles.dateTimeValue}>
+                    {ctSan ? `${fmtGio(ctSan.giobd)} - ${fmtGio(ctSan.giokt)}` : '—'}
+                  </Text>
                 </View>
               </View>
             </View>
@@ -149,20 +200,16 @@ const AdminInvoiceDetail: React.FC = () => {
               <Text style={styles.sectionLabel}>{config.equipLabel}</Text>
             </View>
             <View style={styles.equipmentCard}>
-              <EquipmentItem
-                name="Training Ball (x2)"
-                qty={2}
-                price="100.000 VNĐ"
-                icon="target"
-                iconColor="#794E6B"
-              />
-              <EquipmentItem
-                name="Team Bibs"
-                qty={10}
-                price="50.000 VNĐ"
-                icon="shield"
-                iconColor="#33663D"
-              />
+              {ctDungCu.map((dc, idx) => (
+                <EquipmentItem
+                  key={dc.madc ?? idx}
+                  name={dc.dungcu?.loaidungcu?.tenloaidc || dc.madc || 'Dụng cụ'}
+                  qty={dc.madc || ''}
+                  price={fmtVND(Number(dc.dongiachothue ?? 0))}
+                  icon="target"
+                  iconColor="#794E6B"
+                />
+              ))}
             </View>
           </>
         )}
@@ -171,18 +218,18 @@ const AdminInvoiceDetail: React.FC = () => {
         <View style={styles.totalCard}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabelText}>Phí thuê sân</Text>
-            <Text style={styles.totalValueText}>150.000 VNĐ</Text>
+            <Text style={styles.totalValueText}>{fmtVND(tienSan)}</Text>
           </View>
           {hasEquipment && (
             <View style={styles.totalRow}>
               <Text style={styles.totalLabelText}>Phí thuê dụng cụ</Text>
-              <Text style={styles.totalValueText}>6.500 VNĐ</Text>
+              <Text style={styles.totalValueText}>{fmtVND(tienDC)}</Text>
             </View>
           )}
           {hasExtraFee && (
             <View style={styles.totalRow}>
               <Text style={styles.totalLabelText}>Phí phát sinh</Text>
-              <Text style={styles.totalValueText}>6.500 VNĐ</Text>
+              <Text style={styles.totalValueText}>{fmtVND(tienPhatSinh)}</Text>
             </View>
           )}
           <View style={styles.divider} />
@@ -227,10 +274,10 @@ const EquipmentItem = ({ name, qty, price, icon, iconColor }: any) => (
       </View>
       <View>
         <Text style={styles.equipName}>{name}</Text>
-        <Text style={styles.equipQty}>SL: {qty}</Text>
+        <Text style={styles.equipQty}>Mã: {qty}</Text>
       </View>
     </View>
-    <Text style={styles.equipPrice}>{price.replace(' ', '\n')}</Text>
+    <Text style={styles.equipPrice}>{price}</Text>
   </View>
 );
 

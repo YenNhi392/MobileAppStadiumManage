@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
     View,
     Text,
@@ -13,41 +13,102 @@ import {
     ViewStyle,
     TextStyle,
     ImageStyle,
+    ActivityIndicator,
+    Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation, NavigationProp } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect, NavigationProp } from '@react-navigation/native';
+import { sanService } from '../../services/superadmin/san.service';
 
 const { width } = Dimensions.get('window');
 
 const BranchCourtDetail: React.FC = () => {
     const navigation = useNavigation<NavigationProp<Record<string, object | undefined>>>();
-    const [selectedDate, setSelectedDate] = useState('12');
+    const route = useRoute<any>();
+    const courtId = route.params?.courtId;
+    const [loading, setLoading] = useState(true);
+    const [court, setCourt] = useState<any>(null);
 
-    // Dữ liệu mẫu cho thanh chọn ngày
-    const dates = [
-        { id: '12', day: 'Hôm nay', date: '12', active: true },
-        { id: '13', day: 'Thứ sáu', date: '13', active: false },
-        { id: '14', day: 'Thứ bảy', date: '14', active: false },
-        { id: '15', day: 'Chủ nhật', date: '15', active: false },
-        { id: '16', day: 'Thứ hai', date: '16', active: false },
-        { id: '17', day: 'Thứ ba', date: '17', active: false },
-    ];
+    // Dynamic dates generation (Today + 5 next days)
+    const generateDates = () => {
+        const result = [];
+        const now = new Date();
+        const days = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+        
+        for (let i = 0; i < 6; i++) {
+            const date = new Date();
+            date.setDate(now.getDate() + i);
+            const dateStr = date.getDate().toString();
+            result.push({
+                id: dateStr,
+                day: i === 0 ? 'Hôm nay' : days[date.getDay()],
+                date: dateStr,
+                fullDate: date
+            });
+        }
+        return result;
+    };
 
-    // Dữ liệu mẫu cho khung giờ
-    const timeSlots = [
-        { time: '07:00', price: '150.000đ' },
-        { time: '08:00', price: '150.000đ' },
-        { time: '09:00', price: '150.000đ' },
-        { time: '10:00', price: '150.000đ' },
-        { time: '11:00', price: '150.000đ' },
-        { time: '12:00', price: '150.000đ' },
-        { time: '13:00', price: '150.000đ' },
-        { time: '14:00', price: '150.000đ' },
-        { time: '15:00', price: '150.000đ' },
-        { time: '16:00', price: '150.000đ' },
-        { time: '17:00', price: '150.000đ' },
-        { time: '18:00', price: '150.000đ' },
-    ];
+    const dates = generateDates();
+    const [selectedDate, setSelectedDate] = useState(dates[0].id);
+
+    const getMonthLabel = () => {
+        const now = new Date();
+        return `Tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`;
+    };
+
+    useFocusEffect(
+        useCallback(() => {
+            if (!courtId) {
+                Alert.alert('Lỗi', 'Không tìm thấy ID sân.');
+                navigation.goBack();
+                return;
+            }
+
+            let active = true;
+            (async () => {
+                try {
+                    setLoading(true);
+                    const data = await sanService.getById(courtId);
+                    if (active) setCourt(data);
+                } catch (error) {
+                    console.error('Error fetching court detail:', error);
+                } finally {
+                    if (active) setLoading(false);
+                }
+            })();
+            return () => { active = false; };
+        }, [courtId, navigation])
+    );
+
+    const handleDelete = () => {
+        Alert.alert('Xác nhận xóa', `Xóa sân "${court?.tensan}"?`, [
+            { text: 'Hủy', style: 'cancel' },
+            {
+                text: 'Xóa', style: 'destructive',
+                onPress: async () => {
+                    const ok = await sanService.remove(courtId);
+                    if (ok) navigation.goBack();
+                    else Alert.alert('Lỗi', 'Không thể xóa sân.');
+                },
+            },
+        ]);
+    };
+
+    // Khung giờ từ API hoặc mặc định
+    const fmtGio = (g?: string) => (g ? String(g).slice(0, 5) : '');
+    const timeSlots = (court?.khunggio && court.khunggio.length > 0)
+        ? court.khunggio.map((kg: any) => ({
+            time: `${fmtGio(kg.giobatdau)}${kg.gioketthuc ? ' - ' + fmtGio(kg.gioketthuc) : ''}`,
+            price: `${Number(kg.giathue ?? court?.dongiathuesan ?? 0).toLocaleString()}đ`,
+        }))
+        : [
+            { time: '07:00', price: '150.000đ' }, { time: '08:00', price: '150.000đ' },
+            { time: '09:00', price: '150.000đ' }, { time: '10:00', price: '150.000đ' },
+            { time: '11:00', price: '150.000đ' }, { time: '12:00', price: '150.000đ' },
+            { time: '13:00', price: '150.000đ' }, { time: '14:00', price: '150.000đ' },
+            { time: '15:00', price: '150.000đ' }, { time: '16:00', price: '150.000đ' },
+        ];
 
     return (
         <SafeAreaView style={styles.container}>
@@ -58,7 +119,7 @@ const BranchCourtDetail: React.FC = () => {
                     onPress={() => navigation.goBack()}
                     activeOpacity={0.7}
                 >
-                    <Icon name="chevron-left" size={28} color="white" />
+                    <Icon name="arrow-left" size={28} color="white" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>CHI TIẾT SÂN CON</Text>
                 <View style={{ width: 40 }} />
@@ -67,30 +128,36 @@ const BranchCourtDetail: React.FC = () => {
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
                 {/* 2. Card Thông tin sân */}
-                <View style={styles.courtCard}>
-                    <Image
-                        source={{ uri: 'https://placehold.co/600x340' }}
-                        style={styles.courtImg}
-                    />
-                    <View style={styles.courtInfo}>
-                        <Text style={styles.courtName}>Sân Pickleball 1</Text>
-                        <View style={styles.tagRow}>
-                            <View style={styles.tag}>
-                                <Icon name="activity" size={12} color="#414752" />
-                                <Text style={styles.tagText}>Pickleball</Text>
-                            </View>
-                            <View style={styles.tag}>
-                                <Icon name="maximize" size={12} color="#414752" />
-                                <Text style={styles.tagText}>10m x 20m</Text>
+                {loading ? (
+                    <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 40 }} />
+                ) : (
+                    <>
+                    <View style={styles.courtCard}>
+                        <Image
+                            source={{ uri: court?.hinhanh || 'https://placehold.co/600x340' }}
+                            style={styles.courtImg}
+                        />
+                        <View style={styles.courtInfo}>
+                            <Text style={styles.courtName}>{court?.tensan || 'Sân'}</Text>
+                            <View style={styles.tagRow}>
+                                <View style={styles.tag}>
+                                    <Icon name="activity" size={12} color="#414752" />
+                                    <Text style={styles.tagText}>{court?.tenloaithethao || 'Chung'}</Text>
+                                </View>
+                                {court?.mota && (
+                                    <View style={styles.tag}>
+                                        <Icon name="maximize" size={12} color="#414752" />
+                                        <Text style={styles.tagText}>{court.mota}</Text>
+                                    </View>
+                                )}
                             </View>
                         </View>
                     </View>
-                </View>
 
                 {/* 3. Chọn ngày (Horizontal Scroll) */}
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Chọn ngày</Text>
-                    <Text style={styles.monthLabel}>Tháng 10 năm 2023</Text>
+                    <Text style={styles.monthLabel}>{getMonthLabel()}</Text>
                 </View>
                 <FlatList
                     horizontal
@@ -116,7 +183,7 @@ const BranchCourtDetail: React.FC = () => {
                 {/* 4. Lịch đặt sân */}
                 <Text style={[styles.sectionTitle, { marginTop: 32, marginBottom: 16 }]}>Lịch đặt sân</Text>
                 <View style={styles.timeGrid}>
-                    {timeSlots.map((slot, index) => (
+                    {timeSlots.map((slot: { time: string; price: string }, index: number) => (
                         <View key={index} style={styles.timeSlotCard}>
                             <Text style={styles.timeText}>{slot.time}</Text>
                             <Text style={styles.priceText}>{slot.price}</Text>
@@ -127,22 +194,19 @@ const BranchCourtDetail: React.FC = () => {
                 {/* 5. Nhóm nút điều khiển ở cuối */}
                 <View style={styles.buttonGroup}>
                     <TouchableOpacity style={styles.editBtn} activeOpacity={0.8}
-                        onPress={() => navigation.navigate('BranchCourtChange')}>
+                        onPress={() => navigation.navigate('BranchCourtChange', { courtId })}>
                         <Icon name="edit-3" size={20} color="white" />
                         <Text style={styles.btnText}>SỬA THÔNG TIN</Text>
                     </TouchableOpacity>
 
-                    {/* Nút Xóa */}
                     <TouchableOpacity style={styles.deleteBtn} activeOpacity={0.8}
-                        onPress={() => {
-                            // Thêm logic xóa ở đây (VD: Hiện Alert xác nhận)
-                            console.log('Yêu cầu xóa sân con');
-                        }}
-                    >
+                        onPress={handleDelete}>
                         <Icon name="trash-2" size={20} color="white" />
                         <Text style={styles.btnText}>XÓA SÂN CON</Text>
                     </TouchableOpacity>
                 </View>
+                </>
+                )}
 
             </ScrollView>
         </SafeAreaView>

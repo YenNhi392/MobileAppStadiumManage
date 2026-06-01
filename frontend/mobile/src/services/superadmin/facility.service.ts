@@ -300,8 +300,15 @@ export const facilityService = {
   },
 
   async getFacilityDetail(id: string): Promise<SuperAdminFacility | null> {
-    const list = await this.getFacilities()
-    return list.find(item => item.id === id) ?? null
+    try {
+      const response = await http.get<{ message: string; data: CosoRecord }>(
+        `/superadmin/coso/${id}`,
+      )
+      return response.data.data ? mapFacility(response.data.data) : null
+    } catch {
+      const list = await this.getFacilities()
+      return list.find(item => item.id === id) ?? null
+    }
   },
 
   async updateFacility(
@@ -309,15 +316,16 @@ export const facilityService = {
     payload: Partial<Omit<CreateFacilityPayload, 'id'>>,
   ): Promise<boolean> {
     try {
-      await http.put(`/superadmin/coso/${id}`, {
-        tencs: payload.name,
-        hotline: payload.hotline,
-        diachi: payload.address,
-        trangthai: mapStatusToDatabase(payload.status),
-        hinhanh: payload.imageUrl,
-        GioMC: payload.openTime,
-        GioDC: payload.closeTime,
-      })
+      const body: Record<string, any> = {}
+      if (payload.name !== undefined) body.tencs = payload.name
+      if (payload.hotline !== undefined) body.hotline = payload.hotline
+      if (payload.address !== undefined) body.diachi = payload.address
+      if (payload.status !== undefined) body.trangthai = mapStatusToDatabase(payload.status)
+      if (payload.imageUrl !== undefined) body.hinhanh = payload.imageUrl
+      if (payload.openTime !== undefined) body.GioMC = payload.openTime
+      if (payload.closeTime !== undefined) body.GioDC = payload.closeTime
+
+      await http.put(`/superadmin/coso/${id}`, body)
       return true
     } catch {
       return false

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,10 +10,13 @@ import {
   StatusBar,
   Dimensions,
   Platform,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import LinearGradient from 'react-native-linear-gradient'; // Cần cài thư viện này
-import { useNavigation } from '@react-navigation/native';
+// import LinearGradient removed to fix missing native module crash
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { facilityService } from '../../services/superadmin/facility.service';
 
 const { width } = Dimensions.get('window');
 
@@ -35,6 +38,47 @@ const MenuButton: React.FC<MenuButtonProps> = ({ label, iconName, onPress }) => 
 
 const BranchDetail: React.FC = () => {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const branchId = route.params?.branchId;
+  const [loading, setLoading] = useState(true);
+  const [facility, setFacility] = useState<any>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        try {
+          setLoading(true);
+          const data = await facilityService.getFacilityDetail(branchId);
+          if (active) setFacility(data);
+        } catch { /* ignore */ }
+        finally { if (active) setLoading(false); }
+      })();
+      return () => { active = false; };
+    }, [branchId])
+  );
+
+  const handleDelete = () => {
+    Alert.alert('Xác nhận xóa', `Xóa cơ sở "${facility?.name}"?`, [
+      { text: 'Hủy', style: 'cancel' },
+      {
+        text: 'Xóa', style: 'destructive',
+        onPress: async () => {
+          const ok = await facilityService.deleteFacility(branchId);
+          if (ok) navigation.goBack();
+          else Alert.alert('Lỗi', 'Không thể xóa cơ sở.');
+        },
+      },
+    ]);
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -43,7 +87,7 @@ const BranchDetail: React.FC = () => {
       {/* 1. Header Bar */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>CHI TIẾT CƠ SỞ</Text>
         <View style={{ width: 40 }} />
@@ -54,20 +98,21 @@ const BranchDetail: React.FC = () => {
         {/* 2. Hero Image Section (Giữ nguyên) */}
         <View style={styles.heroSection}>
           <Image 
-            source={{ uri: 'https://placehold.co/390x397' }} 
+            source={{ uri: facility?.imageUrl || 'https://placehold.co/390x397' }} 
             style={styles.heroImage} 
           />
-          <LinearGradient
-            colors={['transparent', 'rgba(246, 246, 246, 0.8)', '#F6F6F6']}
-            style={styles.gradientOverlay}
+          <View
+            style={[styles.gradientOverlay, { backgroundColor: 'rgba(246, 246, 246, 0.5)' }]}
           />
           <View style={styles.infoOverlay}>
             <View style={styles.statusBadge}>
-              <Text style={styles.statusText}>ĐANG MỞ</Text>
+              <Text style={styles.statusText}>
+                {facility?.isOpenNow ? 'ĐANG MỞ' : 'ĐÓNG CỬA'}
+              </Text>
             </View>
-            <Text style={styles.branchName}>Elite Sports{"\n"}Hub</Text>
-            <Text style={styles.infoText}>Số 1 Võ Văn Ngân, Thủ Đức, Hồ Chí Minh</Text>
-            <Text style={styles.infoText}>Số điện thoại: 0123 456 789</Text>
+            <Text style={styles.branchName}>{facility?.name || 'Cơ sở'}</Text>
+            <Text style={styles.infoText}>{facility?.address || ''}</Text>
+            <Text style={styles.infoText}>Số điện thoại: {facility?.hotline || 'Chưa có'}</Text>
           </View>
         </View>
 
@@ -78,22 +123,22 @@ const BranchDetail: React.FC = () => {
             <MenuButton 
               label="Quản lý doanh thu" 
               iconName="bar-chart-2" 
-              onPress={() => navigation.navigate('BranchAdminVenue')} 
+              onPress={() => navigation.navigate('BranchAdminVenue', { branchId })} 
             />
             <MenuButton 
               label="Quản lý sân con" 
               iconName="grid" 
-              onPress={() => navigation.navigate('BranchCourtList')} 
+              onPress={() => navigation.navigate('BranchCourtList', { branchId })} 
             />
             <MenuButton 
               label="Quản lý hoạt động" 
               iconName="calendar" 
-              onPress={() => navigation.navigate('BranchAdminDailyActivity')} 
+              onPress={() => navigation.navigate('BranchAdminDailyActivity', { branchId })} 
             />
             <MenuButton 
               label="Quản lý dụng cụ" 
               iconName="package" 
-              onPress={() => navigation.navigate('BranchAdminSportEquipment')} 
+              onPress={() => navigation.navigate('BranchAdminSportEquipment', { branchId })} 
             />
           </View>
         </View>
@@ -104,14 +149,14 @@ const BranchDetail: React.FC = () => {
           <View style={styles.actionGroup}>
             <TouchableOpacity 
               style={styles.editBtn} 
-              onPress={() => navigation.navigate('BranchChange')}
+              onPress={() => navigation.navigate('BranchChange', { branchId })}
             >
               <Text style={styles.editBtnText}>CHỈNH SỬA THÔNG TIN</Text>
             </TouchableOpacity>
 
             <TouchableOpacity 
               style={styles.deleteBtn} 
-              onPress={() => {/* Xử lý logic xóa tại đây */}}
+              onPress={handleDelete}
             >
               <Text style={styles.deleteBtnText}>Xóa CƠ SỞ</Text>
             </TouchableOpacity>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,20 +9,55 @@ import {
   TextInput,
   Image,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { adminDungCuService, DungCuRecord } from '../../services/admin/dungcu.service';
 
 const AdminSportEquipment: React.FC = () => {
   const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'all' | 'Sẵn sàng' | 'Bảo trì'>('all');
+  const [equipmentList, setEquipmentList] = useState<DungCuRecord[]>([]);
   const navigation = useNavigation<any>();
 
-  const equipmentList = [
-    { id: 'SN-8821', name: 'Wilson Soccer Ball', status: 'Có sẵn', color: '#4D9A53', bg: '#C6FFCA' },
-    { id: 'SN-4402', name: 'Babolat Pure Drive', status: 'Bảo trì', color: '#BA1A1A', bg: '#FFE1E1' },
-    { id: 'SN-1092', name: 'Spalding TF-1000', status: 'Có sẵn', color: '#4D9A53', bg: '#C6FFCA' },
-    { id: 'SN-7712', name: 'Dumbbell Set 15kg', status: 'Có sẵn', color: '#4D9A53', bg: '#C6FFCA' },
-  ];
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await adminDungCuService.getAll();
+      setEquipmentList(data);
+    } catch (e) {
+      console.error('Lỗi khi tải dụng cụ:', e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [fetchData]),
+  );
+
+  const getStatusStyle = (status: string) => {
+    if (status === 'Sẵn sàng' || status === 'Có sẵn') return { color: '#4D9A53', bg: '#C6FFCA' };
+    if (status === 'Đang thuê') return { color: '#856404', bg: '#FFF3CD' };
+    if (status === 'Bảo trì') return { color: '#BA1A1A', bg: '#FFE1E1' };
+    return { color: '#94A3B8', bg: '#F1F5F9' };
+  };
+
+  // Local filter + search
+  const filteredList = equipmentList.filter((item) => {
+    const matchSearch =
+      (item.loaidungcu?.tenloaidc || '').toLowerCase().includes(search.toLowerCase()) ||
+      item.madc.toLowerCase().includes(search.toLowerCase());
+    if (filter === 'all') return matchSearch;
+    if (filter === 'Sẵn sàng') return matchSearch && (item.trangthai === 'Sẵn sàng' || item.trangthai === 'Có sẵn');
+    return matchSearch && item.trangthai === filter;
+  });
+
+  const coSan = equipmentList.filter(i => i.trangthai === 'Sẵn sàng' || i.trangthai === 'Có sẵn').length;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -35,22 +70,20 @@ const AdminSportEquipment: React.FC = () => {
         
         {/* Summary Row */}
         <View style={styles.summaryRow}>
-          {/* Card Tổng dụng cụ */}
           <View style={styles.summaryCard}>
             <Text style={styles.summaryLabel}>TỔNG DỤNG CỤ</Text>
             <View style={styles.valueIconRow}>
-              <Text style={[styles.summaryValue, { color: '#005CA9' }]}>128</Text>
+              <Text style={[styles.summaryValue, { color: '#005CA9' }]}>{equipmentList.length}</Text>
               <View style={[styles.iconBg, { backgroundColor: '#E8F2FF' }]}>
                 <Icon name="archive" size={18} color="#005CA9" />
               </View>
             </View>
           </View>
 
-          {/* Card Có sẵn */}
           <View style={styles.summaryCard}>
             <Text style={styles.summaryLabel}>CÓ SẴN</Text>
             <View style={styles.valueIconRow}>
-              <Text style={[styles.summaryValue, { color: '#4D9A53' }]}>42</Text>
+              <Text style={[styles.summaryValue, { color: '#4D9A53' }]}>{coSan}</Text>
               <View style={[styles.iconBg, { backgroundColor: '#C6FFCA' }]}>
                 <Icon name="clock" size={18} color="#4D9A53" />
               </View>
@@ -69,25 +102,27 @@ const AdminSportEquipment: React.FC = () => {
               value={search}
               onChangeText={setSearch}
             />
-            <TouchableOpacity style={styles.filterBtn}>
-              <Icon name="sliders" size={16} color="#005CA9" />
-              <Text style={styles.filterText}>Lọc</Text>
+            <TouchableOpacity style={styles.filterBtn} onPress={fetchData}>
+              <Icon name="refresh-cw" size={16} color="#005CA9" />
+              <Text style={styles.filterText}>Tải lại</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Filter Tabs (Chips) */}
+        {/* Filter Tabs */}
         <View style={styles.tabsRow}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <TouchableOpacity style={[styles.tab, styles.activeTab]}>
-              <Text style={styles.activeTabText}>Tất cả</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.tab}>
-              <Text style={styles.tabText}>Có sẵn</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.tab}>
-              <Text style={styles.tabText}>Bảo trì</Text>
-            </TouchableOpacity>
+            {(['all', 'Sẵn sàng', 'Bảo trì'] as const).map((f) => (
+              <TouchableOpacity
+                key={f}
+                style={[styles.tab, filter === f && styles.activeTab]}
+                onPress={() => setFilter(f)}
+              >
+                <Text style={filter === f ? styles.activeTabText : styles.tabText}>
+                  {f === 'all' ? 'Tất cả' : f === 'Sẵn sàng' ? 'Có sẵn' : 'Bảo trì'}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </ScrollView>
         </View>
 
@@ -101,37 +136,52 @@ const AdminSportEquipment: React.FC = () => {
         </View>
 
         {/* Equipment List */}
-        <View style={styles.listContainer}>
-          {equipmentList.map((item) => (
-            <View key={item.id} style={styles.itemCard}>
-              <View style={styles.itemMainRow}>
-                {/* Khung ảnh dụng cụ */}
-                <View style={styles.imageFrame}>
-                  <Image source={{ uri: 'https://placehold.co/80x80' }} style={styles.itemImg} />
-                </View>
+        {loading ? (
+          <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 40 }} />
+        ) : filteredList.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Icon name="inbox" size={48} color="#C1C6D4" />
+            <Text style={styles.emptyText}>Chưa có dụng cụ nào</Text>
+          </View>
+        ) : (
+          <View style={styles.listContainer}>
+            {filteredList.map((item) => {
+              const statusStyle = getStatusStyle(item.trangthai);
+              return (
+                <View key={item.madc} style={styles.itemCard}>
+                  <View style={styles.itemMainRow}>
+                    <View style={styles.imageFrame}>
+                      <Image source={{ uri: item.hinhanh || 'https://placehold.co/80x80' }} style={styles.itemImg} />
+                    </View>
 
-                {/* Thông tin bên phải */}
-                <View style={styles.itemInfo}>
-                  <View style={styles.nameIdRow}>
-                    <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
-                    <View style={styles.idBadge}>
-                      <Text style={styles.idText}>ID: {item.id}</Text>
+                    <View style={styles.itemInfo}>
+                      <View style={styles.nameIdRow}>
+                        <Text style={styles.itemName} numberOfLines={1}>
+                          {item.loaidungcu?.tenloaidc || 'Dụng cụ'}
+                        </Text>
+                        <View style={styles.idBadge}>
+                          <Text style={styles.idText}>ID: {item.madc}</Text>
+                        </View>
+                      </View>
+
+                      <View style={[styles.statusRow, { backgroundColor: statusStyle.bg }]}>
+                        <View style={[styles.statusDot, { backgroundColor: statusStyle.color }]} />
+                        <Text style={[styles.statusText, { color: statusStyle.color }]}>{item.trangthai}</Text>
+                      </View>
+
+                      <TouchableOpacity
+                        style={styles.detailBtn}
+                        onPress={() => navigation.navigate('EquipmentDetail', { equipmentId: item.madc })}
+                      >
+                        <Text style={styles.detailText}>Chi tiết</Text>
+                      </TouchableOpacity>
                     </View>
                   </View>
-
-                  <View style={[styles.statusRow, { backgroundColor: item.bg }]}>
-                    <View style={[styles.statusDot, { backgroundColor: item.color }]} />
-                    <Text style={[styles.statusText, { color: item.color }]}>{item.status}</Text>
-                  </View>
-
-                  <TouchableOpacity style={styles.detailBtn} onPress={() => navigation.navigate('EquipmentDetail')}>
-                    <Text style={styles.detailText}>Chi tiết</Text>
-                  </TouchableOpacity>
                 </View>
-              </View>
-            </View>
-          ))}
-        </View>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -140,11 +190,11 @@ const AdminSportEquipment: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F9FC', // Từ Figma (249, 249, 252)
+    backgroundColor: '#F9F9FC',
   },
   header: {
     height: 64,
-    backgroundColor: '#59A2FF', // 89, 162, 255
+    backgroundColor: '#59A2FF',
     justifyContent: 'center',
     alignItems: 'center',
     ...Platform.select({
@@ -174,7 +224,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#D1D5DB', // Viền xám đậm và rõ ràng hơn
+    borderColor: '#D1D5DB',
   },
   summaryLabel: {
     fontSize: 12,
@@ -299,7 +349,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#D1D5DB', // Viền xám đậm và rõ ràng hơn
+    borderColor: '#D1D5DB',
   },
   itemMainRow: {
     flexDirection: 'row',
@@ -308,7 +358,7 @@ const styles = StyleSheet.create({
   imageFrame: {
     width: 80,
     height: 80,
-    borderRadius: 16, // Exact 16
+    borderRadius: 16,
     backgroundColor: '#F1F5F9',
     overflow: 'hidden',
   },
@@ -329,7 +379,7 @@ const styles = StyleSheet.create({
   },
   itemName: {
     flex: 1,
-    fontSize: 18, // 18 600
+    fontSize: 18,
     fontFamily: 'Lexend',
     color: '#1A1C1E',
     fontWeight: '600',
@@ -353,7 +403,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 20, // 20
+    borderRadius: 20,
     marginBottom: 8,
   },
   statusDot: {
@@ -369,15 +419,27 @@ const styles = StyleSheet.create({
   },
   detailBtn: {
     backgroundColor: '#F3F3F6',
-    borderRadius: 12, // Exact 12
+    borderRadius: 12,
     paddingVertical: 6,
     alignItems: 'center',
   },
   detailText: {
-    fontSize: 16, // Exact 16 700
+    fontSize: 16,
     fontFamily: 'Plus Jakarta Sans',
     fontWeight: '700',
     color: '#1A1C1E',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  emptyText: {
+    fontSize: 16,
+    fontFamily: 'Plus Jakarta Sans',
+    fontWeight: '500',
+    color: '#94A3B8',
   },
 });
 

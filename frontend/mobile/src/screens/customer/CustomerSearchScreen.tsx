@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -8,58 +8,54 @@ import {
   TextInput,
   Image,
   Platform,
-  StatusBar
-} from 'react-native'
-import Icon from 'react-native-vector-icons/Feather'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
-
-// Mock data for fields
-const FIELDS_DATA = [
-  {
-    id: '1',
-    name: 'Sân Bóng Chảo Lửa',
-    rating: 4.8,
-    location: 'Quận Tân Bình • Cách 2.5km',
-    courts: ['Sân 5', 'Sân 7'],
-    price: '150.000đ',
-    image: require('../../assets/icon/SanbongCUS.png'),
-  },
-  {
-    id: '2',
-    name: 'Khu Thể Thao K34',
-    rating: 4.9,
-    location: 'Quận Gò Vấp • Cách 4.1km',
-    courts: ['Sân 7', 'Sân 11'],
-    price: '200.000đ',
-    image: require('../../assets/icon/SanbongCUS.png'),
-  },
-  {
-    id: '3',
-    name: 'Pickleball Elite Club',
-    rating: 4.7,
-    location: 'Quận 7 • Cách 5.2km',
-    courts: ['Sân 3', 'Sân 5'],
-    price: '180.000đ',
-    image: require('../../assets/icon/SanbongCUS.png'),
-  },
-]
+  StatusBar,
+  ActivityIndicator,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { coSoService, CoSoItem } from '../../services/customer/coso.service';
 
 export function CustomerSearchScreen() {
-  const insets = useSafeAreaInsets()
-  const navigation = useNavigation()
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
 
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchQuery, setSearchQuery] = useState('');
+  const [fields, setFields] = useState<CoSoItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
+  // Fetch dữ liệu TỪ DATABASE khi màn hình vừa load
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const data = await coSoService.layDanhSachCoSo();
+        setFields(data);
+      } catch (error) {
+        console.error('Lỗi khi tải danh sách sân:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadData();
+  }, []);
+
+  // Lọc sân theo thanh tìm kiếm (Tên sân hoặc Tỉnh/Thành)
   const filteredFields = useMemo(() => {
-    if (!searchQuery.trim()) return FIELDS_DATA
-    const lower = searchQuery.toLowerCase()
-    return FIELDS_DATA.filter(
+    if (!searchQuery.trim()) return fields;
+    const lower = searchQuery.toLowerCase();
+    return fields.filter(
       f =>
-        f.name.toLowerCase().includes(lower) ||
-        f.location.toLowerCase().includes(lower)
-    )
-  }, [searchQuery])
+        f.tencs.toLowerCase().includes(lower) ||
+        f.diachi.toLowerCase().includes(lower) ||
+        (f.tinh && f.tinh.toLowerCase().includes(lower)),
+    );
+  }, [searchQuery, fields]);
+
+  const formatPrice = (p?: number | null) => {
+    // Sửa lại để lỡ giá = 0 thì nó vẫn hiện 0đ chứ không báo lỗi
+    if (p === null || p === undefined) return 'Đang cập nhật';
+    return p.toLocaleString('vi-VN') + 'đ';
+  };
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
@@ -84,54 +80,79 @@ export function CustomerSearchScreen() {
             <Icon name="search" size={20} color="#717783" />
           </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.filterButton} onPress={() => navigation.navigate('CustomerSearchTuning' as never)}>
+        <TouchableOpacity
+          style={styles.filterButton}
+          onPress={() => navigation.navigate('CustomerSearchTuning' as never)}
+        >
           <Icon name="sliders" size={20} color="#414752" />
         </TouchableOpacity>
       </View>
 
       {/* Fields List */}
-      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-        {filteredFields.length > 0 ? (
-          filteredFields.map(field => (
-            <View key={field.id} style={styles.fieldCard}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {isLoading ? (
+          <ActivityIndicator
+            size="large"
+            color="#59A2FF"
+            style={{ marginTop: 40 }}
+          />
+        ) : filteredFields.length > 0 ? (
+          filteredFields.map((field, index) => (
+            <View key={field.macs || index.toString()} style={styles.fieldCard}>
               {/* Card Image */}
-              <Image source={field.image} style={styles.cardImage} />
-              
+              <Image
+                source={
+                  field.hinhanh
+                    ? { uri: field.hinhanh }
+                    : require('../../assets/icon/SanbongCUS.png')
+                }
+                style={styles.cardImage}
+              />
+
               {/* Card Content */}
               <View style={styles.cardContent}>
-                {/* Title and Rating Row */}
+                {/* Title */}
                 <View style={styles.titleRow}>
-                  <Text style={styles.cardTitle} numberOfLines={1}>{field.name}</Text>
-                  <View style={styles.ratingContainer}>
-                    <Icon name="star" size={14} color="#FFB94D" />
-                    <Text style={styles.ratingText}>{field.rating}</Text>
-                  </View>
+                  <Text style={styles.cardTitle} numberOfLines={1}>
+                    {field.tencs}
+                  </Text>
+                  {/* Có thể thêm sao đánh giá sau nếu DB có */}
                 </View>
-                
+
                 {/* Location */}
                 <View style={styles.locationRow}>
                   <Icon name="map-pin" size={14} color="#717783" />
-                  <Text style={styles.locationText}>{field.location}</Text>
+                  <Text style={styles.locationText} numberOfLines={2}>
+                    {field.diachi}
+                    {field.tinh ? `, ${field.tinh}` : ''}
+                  </Text>
                 </View>
 
-                {/* Court Types */}
-                <View style={styles.courtsRow}>
-                  {field.courts.map((court, idx) => (
-                    <View key={idx} style={styles.courtBadge}>
-                      <Text style={styles.courtBadgeText}>{court}</Text>
-                    </View>
-                  ))}
+                {/* Giờ mở cửa */}
+                <View style={[styles.locationRow, { marginTop: 4 }]}>
+                  <Icon name="clock" size={14} color="#717783" />
+                  <Text style={[styles.locationText, { color: '#005FAF' }]}>
+                    {field.GioMC} - {field.GioDC}
+                  </Text>
                 </View>
 
                 {/* Price and Book Button */}
                 <View style={styles.cardFooter}>
                   <View style={styles.priceRow}>
-                    <Text style={styles.priceValue}>{field.price}</Text>
-                    <Text style={styles.priceLabel}> / h</Text>
+                    <Text style={styles.priceValue}>{formatPrice(field.giaThapNhat)}</Text>
+                    {/* KHÔNG DÙNG &&, PHẢI DÙNG TERNARY ? : NULL */}
+                    {(field.giaThapNhat !== null && field.giaThapNhat !== undefined) ? (
+                      <Text style={styles.priceLabel}> / h</Text>
+                    ) : null}
                   </View>
                   <TouchableOpacity 
                     style={styles.bookButton}
-                    onPress={() => navigation.navigate('CustomerBooking' as never)}
+                    onPress={() => {
+                        (navigation as any).navigate('CustomerBooking', { macs: field.macs })
+                    }}
                   >
                     <Text style={styles.bookButtonText}>Đặt ngay</Text>
                   </TouchableOpacity>
@@ -142,15 +163,29 @@ export function CustomerSearchScreen() {
         ) : (
           <View style={styles.emptyContainer}>
             <Icon name="search" size={48} color="#C1C6D4" />
-            <Text style={styles.emptyTitle}>Không tìm thấy kết quả</Text>
-            <Text style={styles.emptySubtitle}>Thử tìm kiếm với từ khóa khác</Text>
+            <Text style={styles.emptyTitle}>Không tìm thấy sân</Text>
+            <Text style={styles.emptySubtitle}>
+              Thử tìm kiếm với từ khóa khác
+            </Text>
           </View>
         )}
       </ScrollView>
 
       {/* Bottom Navigation */}
-      <View style={[styles.bottomNav, { paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom, 20) : 0 }]}>
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerHome' as never)}>
+      <View
+        style={[
+          styles.bottomNav,
+          {
+            paddingBottom:
+              Platform.OS === 'ios' ? Math.max(insets.bottom, 20) : 0,
+          },
+        ]}
+      >
+        {/* ... (Giữ nguyên các nút Trang chủ, Lịch sử của bạn) ... */}
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => navigation.navigate('CustomerHome' as never)}
+        >
           <Icon name="home" size={24} color="#A1A1AA" />
           <Text style={styles.navText}>Trang chủ</Text>
         </TouchableOpacity>
@@ -158,17 +193,23 @@ export function CustomerSearchScreen() {
           <Icon name="compass" size={24} color="#489CFF" />
           <Text style={[styles.navText, styles.navTextActive]}>Khám phá</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerHistory' as never)}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => navigation.navigate('CustomerHistory' as never)}
+        >
           <Icon name="clock" size={24} color="#A1A1AA" />
           <Text style={styles.navText}>Lịch sử</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('CustomerProfile' as never)}>
+        <TouchableOpacity
+          style={styles.navItem}
+          onPress={() => navigation.navigate('CustomerProfile' as never)}
+        >
           <Icon name="user" size={24} color="#A1A1AA" />
           <Text style={styles.navText}>Cá nhân</Text>
         </TouchableOpacity>
       </View>
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -407,4 +448,4 @@ const styles = StyleSheet.create({
     color: '#489CFF',
     fontWeight: '700',
   },
-})
+});

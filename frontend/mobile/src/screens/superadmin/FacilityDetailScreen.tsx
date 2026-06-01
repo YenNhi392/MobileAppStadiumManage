@@ -13,6 +13,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import Icon from 'react-native-vector-icons/Feather'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { facilityService } from '../../services/superadmin/facility.service'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
@@ -121,10 +122,7 @@ export function FacilityDetailScreen({ route, navigation }: Props) {
           onPress={handleBack}
           hitSlop={12}
           style={styles.backButton}>
-          <Image
-            source={require('../../assets/icon/arrow.png')}
-            style={styles.backIcon}
-          />
+          <Icon name="arrow-left" size={22} color="white" />
         </Pressable>
         <Text style={styles.title}>CHI TIẾT CƠ SỞ</Text>
         <View style={styles.placeholder} />

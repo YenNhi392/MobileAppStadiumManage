@@ -4,15 +4,21 @@ export interface BookingEquipmentInput {
   maloaidc: string;
   soluong: number;
   dongiachothue: number;
+  thanhtien: number;
+}
+
+// Định nghĩa cấu trúc 1 slot (1 sân)
+export interface SlotInput {
+  masan: string;
+  giobd: string;
+  giokt: string;
+  thanhtien: number;
 }
 
 export interface CreateBookingInput {
   macs: string;
   ngaylap: string;        // 'YYYY-MM-DD'
-  masan: string;
-  giobd: string;          // 'HH:mm'
-  giokt: string;          // 'HH:mm'
-  thanhtienSan: number;
+  slots: SlotInput[];
   equipment?: BookingEquipmentInput[];
   ghichu?: string;
 }

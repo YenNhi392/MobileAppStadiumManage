@@ -8,9 +8,11 @@ import {
   ScrollView,
   Alert,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { adminHoatDongService } from '../../services/admin/hoatdong.service';
 
 const ThanhToanPhatSinh: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -19,36 +21,50 @@ const ThanhToanPhatSinh: React.FC = () => {
 
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'qr'>('cash');
   const [proofUploaded, setProofUploaded] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const costItems = [
-    { label: 'vợt Tennis', amount: '300,000 đ' },
-    { label: 'bóng Tennis', amount: '150,000 đ' },
+    { label: 'vợt Tennis', amount: '300,000 đ', value: 300000 },
+    { label: 'bóng Tennis', amount: '150,000 đ', value: 150000 },
   ];
 
-  const handleConfirmPayment = () => {
+  const totalCost = costItems.reduce((s, i) => s + i.value, 0);
+
+  const handleConfirmPayment = async () => {
     if (paymentMethod === 'qr' && !proofUploaded) {
       Alert.alert('Thông báo', 'Vui lòng tải ảnh minh chứng chuyển khoản trước khi xác nhận.');
       return;
     }
 
-    Alert.alert(
-      'Thành công',
-      'Đã xác nhận thanh toán thành công!',
-      [
-        {
-          text: 'OK',
-          onPress: () => {
-            // Navigate to InvoiceDetail (flow COMPLETED)
-            navigation.navigate('InvoiceDetail', { 
-              invoiceId, 
-              flowType: 'COMPLETED',
-              hasEquipment: true, 
-              hasExtraFee: true 
-            });
-          },
-        },
-      ],
-    );
+    setSubmitting(true);
+    try {
+      const success = await adminHoatDongService.thanhToanPhatSinh(invoiceId, totalCost);
+      if (success) {
+        Alert.alert(
+          'Thành công',
+          'Đã xác nhận thanh toán thành công!',
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                navigation.navigate('InvoiceDetail', { 
+                  invoiceId, 
+                  flowType: 'COMPLETED',
+                  hasEquipment: true, 
+                  hasExtraFee: true 
+                });
+              },
+            },
+          ],
+        );
+      } else {
+        Alert.alert('Lỗi', 'Không thể thanh toán phát sinh.');
+      }
+    } catch {
+      Alert.alert('Lỗi', 'Đã xảy ra lỗi khi thanh toán.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleUploadProof = () => {

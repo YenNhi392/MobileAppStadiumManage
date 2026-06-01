@@ -4,18 +4,19 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   Dimensions,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
 
 const { width } = Dimensions.get('window');
 
 const BranchFilter: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
 
   // --- States quản lý lựa chọn ---
@@ -26,19 +27,20 @@ const BranchFilter: React.FC = () => {
   const statuses = ['Hoạt động', 'Bảo trì', 'Ngừng hoạt động'];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
       {/* 1. Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="chevron-left" size={24} color="white" />
+          <Icon name="arrow-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>TÌM KIẾM CƠ SỞ</Text>
       </View>
 
-      <ScrollView 
-        contentContainerStyle={styles.scrollContent} 
+      <ScrollView
+        style={styles.scrollArea}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {/* 2. Môn thể thao Section */}
@@ -114,14 +116,14 @@ const BranchFilter: React.FC = () => {
           <Text style={styles.filterBtnText}>LỌC</Text>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F4F5',
+    backgroundColor: '#59A2FF',
   },
   // Header Styles
   header: {
@@ -148,6 +150,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   // Scroll Content
+  scrollArea: {
+    flex: 1,
+    backgroundColor: '#F4F4F5',
+  },
   scrollContent: {
     paddingTop: 24,
     paddingHorizontal: 20,

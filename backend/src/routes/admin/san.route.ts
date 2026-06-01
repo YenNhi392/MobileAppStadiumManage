@@ -1,7 +1,10 @@
 import { Router } from "express";
 import * as sanController from "../../controllers/admin/san.controller";
+import { requireAuth } from "../../middlewares/auth.middleware.js";
 
 const router = Router();
+
+router.use(requireAuth);
 
 // Dinh nghia API lay danh sach san
 router.get("/", sanController.getDanhSach);

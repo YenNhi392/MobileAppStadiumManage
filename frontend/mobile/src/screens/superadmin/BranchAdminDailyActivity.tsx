@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,47 +9,66 @@ import {
   TextInput,
   Image,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { hoatDongService, HoatDongItem } from '../../services/superadmin/hoatdong.service';
 
 const BranchAdminDailyActivity: React.FC = () => {
   const [search, setSearch] = useState('');
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const branchId = route.params?.branchId;
 
-  // Data with flow state
-  const [activityList, setActivityList] = useState([
-    { id: 1, court: 'Tên sân con 1', orderId: '#11111', time: '12:00 - 13:00', date: '25/05/2026', hasEquipment: false, status: 'pending_checkin' },
-    { id: 2, court: 'Tên sân con 2', orderId: '#22222', time: '3:00 - 6:00', date: '25/05/2026', hasEquipment: true, status: 'pending_checkin' },
-    { id: 3, court: 'Tên sân con 3', orderId: '#33333', time: '02:00 - 17:00', date: '25/05/2026', hasEquipment: true, status: 'renting' },
-    { id: 4, court: 'Tên sân con 4', orderId: '#44444', time: '08:00 - 09:00', date: '25/05/2026', hasEquipment: false, status: 'completed' },
-  ]);
+  const [activityList, setActivityList] = useState<HoatDongItem[]>([]);
+  const [tongKhach, setTongKhach] = useState(0);
+  const [loading, setLoading] = useState(true);
 
-  const handleActivityPress = (item: any) => {
-    if (item.status === 'pending_checkin') {
-      navigation.navigate('InvoiceDetail', { 
-        invoiceId: item.orderId, 
-        flowType: item.hasEquipment ? 'CONFIRM_RENTAL' : 'CHECK_IN' 
-      });
-    } else if (item.status === 'renting') {
-      navigation.navigate('InvoiceDetail', { 
-        invoiceId: item.orderId, 
-        flowType: 'RETURN_EQUIPMENT' 
-      });
-    } else if (item.status === 'completed') {
-      navigation.navigate('InvoiceDetail', { 
-        invoiceId: item.orderId, 
-        flowType: 'COMPLETED',
-        hasEquipment: item.hasEquipment 
-      });
-    }
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const today = new Date().toISOString().slice(0, 10);
+    const { items, tongKhach } = await hoatDongService.getDanhSach({
+      macs: branchId || undefined,
+      date: today,
+    });
+    setActivityList(items);
+    setTongKhach(tongKhach);
+    setLoading(false);
+  }, [branchId]);
+
+  useFocusEffect(useCallback(() => { fetchData(); }, [fetchData]));
+
+  const filtered = activityList.filter(
+    (i) =>
+      i.court.toLowerCase().includes(search.toLowerCase()) ||
+      i.orderId.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  const handleActivityPress = (item: HoatDongItem) => {
+    const flowType =
+      item.status === 'renting'
+        ? 'RETURN_EQUIPMENT'
+        : item.status === 'completed'
+        ? 'COMPLETED'
+        : item.hasEquipment
+        ? 'CONFIRM_RENTAL'
+        : 'CHECK_IN';
+    navigation.navigate('AdminInvoiceDetail', {
+      maphieuthue: item.orderId,
+      flowType,
+    });
   };
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Header Bar */}
       <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Icon name="arrow-left" size={24} color="white" />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>HOẠT ĐỘNG TRONG NGÀY</Text>
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -57,8 +76,8 @@ const BranchAdminDailyActivity: React.FC = () => {
         {/* Summary Card: Tổng khách hàng */}
         <View style={styles.summaryContainer}>
           <View style={styles.totalCard}>
-            <Text style={styles.totalLabel}>TỔNG KHÁCH HÀNG</Text>
-            <Text style={styles.totalValue}>100</Text>
+            <Text style={styles.totalLabel}>TỔNG ĐƠN HÔM NAY</Text>
+            <Text style={styles.totalValue}>{tongKhach}</Text>
           </View>
         </View>
 
@@ -87,15 +106,22 @@ const BranchAdminDailyActivity: React.FC = () => {
 
         {/* Activity List */}
         <View style={styles.listContainer}>
-          {activityList.map((item) => (
+          {loading ? (
+            <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 20 }} />
+          ) : filtered.length === 0 ? (
+            <Text style={{ textAlign: 'center', color: '#717783', marginTop: 20 }}>
+              {search ? 'Không tìm thấy' : 'Hôm nay chưa có đơn nào'}
+            </Text>
+          ) : (
+            filtered.map((item) => (
             <TouchableOpacity
-              key={item.id}
+              key={item.orderId}
               style={styles.activityCard}
               onPress={() => handleActivityPress(item)}
             >
               {/* Thumbnail Image */}
               <View style={styles.imageFrame}>
-                <Image source={{ uri: 'https://placehold.co/80x80' }} style={styles.courtImg} />
+                <Image source={{ uri: item.image || 'https://placehold.co/80x80' }} style={styles.courtImg} />
               </View>
 
               {/* Info Column */}
@@ -119,7 +145,8 @@ const BranchAdminDailyActivity: React.FC = () => {
                 <Icon name="chevron-right" size={16} color="#717783" />
               </View>
             </TouchableOpacity>
-          ))}
+            ))
+          )}
         </View>
 
       </ScrollView>
@@ -132,11 +159,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F9F9FC',
   },
+  backBtn: {
+    padding: 4,
+    marginRight: 8,
+  },
   header: {
     height: 64,
     backgroundColor: '#59A2FF',
-    justifyContent: 'center',
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 16,
     ...Platform.select({
       ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
       android: { elevation: 3 },

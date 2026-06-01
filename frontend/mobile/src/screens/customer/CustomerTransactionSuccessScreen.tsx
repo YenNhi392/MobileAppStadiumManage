@@ -1,40 +1,40 @@
-import React from 'react'
+import React from 'react';
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
-  StatusBar
-} from 'react-native'
-import Icon from 'react-native-vector-icons/Feather'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation, CommonActions } from '@react-navigation/native'
-import { useBooking } from '../../context/BookingContext'
+  StatusBar,
+} from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation, CommonActions } from '@react-navigation/native';
+import { useBooking } from '../../context/BookingContext';
 
 export function CustomerTransactionSuccessScreen() {
-  const insets = useSafeAreaInsets()
-  const navigation = useNavigation()
-  const { booking, resetBooking } = useBooking()
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const { booking, resetBooking } = useBooking();
 
   const handleReturnHome = () => {
     // Reset the stack to CustomerHome so user can't "back" into success screen
-    resetBooking()
+    resetBooking();
     navigation.dispatch(
       CommonActions.reset({
         index: 0,
         routes: [{ name: 'CustomerHome' }],
-      })
-    )
-  }
+      }),
+    );
+  };
 
   const handleViewSchedule = () => {
-    navigation.navigate('CustomerWaitingConfirmBookingDetail' as never)
-  }
+    navigation.navigate('CustomerWaitingConfirmBookingDetail' as never);
+  };
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
-      
+
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={handleReturnHome}>
@@ -51,13 +51,12 @@ export function CustomerTransactionSuccessScreen() {
 
         {/* Content Wrapper */}
         <View style={styles.contentWrapper}>
-          
           <View style={styles.cardContainer}>
             {/* Illustration Container */}
             <View style={styles.illustrationContainer}>
               <View style={styles.illustrationBackground}>
                 <Icon name="calendar" size={50} color="#59A2FF" />
-                
+
                 {/* Green Checkmark Badge */}
                 <View style={styles.checkBadge}>
                   <Icon name="check" size={16} color="#FFFFFF" />
@@ -68,32 +67,34 @@ export function CustomerTransactionSuccessScreen() {
             {/* Success Message Section */}
             <View style={styles.messageContainer}>
               <View style={styles.orderIdTag}>
-                <Text style={styles.orderIdText}>Mã đơn: #{booking.orderId}</Text>
+                <Text style={styles.orderIdText}>
+                  Mã đơn: #{booking.orderId}
+                </Text>
               </View>
               <Text style={styles.successTitle}>Đặt lịch thành công</Text>
-              <Text style={styles.successSubtitle}>
-                Lịch đặt của bạn đã được gửi tới chủ sân.
-                Vui lòng kiểm tra trạng thái tại tab 'Tài khoản' cho tới khi chủ sân xác nhận.
-              </Text>
             </View>
 
             {/* Action Buttons */}
             <View style={styles.actionSection}>
-              <TouchableOpacity style={styles.primaryButton} onPress={handleViewSchedule}>
+              <TouchableOpacity
+                style={styles.primaryButton}
+                onPress={handleViewSchedule}
+              >
                 <Text style={styles.primaryButtonText}>XEM LỊCH ĐẶT</Text>
               </TouchableOpacity>
-              
-              <TouchableOpacity style={styles.secondaryButton} onPress={handleReturnHome}>
+
+              <TouchableOpacity
+                style={styles.secondaryButton}
+                onPress={handleReturnHome}
+              >
                 <Text style={styles.secondaryButtonText}>TRỞ VỀ HOME</Text>
               </TouchableOpacity>
             </View>
           </View>
-
         </View>
       </View>
-
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     color: '#FFFFFF',
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '600',
     fontFamily: 'Lexend',
   },
@@ -266,8 +267,8 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     color: '#2D2F2F',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
     fontFamily: 'Lexend',
   },
-})
+});
