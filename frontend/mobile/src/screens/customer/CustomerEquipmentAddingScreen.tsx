@@ -83,13 +83,42 @@ export function CustomerEquipmentAddingScreen() {
     return allDurations.length > 0 ? Math.max(...allDurations) : 1;
   };
 
+  // Khoảng giờ thuê = [min giờ bắt đầu, max giờ kết thúc] của các slot -> để truy vết tồn theo giờ
+  const getBookingSpan = () => {
+    const toMin = (t: string) => {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + (m || 0);
+    };
+    const toHHMM = (mins: number) =>
+      `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+    const ranges = booking.slots
+      .map((slot: any) => {
+        if (slot.giobd && slot.giokt) return [toMin(slot.giobd), toMin(slot.giokt)];
+        if (slot.time) {
+          const [a, b] = slot.time.split('-').map((t: string) => t.trim());
+          return [toMin(a), toMin(b)];
+        }
+        return [0, 0];
+      })
+      .filter(([a, b]: number[]) => b > a);
+    if (ranges.length === 0) return { gioBd: undefined, gioKt: undefined };
+    return {
+      gioBd: toHHMM(Math.min(...ranges.map((r: number[]) => r[0]))),
+      gioKt: toHHMM(Math.max(...ranges.map((r: number[]) => r[1]))),
+    };
+  };
+
   useEffect(() => {
     const loadDungCu = async () => {
-      // Bỏ qua check macs nếu API của bạn lấy toàn bộ dụng cụ (theo file BE vừa viết)
-      // Nếu API cần truyền tham số cơ sở, nhớ cấu hình lại bên service
       try {
-        // Giả sử service trả về đúng format { categories, equipments } từ BE
-        const response = await dungcuService.getDungCuByCoSo(booking.macs);
+        // Truy vết tồn theo ngày + khung giờ khách đã chọn
+        const { gioBd, gioKt } = getBookingSpan();
+        const response = await dungcuService.getDungCuByCoSo(
+          booking.macs,
+          booking.date,
+          gioBd,
+          gioKt,
+        );
 
         // Hứng đúng 2 mảng dữ liệu
         setDungcuList(response.equipments || []);
@@ -131,8 +160,7 @@ export function CustomerEquipmentAddingScreen() {
 
   const totalEquipmentCost = dungcuList.reduce((sum, dc) => {
     const qty = quantities[dc.id] || 0;
-    const soGioDc = getSoGioForDungCu(dc); // Lấy giờ chuẩn cho môn này
-    return sum + dc.dongiachothue * qty * soGioDc;
+    return sum + dc.dongiachothue * qty; // tính theo LẦN, không nhân số giờ
   }, 0);
 
   const totalSelected = Object.values(quantities).reduce((s, v) => s + v, 0);
@@ -159,8 +187,8 @@ export function CustomerEquipmentAddingScreen() {
           sportId: dc.maloaithethao,
           sportName: dc.loaithethao?.tenloaithethao || 'Dụng cụ',
           slotIds: [],
-          price: dc.dongiachothue * getSoGioForDungCu(dc),
-          unit: 'giờ',
+          price: dc.dongiachothue, // giá theo LẦN cho 1 cái
+          unit: 'lần',
           quantity: qty,
           maloaidc: dc.maloaidc,
           dongiachothue: dc.dongiachothue,
@@ -252,8 +280,8 @@ export function CustomerEquipmentAddingScreen() {
               marginLeft: 8,
             }}
           >
-            Giá thuê dụng cụ được tự động tính theo thời gian thuê của môn thể
-            thao tương ứng
+            Giá thuê tính theo lần (không theo giờ). Dụng cụ đi theo bạn suốt
+            thời gian thuê sân.
           </Text>
         </View>
 
@@ -280,8 +308,8 @@ export function CustomerEquipmentAddingScreen() {
         ) : (
           filteredList.map(dc => {
             const qty = quantities[dc.id] || 0;
-            const soGioDc = getSoGioForDungCu(dc); // Lấy số giờ riêng biệt
-            const tongTien = dc.dongiachothue * qty * soGioDc;
+            const soGioDc = getSoGioForDungCu(dc); // số giờ dụng cụ đi theo (chỉ để hiển thị)
+            const tongTien = dc.dongiachothue * qty; // theo lần
             const maxQty = dc.soluonghienco || 0;
 
             return (
@@ -296,7 +324,7 @@ export function CustomerEquipmentAddingScreen() {
                     {dc.loaithethao?.tenloaithethao || 'Dụng cụ'}
                   </Text>
                   <Text style={s.equipPrice}>
-                    {formatPrice(dc.dongiachothue)}/h · Còn {maxQty} cái
+                    {formatPrice(dc.dongiachothue)}/lần · Còn {maxQty} cái
                   </Text>
                   {qty > 0 && (
                     <Text
@@ -307,7 +335,7 @@ export function CustomerEquipmentAddingScreen() {
                         marginTop: 4,
                       }}
                     >
-                      = {formatPrice(tongTien)} ({qty} cái × {soGioDc}h)
+                      = {formatPrice(tongTien)} ({qty} cái · đi theo {soGioDc}h)
                     </Text>
                   )}
                 </View>

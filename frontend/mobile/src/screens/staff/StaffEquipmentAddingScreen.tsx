@@ -250,6 +250,7 @@ export function StaffEquipmentAddingScreen() {
           sportName: getSportName(eq.sportId),
           slotIds: slots,
           price: slotsTotal || eq.basePrice,
+          dongiachothue: eq.basePrice,
           unit: eq.unit,
           quantity: 1
         })

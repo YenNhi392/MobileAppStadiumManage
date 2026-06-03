@@ -47,5 +47,6 @@ export interface ManagedAccount {
   email?: string
   phone?: string
   facilityId?: string
+  facilityName?: string
   imageUrl?: string
 }

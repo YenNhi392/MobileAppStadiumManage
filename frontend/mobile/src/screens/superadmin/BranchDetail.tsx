@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   Image,
   StatusBar,
@@ -13,10 +12,12 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 // import LinearGradient removed to fix missing native module crash
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { facilityService } from '../../services/superadmin/facility.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const { width } = Dimensions.get('window');
 
@@ -37,6 +38,7 @@ const MenuButton: React.FC<MenuButtonProps> = ({ label, iconName, onPress }) => 
 );
 
 const BranchDetail: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const branchId = route.params?.branchId;
@@ -74,24 +76,18 @@ const BranchDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <View style={styles.container}>
         <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
       {/* 1. Header Bar */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="arrow-left" size={24} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>CHI TIẾT CƠ SỞ</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <SuperAdminHeader title="CHI TIẾT CƠ SỞ" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollBody}>
         
@@ -165,7 +161,7 @@ const BranchDetail: React.FC = () => {
         
         <View style={{ height: 40 }} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

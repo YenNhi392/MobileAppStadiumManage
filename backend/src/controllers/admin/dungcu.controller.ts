@@ -44,7 +44,6 @@ export const themDungCu = asyncHandler(async (req: Request, res: Response) => {
     tenloaithethao,
     macs,
     dongiachothue,
-    sotienthechan,
     trangthai,
     hinhanh,
   } = req.body;

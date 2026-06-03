@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import {
+  Platform,
+  StatusBar,
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   TextInput,
   ViewStyle,
@@ -13,12 +14,15 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
 import { sanService, KhungGio } from '../../services/superadmin/san.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const BranchCourtAdd: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const branchId = route.params?.branchId;
@@ -121,14 +125,8 @@ const BranchCourtAdd: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={26} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>THÊM SÂN CON</Text>
-        <View style={{ width: 40 }} />
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title="THÊM SÂN CON" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <TouchableOpacity style={styles.uploadCard} activeOpacity={0.7} onPress={handlePickImage} disabled={isUploading}>
@@ -246,7 +244,7 @@ const BranchCourtAdd: React.FC = () => {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

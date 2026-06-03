@@ -4,7 +4,6 @@ import {
     Text,
     StyleSheet,
     TouchableOpacity,
-    SafeAreaView,
     TextInput,
     Platform,
     KeyboardAvoidingView,
@@ -12,11 +11,14 @@ import {
     StatusBar,
     Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
 import { loaiTheThaoService } from '../../services/superadmin/loai.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const AdminSportTypeAdd = () => {
+  const insets = useSafeAreaInsets();
     const navigation = useNavigation();
     const [sportName, setSportName] = useState('');
     const [note, setNote] = useState('');
@@ -48,22 +50,11 @@ const AdminSportTypeAdd = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={styles.container}>
             <StatusBar barStyle="light-content" />
             
             {/* Header */}
-            <View style={styles.header}>
-                <TouchableOpacity 
-                    onPress={() => navigation.goBack()} 
-                    style={styles.backButton}
-                    activeOpacity={0.7}
-                >
-                    <Icon name="arrow-left" size={24} color="white" />
-                </TouchableOpacity>
-                <View style={styles.headerTitleContainer}>
-                    <Text style={styles.headerTitle}>THÊM LOẠI THỂ THAO</Text>
-                </View>
-            </View>
+            <SuperAdminHeader title="THÊM LOẠI THỂ THAO" />
 
             <KeyboardAvoidingView 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -125,7 +116,7 @@ const AdminSportTypeAdd = () => {
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
-        </SafeAreaView>
+        </View>
     );
 };
 

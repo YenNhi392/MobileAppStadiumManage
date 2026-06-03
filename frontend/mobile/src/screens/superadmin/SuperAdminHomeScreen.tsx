@@ -7,6 +7,7 @@ import {
   ScrollView,
   Image,
   Platform,
+  StatusBar,
   Dimensions,
   ViewStyle,
   TextStyle,
@@ -59,11 +60,12 @@ const SuperAdminHomeScreen: React.FC = () => {
   ];
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
       {/* 1. Header Bar */}
+      <View style={{ height: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : insets.top, backgroundColor: '#59A2FF' }} />
       <View style={styles.header}>
         <View style={styles.headerContent}>
-          <Icon name="menu" size={20} color="white" />
+          <View style={{ width: 20 }} />
           <Text style={styles.headerLogo}>RENTSTA</Text>
           <View style={{ width: 20 }} />
         </View>

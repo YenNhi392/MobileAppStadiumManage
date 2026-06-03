@@ -1,9 +1,10 @@
 import React from 'react'
 import {
+  Platform,
+  StatusBar,
   Alert,
   Image,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +14,7 @@ import {
 import Icon from 'react-native-vector-icons/Feather'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
 import { http } from '../../services/http'
 
@@ -112,14 +114,8 @@ export function SelfAccountEditScreen({ navigation }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top, minHeight: 64 + insets.top }]}>
-        <Pressable style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={12}>
-          <Icon name="arrow-left" size={22} color="white" />
-        </Pressable>
-        <Text style={styles.headerTitle}>CHỈNH SỬA THÔNG TIN</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title="CHỈNH SỬA THÔNG TIN" />
 
       <ScrollView contentContainerStyle={styles.content} decelerationRate="normal">
         <View style={styles.formCard}>
@@ -174,7 +170,7 @@ export function SelfAccountEditScreen({ navigation }: Props) {
           <Text style={styles.saveButtonText}>LƯU THAY ĐỔI</Text>
         </Pressable>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 

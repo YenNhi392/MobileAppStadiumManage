@@ -4,10 +4,10 @@ import {
     Text,
     StyleSheet,
     TouchableOpacity,
-    SafeAreaView,
     ScrollView,
     Platform,
-    ViewStyle,
+  StatusBar,
+  ViewStyle,
     TextStyle,
     Modal,
     FlatList,
@@ -15,7 +15,9 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { doanhThuService, DoanhThuTongQuan, HoaDonItem } from '../../services/superadmin/doanhthu.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VND`;
 
@@ -25,6 +27,7 @@ const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VND`;
  */
 const BranchAdminVenue: React.FC = () => {
     const navigation = useNavigation<any>();
+    const insets = useSafeAreaInsets();
     const route = useRoute<any>();
     const branchId = route.params?.branchId;
 
@@ -92,15 +95,9 @@ const BranchAdminVenue: React.FC = () => {
     );
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={styles.container}>
             {/* 1. Header Bar */}
-            <View style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-                    <Icon name="arrow-left" size={24} color="white" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>BÁO CÁO DOANH THU</Text>
-                <View style={{ width: 40 }} />
-            </View>
+            <SuperAdminHeader title="BÁO CÁO DOANH THU" />
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
@@ -178,25 +175,40 @@ const BranchAdminVenue: React.FC = () => {
                         </View>
                         <View style={styles.dailyTag}>
                             <View style={styles.blueDot} />
-                            <Text style={styles.dailyText}>DAILY</Text>
+                            <Text style={styles.dailyText}>THEO THÁNG</Text>
                         </View>
                     </View>
 
-                    <View style={styles.barChartContainer}>
-                        <View style={[styles.bar, { height: 96, backgroundColor: '#F4F4F5' }]} />
-                        <View style={[styles.bar, { height: 128, backgroundColor: '#F4F4F5' }]} />
-                        <View style={[styles.bar, { height: 144, backgroundColor: '#59A2FF' }]} />
-                        <View style={[styles.bar, { height: 96, backgroundColor: '#F4F4F5' }]} />
-                        <View style={[styles.bar, { height: 153, backgroundColor: '#F4F4F5' }]} />
-                        <View style={[styles.bar, { height: 180, backgroundColor: '#59A2FF' }]} />
-                        <View style={[styles.bar, { height: 128, backgroundColor: '#F4F4F5' }]} />
-                    </View>
-
-                    <View style={styles.dayLabelsRow}>
-                        {['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map(day => (
-                            <Text key={day} style={styles.dayLabel}>{day}</Text>
-                        ))}
-                    </View>
+                    {/* Bug #9: biểu đồ 12 tháng trong năm, cao theo tỉ lệ doanh thu */}
+                    {(() => {
+                        const monthData = tq.bieuDoTheoThang ?? [];
+                        const maxVal = Math.max(1, ...monthData.map((m) => m.tong));
+                        const MAX_BAR = 160;
+                        return (
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                                <View style={styles.barChartContainer}>
+                                    {Array.from({ length: 12 }, (_, i) => {
+                                        const tong = monthData.find((m) => m.thang === i + 1)?.tong ?? 0;
+                                        const h = tong > 0 ? Math.max(8, (tong / maxVal) * MAX_BAR) : 4;
+                                        const isSel = Number(month) === i + 1;
+                                        return (
+                                            <View key={i} style={styles.monthCol}>
+                                                <View
+                                                    style={[
+                                                        styles.bar,
+                                                        { height: h, backgroundColor: isSel ? '#59A2FF' : '#F4F4F5' },
+                                                    ]}
+                                                />
+                                                <Text style={[styles.dayLabel, isSel && styles.monthLabelActive]}>
+                                                    T{i + 1}
+                                                </Text>
+                                            </View>
+                                        );
+                                    })}
+                                </View>
+                            </ScrollView>
+                        );
+                    })()}
                 </View>
 
                 {/* 5. Invoice List Section */}
@@ -215,7 +227,7 @@ const BranchAdminVenue: React.FC = () => {
                             Chưa có hóa đơn trong kỳ này
                         </Text>
                     ) : (
-                        invoices.map((hd) => (
+                        invoices.slice(0, 10).map((hd) => (
                             <InvoiceItem
                                 key={hd.maphieuthue}
                                 id={hd.maphieuthue}
@@ -261,7 +273,7 @@ const BranchAdminVenue: React.FC = () => {
                     </View>
                 </View>
             </Modal>
-        </SafeAreaView>
+        </View>
     );
 };
 
@@ -287,6 +299,7 @@ const InvoiceItem = ({ id, date, amount }: { id: string, date: string, amount: s
                     onPress={() => navigation.navigate('AdminInvoiceDetail', {
                         maphieuthue: id,
                         flowType: 'COMPLETED',
+                        viewOnly: true,
                     })}
                 >
                     <Text style={styles.detailsText}>Chi tiết</Text>
@@ -532,6 +545,8 @@ const styles = StyleSheet.create({
         borderTopLeftRadius: 8,
         borderTopRightRadius: 8,
     },
+    monthCol: { alignItems: 'center', width: 36 },
+    monthLabelActive: { color: '#59A2FF', fontWeight: '700' },
     dayLabelsRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',

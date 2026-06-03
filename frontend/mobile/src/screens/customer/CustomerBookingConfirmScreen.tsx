@@ -170,9 +170,7 @@ export function CustomerBookingConfirmScreen() {
             <>
               <View style={styles.equipmentList}>
                 {booking.equipment.map(item => {
-                  // Tính ngược lại số giờ để hiển thị cho khách xem
-                  const soGio = item.price / item.dongiachothue;
-                  const itemTotalPrice = item.price * item.quantity;
+                  const itemTotalPrice = item.price * item.quantity; // giá theo lần × số lượng
                   
                   return (
                     <View key={item.id} style={styles.equipmentItem}>
@@ -183,7 +181,7 @@ export function CustomerBookingConfirmScreen() {
                         </View>
                         {/* Hiện chi tiết phép tính cho khách yên tâm */}
                         <Text style={{ fontFamily: 'Lexend', fontSize: 12, color: '#717783', marginLeft: 24, marginTop: 4 }}>
-                          {formatPrice(item.dongiachothue)} × {soGio}h × {item.quantity} cái
+                          {formatPrice(item.dongiachothue)}/lần × {item.quantity} cái
                         </Text>
                       </View>
                       

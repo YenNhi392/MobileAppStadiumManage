@@ -6,7 +6,6 @@ import {
   Image,
   Platform,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   StatusBar,
   Text,
@@ -15,10 +14,12 @@ import {
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useFocusEffect } from '@react-navigation/native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { facilityService } from '../../services/superadmin/facility.service'
 import { FacilityStatus, SuperAdminFacility } from '../../types/superadmin'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const statusLabelMap: Record<FacilityStatus, string> = {
   ACTIVE: 'Hoạt động',
@@ -33,15 +34,10 @@ function getOperatingLabel(item: SuperAdminFacility) {
 
 type FacilityFilterValue = 'ALL' | 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE'
 
-const androidStatusBarInset =
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
-
-type Props = NativeStackScreenProps<
-  SuperAdminStackParamList,
-  'FacilityManagement'
->
+type Props = NativeStackScreenProps<SuperAdminStackParamList, 'FacilityManagement'>
 
 export function FacilityManagementScreen({ navigation, route }: Props) {
+  const insets = useSafeAreaInsets()
   const isSelectionMode = Boolean(route.params?.selectionMode)
   const [facilities, setFacilities] = useState<SuperAdminFacility[]>([])
   const [facilitySportsMap, setFacilitySportsMap] = useState<Record<string, string[]>>({})
@@ -263,22 +259,8 @@ export function FacilityManagementScreen({ navigation, route }: Props) {
   )
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable
-          style={styles.backButton}
-          onPress={() => (isSelectionMode ? navigation.goBack() : navigation.navigate('SuperAdminHome'))}>
-          <Image
-            source={require('../../assets/icon/arrow.png')}
-            style={styles.backIcon}
-            resizeMode="contain"
-          />
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          {isSelectionMode ? 'CHỌN CƠ SỞ' : 'QUẢN LÝ CƠ SỞ'}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title={isSelectionMode ? 'CHỌN CƠ SỞ' : 'QUẢN LÝ CƠ SỞ'} />
 
       <View style={styles.content}>
         {!isSelectionMode ? (
@@ -372,7 +354,7 @@ export function FacilityManagementScreen({ navigation, route }: Props) {
           </Pressable>
         </View>
       ) : null}
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -381,7 +363,7 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: '#59A2FF',
     paddingHorizontal: 20,
-    paddingTop: 12 + androidStatusBarInset,
+    paddingTop: 12 ,
     paddingBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',

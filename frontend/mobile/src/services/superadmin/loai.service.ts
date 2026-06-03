@@ -11,6 +11,7 @@ export interface LoaiDungCu {
   tenloaidc: string
   soluonghienco?: number | null
   maloaithethao?: string | null
+  phanbiet?: boolean | null // true = phân biệt từng cái (tách), false = gộp số lượng
   loaithethao?: { tenloaithethao: string } | null
 }
 
@@ -66,6 +67,7 @@ export const loaiDungCuService = {
     soluonghienco?: number
     tenloaithethao?: string
     maloaithethao?: string
+    phanbiet?: boolean
   }): Promise<boolean> {
     try {
       await http.post('/superadmin/loaidungcu', payload)

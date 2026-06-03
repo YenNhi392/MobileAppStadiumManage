@@ -47,13 +47,14 @@ export const getLoaiDungCu = asyncHandler(async (_req: Request, res: Response) =
 });
 
 export const themLoaiDungCu = asyncHandler(async (req: Request, res: Response) => {
-  const { tenloaidc, soluonghienco, maloaithethao, tenloaithethao } = req.body;
+  const { tenloaidc, soluonghienco, maloaithethao, tenloaithethao, phanbiet } = req.body;
   if (!tenloaidc) throw new HttpError(400, 'Thiếu tên loại dụng cụ.');
   const { data, error } = await loaiModel.createLoaiDungCu({
     tenloaidc,
     soluonghienco: soluonghienco !== undefined ? Number(soluonghienco) : undefined,
     maloaithethao,
     tenloaithethao,
+    phanbiet: typeof phanbiet === 'boolean' ? phanbiet : undefined,
   });
   if (error) throw error;
   res.status(201).json({ message: 'Thêm loại dụng cụ thành công.', data });

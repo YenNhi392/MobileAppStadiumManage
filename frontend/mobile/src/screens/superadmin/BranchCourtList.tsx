@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   TextInput,
   Image,
@@ -15,7 +14,9 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sanService, SanRecord } from '../../services/superadmin/san.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const { width } = Dimensions.get('window');
 
@@ -86,6 +87,7 @@ const CourtItem: React.FC<CourtItemProps> = ({ item, onPress }) => {
 const BranchCourtList: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
+  const insets = useSafeAreaInsets();
   const branchId = route.params?.branchId;
   const [activeFilter, setActiveFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -137,19 +139,14 @@ const BranchCourtList: React.FC = () => {
   const maintenanceCount = courts.filter(c => c.status === 'MAINTENANCE').length;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
       {/* 1. Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="arrow-left" size={24} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>QUẢN LÝ SÂN CON</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <SuperAdminHeader title="QUẢN LÝ SÂN CON" />
 
       <ScrollView 
+        style={{ flex: 1, backgroundColor: '#F4F4F5' }}
         contentContainerStyle={styles.scrollBody}
         showsVerticalScrollIndicator={false}
       >
@@ -220,7 +217,7 @@ const BranchCourtList: React.FC = () => {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -228,8 +225,8 @@ const BranchCourtList: React.FC = () => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4F4F5' },
   header: {
-    paddingTop: 50,
-    height: 110,
+    paddingTop: 12,
+    height: 64,
     backgroundColor: '#59A2FF',
     flexDirection: 'row',
     alignItems: 'center',

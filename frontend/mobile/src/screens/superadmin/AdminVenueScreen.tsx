@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   Platform,
   Dimensions,
@@ -15,9 +14,11 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { doanhThuService, DoanhThuTongQuan, HoaDonItem } from '../../services/superadmin/doanhthu.service';
 import { facilityService } from '../../services/superadmin/facility.service';
 import { SuperAdminFacility } from '../../types/superadmin';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const { width, height } = Dimensions.get('window');
 
@@ -28,6 +29,7 @@ const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VND`;
  */
 const AdminVenueScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
 
   // --- States quản lý dữ liệu lọc ---
   const now = new Date();
@@ -106,23 +108,11 @@ const AdminVenueScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
       {/* 1. Header Bar: Màu xanh #59A2FF */}
-     <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton} 
-          onPress={() => navigation.goBack()}
-        >
-          <Icon name="arrow-left" size={24} color="white" />
-        </TouchableOpacity>
-        
-        <Text style={styles.headerTitle}>BÁO CÁO DOANH THU</Text>
-        
-        {/* View trống để giữ tiêu đề ở giữa (cân bằng với nút Back) */}
-        <View style={{ width: 40 }} />
-      </View>
+     <SuperAdminHeader title="BÁO CÁO DOANH THU" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
@@ -202,25 +192,40 @@ const AdminVenueScreen: React.FC = () => {
             </View>
             <View style={styles.dailyTag}>
               <View style={styles.blueDot} />
-              <Text style={styles.dailyText}>DAILY</Text>
+              <Text style={styles.dailyText}>THEO THÁNG</Text>
             </View>
           </View>
 
-          <View style={styles.barChartContainer}>
-            <View style={[styles.bar, { height: 96, backgroundColor: '#F4F4F5' }]} />
-            <View style={[styles.bar, { height: 128, backgroundColor: '#F4F4F5' }]} />
-            <View style={[styles.bar, { height: 144, backgroundColor: '#59A2FF' }]} />
-            <View style={[styles.bar, { height: 96, backgroundColor: '#F4F4F5' }]} />
-            <View style={[styles.bar, { height: 153, backgroundColor: '#F4F4F5' }]} />
-            <View style={[styles.bar, { height: 180, backgroundColor: '#59A2FF' }]} />
-            <View style={[styles.bar, { height: 128, backgroundColor: '#F4F4F5' }]} />
-          </View>
-
-          <View style={styles.dayLabelsRow}>
-            {['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map(day => (
-              <Text key={day} style={styles.dayLabel}>{day}</Text>
-            ))}
-          </View>
+          {/* Bug #9: biểu đồ 12 tháng trong năm, cao theo tỉ lệ doanh thu */}
+          {(() => {
+            const monthData = tq.bieuDoTheoThang ?? [];
+            const maxVal = Math.max(1, ...monthData.map((m) => m.tong));
+            const MAX_BAR = 160;
+            return (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View style={styles.barChartContainer}>
+                  {Array.from({ length: 12 }, (_, i) => {
+                    const tong = monthData.find((m) => m.thang === i + 1)?.tong ?? 0;
+                    const h = tong > 0 ? Math.max(8, (tong / maxVal) * MAX_BAR) : 4;
+                    const isSel = Number(selectedMonth) === i + 1;
+                    return (
+                      <View key={i} style={styles.monthCol}>
+                        <View
+                          style={[
+                            styles.bar,
+                            { height: h, backgroundColor: isSel ? '#59A2FF' : '#F4F4F5' },
+                          ]}
+                        />
+                        <Text style={[styles.dayLabel, isSel && styles.monthLabelActive]}>
+                          T{i + 1}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+            );
+          })()}
         </View>
 
         {/* 5. Invoice List Section */}
@@ -239,9 +244,9 @@ const AdminVenueScreen: React.FC = () => {
               Chưa có hóa đơn trong kỳ này
             </Text>
           ) : (
-            invoices.map((hd) => (
+            invoices.map((hd, idx) => (
               <InvoiceItem
-                key={hd.maphieuthue}
+                key={`${hd.maphieuthue}-${idx}`}
                 id={hd.maphieuthue}
                 date={String(hd.ngaylap ?? '').slice(0, 10)}
                 amount={fmtVND(hd.tongtienphieuthue)}
@@ -268,7 +273,7 @@ const AdminVenueScreen: React.FC = () => {
           </View>
         </TouchableOpacity>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -351,10 +356,12 @@ const styles = StyleSheet.create({
   dailyTag: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   blueDot: { width: 10, height: 10, backgroundColor: '#59A2FF', borderRadius: 5 },
   dailyText: { color: '#A1A1AA', fontSize: 10, fontWeight: '700' },
-  barChartContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 180 },
+  barChartContainer: { flexDirection: 'row', alignItems: 'flex-end' },
   bar: { width: 22, borderTopLeftRadius: 8, borderTopRightRadius: 8 },
+  monthCol: { alignItems: 'center', width: 34 },
   dayLabelsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  dayLabel: { width: 30, textAlign: 'center', color: '#A1A1AA', fontSize: 10, fontFamily: 'Plus Jakarta Sans' },
+  dayLabel: { width: 30, textAlign: 'center', color: '#A1A1AA', fontSize: 10, fontFamily: 'Plus Jakarta Sans', marginTop: 8 },
+  monthLabelActive: { color: '#59A2FF', fontWeight: '700' },
 
   // List UI
   invoiceSection: { gap: 16 },

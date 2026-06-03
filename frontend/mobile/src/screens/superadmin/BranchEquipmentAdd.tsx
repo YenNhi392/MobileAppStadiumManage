@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   TextInput,
   Platform,
+  StatusBar,
   Dimensions,
   ViewStyle,
   TextStyle,
@@ -16,14 +16,18 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
 import { dungcuService } from '../../services/superadmin/dungcu.service';
+import { loaiDungCuService, LoaiDungCu } from '../../services/superadmin/loai.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const { width } = Dimensions.get('window');
 
 const BranchEquipmentAdd: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const branchId = route.params?.branchId;
@@ -35,11 +39,42 @@ const BranchEquipmentAdd: React.FC = () => {
   const sportsList = ['Bóng rổ', 'Bóng đá', 'Tennis', 'Pickleball', 'Cầu lông', 'Bóng chuyền'];
   const quantity = 1; // Số lượng mặc định là 1, không đổi
   const [price, setPrice] = useState('');
-  const [brand, setBrand] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [localImageUri, setLocalImageUri] = useState<string | undefined>(undefined);
   const [isUploading, setIsUploading] = useState(false);
+
+  // --- Combobox loại dụng cụ: gõ để gợi ý loại có sẵn, hoặc tạo loại mới ---
+  const [loaiList, setLoaiList] = useState<LoaiDungCu[]>([]);
+  const [selectedMaloaidc, setSelectedMaloaidc] = useState<string | null>(null);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  useEffect(() => {
+    loaiDungCuService.getAll().then(setLoaiList).catch(() => {});
+  }, []);
+
+  const suggestions = useMemo(() => {
+    const q = equipmentName.trim().toLowerCase();
+    if (!q) return [] as LoaiDungCu[];
+    return loaiList
+      .filter((l) => (l.tenloaidc ?? '').toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [equipmentName, loaiList]);
+
+  const exactLoai = useMemo(
+    () =>
+      loaiList.find(
+        (l) => (l.tenloaidc ?? '').trim().toLowerCase() === equipmentName.trim().toLowerCase(),
+      ) ?? null,
+    [equipmentName, loaiList],
+  );
+
+  const pickLoai = (l: LoaiDungCu) => {
+    setEquipmentName(l.tenloaidc);
+    setSelectedMaloaidc(l.maloaidc);
+    if (l.loaithethao?.tenloaithethao) setSportType(l.loaithethao.tenloaithethao);
+    setShowSuggestions(false);
+  };
 
   const handlePickImage = () => {
     Alert.alert('Chọn ảnh', 'Bạn muốn lấy ảnh từ đâu?', [
@@ -84,15 +119,32 @@ const BranchEquipmentAdd: React.FC = () => {
       Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên dụng cụ.');
       return;
     }
+    if (!branchId) {
+      Alert.alert('Thiếu cơ sở', 'Không xác định được cơ sở. Vui lòng mở lại từ màn quản lý dụng cụ của cơ sở.');
+      return;
+    }
     try {
       setSaving(true);
-      const ok = await dungcuService.create({
-        tenloaidc: equipmentName.trim(),
-        tenloaithethao: sportType,
-        macs: branchId || '',
-        dongiachothue: price ? Number(String(price).replace(/\D/g, '')) : 0,
-        hinhanh: imageUrl || undefined,
-      });
+      const dongia = price ? Number(String(price).replace(/\D/g, '')) : 0;
+      // Nếu đã chọn (hoặc gõ trùng) loại có sẵn -> gửi maloaidc, KHÔNG tạo loại mới.
+      // Ngược lại -> gửi tenloaidc để backend tạo loại mới.
+      const maloaidcChon = selectedMaloaidc ?? exactLoai?.maloaidc;
+      const ok = await dungcuService.create(
+        maloaidcChon
+          ? {
+              maloaidc: maloaidcChon,
+              macs: branchId,
+              dongiachothue: dongia,
+              hinhanh: imageUrl || undefined,
+            }
+          : {
+              tenloaidc: equipmentName.trim(),
+              tenloaithethao: sportType,
+              macs: branchId,
+              dongiachothue: dongia,
+              hinhanh: imageUrl || undefined,
+            },
+      );
       if (ok) {
         Alert.alert('Thành công', 'Thêm dụng cụ thành công!', [
           { text: 'OK', onPress: () => navigation.goBack() },
@@ -108,15 +160,9 @@ const BranchEquipmentAdd: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       {/* Header Bar */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={26} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>NHẬP DỤNG CỤ</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <SuperAdminHeader title="NHẬP DỤNG CỤ" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
@@ -144,16 +190,41 @@ const BranchEquipmentAdd: React.FC = () => {
 
         {/* 3. Form nhập liệu */}
         <View style={styles.formSection}>
-          {/* Tên dụng cụ */}
+          {/* Loại dụng cụ: gõ để tìm loại có sẵn hoặc tạo loại mới */}
           <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Tên dụng cụ</Text>
+            <Text style={styles.inputLabel}>Loại dụng cụ</Text>
             <TextInput
               style={styles.input}
-              placeholder="Ví dụ: Bóng rổ Spalding"
+              placeholder="Gõ để tìm loại có sẵn hoặc tạo loại mới..."
               placeholderTextColor="#717783"
               value={equipmentName}
-              onChangeText={setEquipmentName}
+              onChangeText={(t) => {
+                setEquipmentName(t);
+                setSelectedMaloaidc(null);
+                setShowSuggestions(true);
+              }}
+              onFocus={() => setShowSuggestions(true)}
             />
+            {showSuggestions && suggestions.length > 0 && (
+              <View style={styles.suggestBox}>
+                {suggestions.map((l) => (
+                  <TouchableOpacity
+                    key={l.maloaidc}
+                    style={styles.suggestItem}
+                    onPress={() => pickLoai(l)}>
+                    <Text style={styles.suggestText}>{l.tenloaidc}</Text>
+                    {l.loaithethao?.tenloaithethao ? (
+                      <Text style={styles.suggestSub}>{l.loaithethao.tenloaithethao}</Text>
+                    ) : null}
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+            {selectedMaloaidc ? (
+              <Text style={styles.loaiHintExisting}>✓ Dùng loại có sẵn ({selectedMaloaidc})</Text>
+            ) : equipmentName.trim() && !exactLoai ? (
+              <Text style={styles.loaiHintNew}>Loại mới — sẽ được tạo khi lưu</Text>
+            ) : null}
           </View>
 
           {/* Loại thể thao (Scroll Selection) */}
@@ -201,18 +272,6 @@ const BranchEquipmentAdd: React.FC = () => {
             />
           </View>
 
-          {/* Hãng / Thương hiệu */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Hãng / thương hiệu</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Ví dụ: Nike, Spalding..."
-              placeholderTextColor="#717783"
-              value={brand}
-              onChangeText={setBrand}
-            />
-          </View>
-
           {/* Mô tả */}
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Mô tả</Text>
@@ -249,7 +308,7 @@ const BranchEquipmentAdd: React.FC = () => {
         </View>
 
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -347,6 +406,26 @@ const styles = StyleSheet.create({
     color: '#191C21',
   },
   textArea: { height: 120, textAlignVertical: 'top', paddingTop: 12 },
+
+  // Combobox loại dụng cụ
+  suggestBox: {
+    marginTop: 6,
+    backgroundColor: 'white',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E2EA',
+    overflow: 'hidden',
+  },
+  suggestItem: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  suggestText: { fontSize: 14, color: '#1A1C1E', fontWeight: '600' },
+  suggestSub: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  loaiHintExisting: { fontSize: 12, color: '#4D9A53', marginTop: 6, fontWeight: '600' },
+  loaiHintNew: { fontSize: 12, color: '#005CA9', marginTop: 6, fontWeight: '600' },
 
   // Quantity Fixed View
   quantitySelectorFixed: {

@@ -4,22 +4,28 @@ import {
     Text,
     StyleSheet,
     TouchableOpacity,
-    SafeAreaView,
     ScrollView,
     Image,
     TextInput,
     Platform,
-    ViewStyle,
+  StatusBar,
+  ViewStyle,
     TextStyle,
     ImageStyle,
     ActivityIndicator,
     Alert,
+    Modal,
+    FlatList,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { sanService, KhungGio } from '../../services/superadmin/san.service';
+import { loaiTheThaoService, LoaiTheThao } from '../../services/superadmin/loai.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const BranchCourtChange: React.FC = () => {
+  const insets = useSafeAreaInsets();
     const navigation = useNavigation<any>();
     const route = useRoute<any>();
     const courtId = route.params?.courtId;
@@ -29,8 +35,16 @@ const BranchCourtChange: React.FC = () => {
     const [court, setCourt] = useState<any>(null);
     const [courtName, setCourtName] = useState('');
     const [sportType, setSportType] = useState('');
-    const [price, setPrice] = useState('');
     const [slots, setSlots] = useState<KhungGio[]>([]);
+    const [sportTypes, setSportTypes] = useState<LoaiTheThao[]>([]);
+    const [showSportModal, setShowSportModal] = useState(false);
+
+    useEffect(() => {
+        (async () => {
+            const list = await loaiTheThaoService.getAll();
+            setSportTypes(list);
+        })();
+    }, []);
 
     useEffect(() => {
         if (!courtId) return;
@@ -42,7 +56,6 @@ const BranchCourtChange: React.FC = () => {
                     setCourt(data);
                     setCourtName(data.tensan ?? '');
                     setSportType(data.tenloaithethao ?? '');
-                    setPrice(data.dongiathuesan ? String(data.dongiathuesan) : '');
                     setSlots(
                         (data.khunggio ?? []).map((kg) => ({
                             makhunggio: kg.makhunggio,
@@ -77,7 +90,7 @@ const BranchCourtChange: React.FC = () => {
     const addSlot = () =>
         setSlots((prev) => [
             ...prev,
-            { giobatdau: '07:00', gioketthuc: '08:00', giathue: Number(price) || 0 },
+            { giobatdau: '07:00', gioketthuc: '08:00', giathue: 0 },
         ]);
 
     const removeSlot = (index: number) =>
@@ -95,7 +108,6 @@ const BranchCourtChange: React.FC = () => {
                 {
                     tensan: courtName.trim(),
                     tenloaithethao: sportType.trim() || undefined,
-                    dongiathuesan: price ? Number(price) : undefined,
                 },
                 slots.map((s) => ({
                     giobatdau: s.giobatdau,
@@ -119,21 +131,15 @@ const BranchCourtChange: React.FC = () => {
 
     if (loading) {
         return (
-            <SafeAreaView style={styles.container}>
+            <View style={styles.container}>
                 <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
-            </SafeAreaView>
+            </View>
         );
     }
 
     return (
-        <SafeAreaView style={styles.container}>
-            <View style={styles.header}>
-                <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-                    <Icon name="arrow-left" size={26} color="white" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>SỬA THÔNG TIN SÂN CON</Text>
-                <View style={{ width: 40 }} />
-            </View>
+        <View style={styles.container}>
+            <SuperAdminHeader title="SỬA THÔNG TIN SÂN CON" />
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
                 <View style={styles.courtCard}>
@@ -147,11 +153,15 @@ const BranchCourtChange: React.FC = () => {
                     </View>
                     <View style={styles.inputGroup}>
                         <Text style={styles.inputLabel}>Loại thể thao</Text>
-                        <TextInput style={styles.input} value={sportType} onChangeText={setSportType} placeholder="Ví dụ: Bóng đá" />
-                    </View>
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>Đơn giá thuê sân (VND)</Text>
-                        <TextInput style={styles.input} value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="0" />
+                        <TouchableOpacity
+                            style={styles.selectorInput}
+                            onPress={() => setShowSportModal(true)}
+                        >
+                            <Text style={sportType ? styles.selectorValue : styles.selectorPlaceholder}>
+                                {sportType || 'Chọn loại thể thao'}
+                            </Text>
+                            <Icon name="chevron-down" size={18} color="#717783" />
+                        </TouchableOpacity>
                     </View>
                 </View>
 
@@ -216,7 +226,52 @@ const BranchCourtChange: React.FC = () => {
                     </TouchableOpacity>
                 </View>
             </ScrollView>
-        </SafeAreaView>
+
+            <Modal
+                visible={showSportModal}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setShowSportModal(false)}
+            >
+                <TouchableOpacity
+                    style={styles.modalBackdrop}
+                    activeOpacity={1}
+                    onPress={() => setShowSportModal(false)}
+                >
+                    <View style={styles.modalCard}>
+                        <Text style={styles.modalTitle}>Chọn loại thể thao</Text>
+                        <FlatList
+                            data={sportTypes}
+                            keyExtractor={(item) => item.maloaithethao}
+                            style={styles.modalList}
+                            renderItem={({ item }) => (
+                                <TouchableOpacity
+                                    style={styles.modalOption}
+                                    onPress={() => {
+                                        setSportType(item.tenloaithethao);
+                                        setShowSportModal(false);
+                                    }}
+                                >
+                                    <Text style={styles.modalOptionText}>{item.tenloaithethao}</Text>
+                                    {sportType === item.tenloaithethao && (
+                                        <Icon name="check" size={18} color="#005FAF" />
+                                    )}
+                                </TouchableOpacity>
+                            )}
+                            ListEmptyComponent={
+                                <Text style={styles.emptyText}>Chưa có loại thể thao.</Text>
+                            }
+                        />
+                        <TouchableOpacity
+                            style={styles.modalCancelButton}
+                            onPress={() => setShowSportModal(false)}
+                        >
+                            <Text style={styles.modalCancelButtonText}>Đóng</Text>
+                        </TouchableOpacity>
+                    </View>
+                </TouchableOpacity>
+            </Modal>
+        </View>
     );
 };
 
@@ -255,6 +310,55 @@ const styles = StyleSheet.create({
         color: '#191C21',
     },
 
+    selectorInput: {
+        backgroundColor: '#F4F4F5',
+        borderRadius: 16,
+        paddingHorizontal: 16,
+        height: 48,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    } as ViewStyle,
+    selectorValue: { fontSize: 14, fontFamily: 'Lexend', color: '#191C21' } as TextStyle,
+    selectorPlaceholder: { fontSize: 14, fontFamily: 'Lexend', color: '#717783' } as TextStyle,
+    modalBackdrop: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.3)',
+        justifyContent: 'center',
+        paddingHorizontal: 20,
+    } as ViewStyle,
+    modalCard: {
+        backgroundColor: 'white',
+        borderRadius: 16,
+        maxHeight: '70%',
+        padding: 16,
+    } as ViewStyle,
+    modalTitle: {
+        fontSize: 18,
+        fontFamily: 'Lexend',
+        fontWeight: '700',
+        color: '#1A1C1E',
+        marginBottom: 12,
+    } as TextStyle,
+    modalList: { maxHeight: 360 } as ViewStyle,
+    modalOption: {
+        paddingVertical: 12,
+        borderBottomWidth: 1,
+        borderBottomColor: '#EEF1F5',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    } as ViewStyle,
+    modalOptionText: { fontSize: 14, fontFamily: 'Lexend', color: '#1F2937' } as TextStyle,
+    modalCancelButton: {
+        marginTop: 12,
+        alignSelf: 'flex-end',
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: 10,
+        backgroundColor: '#EEF1F5',
+    } as ViewStyle,
+    modalCancelButtonText: { color: '#1F2937', fontWeight: '700' } as TextStyle,
     sectionHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',

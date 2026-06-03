@@ -55,6 +55,28 @@ export async function getTongQuan(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([ngay, tong]) => ({ ngay, tong }));
 
+  // Bug #9: doanh thu theo 12 tháng trong năm (không phụ thuộc tháng đang chọn)
+  const y = year ?? new Date().getFullYear();
+  let yearQuery = supabase
+    .from('phieuthue')
+    .select('ngaylap, tongtienphieuthue, trangthai, macs')
+    .gte('ngaylap', `${y}-01-01`)
+    .lt('ngaylap', `${y + 1}-01-01`);
+  if (macs) yearQuery = yearQuery.eq('macs', macs);
+
+  const { data: yearData } = await yearQuery;
+  const yearRows = (yearData ?? []).filter((r) =>
+    TRANG_THAI_DOANH_THU.includes(String(r.trangthai ?? '').trim()),
+  );
+  const thangTong = new Array(12).fill(0);
+  for (const r of yearRows) {
+    const mm = Number(String(r.ngaylap ?? '').slice(5, 7));
+    if (mm >= 1 && mm <= 12) {
+      thangTong[mm - 1] += Number(r.tongtienphieuthue ?? 0);
+    }
+  }
+  const bieuDoTheoThang = thangTong.map((tong, i) => ({ thang: i + 1, tong }));
+
   return {
     data: {
       doanhThu,
@@ -62,6 +84,7 @@ export async function getTongQuan(
       loiNhuan: doanhThu,
       soHoaDon: rows.length,
       bieuDoTheoNgay,
+      bieuDoTheoThang,
     },
     error: null,
   };

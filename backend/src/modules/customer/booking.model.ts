@@ -135,59 +135,116 @@ export async function createPhieuThue(input: CreatePhieuThueInput) {
     throw new Error('Không thể tạo chi tiết thuê sân: ' + ctErr.message);
   }
 
-  // 3. Nếu có dụng cụ: tìm N cái vật lý còn Sẵn sàng rồi insert ct_thuedungcu
+  // 3. Dụng cụ: gán theo cờ phanbiet + theo KHUNG GIỜ (không khóa cứng trạng thái)
   if (input.equipment.length > 0) {
+    const rollbackAll = async () => {
+      await supabase.from('ct_thuedungcu').delete().eq('maphieuthue', maphieuthue);
+      await supabase.from('ct_thuesan').delete().eq('maphieuthue', maphieuthue);
+      await supabase.from('phieuthue').delete().eq('maphieuthue', maphieuthue);
+    };
+
+    // Khoảng giờ phiếu này = [min giobd, max giokt]
+    const newStart = Math.min(...input.slots.map(s => toMinutes(s.giobd)));
+    const newEnd = Math.max(...input.slots.map(s => toMinutes(s.giokt)));
+
+    // Cờ phanbiet của các loại
+    const maloaidcs = Array.from(new Set(input.equipment.map(e => e.maloaidc)));
+    const { data: loaiRows } = await supabase
+      .from('loaidungcu')
+      .select('maloaidc, phanbiet')
+      .in('maloaidc', maloaidcs);
+    const phanbietMap = new Map<string, boolean>(
+      (loaiRows ?? []).map((r: any) => [r.maloaidc, (r.phanbiet ?? true) as boolean]),
+    );
+
+    // Các phiếu thuê KHÁC cùng cơ sở + ngày, còn hiệu lực, giao giờ
+    const { data: otherPt } = await supabase
+      .from('phieuthue')
+      .select('maphieuthue, ct_thuesan(giobd, giokt)')
+      .eq('macs', input.macs)
+      .eq('ngaylap', ngaylap)
+      .neq('trangthai', 'Đã hủy')
+      .neq('maphieuthue', maphieuthue);
+
+    const overlapIds: string[] = [];
+    for (const pt of otherPt ?? []) {
+      const sans = (pt as any).ct_thuesan ?? [];
+      if (sans.length === 0) continue;
+      const ps = Math.min(...sans.map((c: any) => toMinutes(c.giobd)));
+      const pe = Math.max(...sans.map((c: any) => toMinutes(c.giokt)));
+      if (ps < newEnd && pe > newStart) overlapIds.push((pt as any).maphieuthue);
+    }
+
+    // Dụng cụ đang bận trong các phiếu giao giờ
+    const busyMadc = new Set<string>();
+    const busyQtyByLoai = new Map<string, number>();
+    if (overlapIds.length > 0) {
+      const { data: busyRows } = await supabase
+        .from('ct_thuedungcu')
+        .select('madc, soluong, dungcu(maloaidc)')
+        .in('maphieuthue', overlapIds);
+      for (const r of busyRows ?? []) {
+        busyMadc.add((r as any).madc);
+        const ml = (r as any).dungcu?.maloaidc;
+        if (ml) busyQtyByLoai.set(ml, (busyQtyByLoai.get(ml) ?? 0) + Number((r as any).soluong ?? 0));
+      }
+    }
+
     for (const eq of input.equipment) {
-      // Lấy đúng N cái vật lý còn sẵn sàng thuộc loại này và thuộc cơ sở này (qua bảng loaidungcu)
-      const { data: dcList, error: dcErr } = await supabase
+      const phanbiet = phanbietMap.get(eq.maloaidc) ?? true;
+
+      // Tồn của loại tại cơ sở (bỏ Bảo trì)
+      const { data: instances, error: instErr } = await supabase
         .from('dungcu')
-        .select(`
-          madc, 
-          dongiachothue,
-          loaidungcu!inner(macs)
-        `)
+        .select('madc, soluong')
         .eq('maloaidc', eq.maloaidc)
-        .eq('dongiachothue', eq.dongiachothue)
-        .eq('loaidungcu.macs', input.macs) 
-        .eq('trangthai', 'Sẵn sàng')
-        .limit(eq.soluong);
-
-      if (dcErr) {
-        // Rollback
-        await supabase.from('ct_thuesan').delete().eq('maphieuthue', maphieuthue);
-        await supabase.from('phieuthue').delete().eq('maphieuthue', maphieuthue);
-        throw new Error('Lỗi khi tìm dụng cụ: ' + dcErr.message);
+        .eq('macs', input.macs)
+        .neq('trangthai', 'Bảo trì');
+      if (instErr) {
+        await rollbackAll();
+        throw new Error('Lỗi khi tìm dụng cụ: ' + instErr.message);
       }
+      const rows = instances ?? [];
 
-      if (!dcList || dcList.length < eq.soluong) {
-        // Rollback
-        await supabase.from('ct_thuesan').delete().eq('maphieuthue', maphieuthue);
-        await supabase.from('phieuthue').delete().eq('maphieuthue', maphieuthue);
-        throw new Error(`Dụng cụ "${eq.maloaidc}" không đủ số lượng (cần ${eq.soluong}, còn ${dcList?.length ?? 0}).`);
+      if (phanbiet) {
+        // TÁCH: chọn N mã chưa bận trong khung giờ -> N dòng soluong=1
+        const freeMadc = rows.map(r => r.madc).filter(m => !busyMadc.has(m));
+        if (freeMadc.length < eq.soluong) {
+          await rollbackAll();
+          throw new Error(`Dụng cụ không đủ trong khung giờ (cần ${eq.soluong}, còn ${freeMadc.length}).`);
+        }
+        const chosen = freeMadc.slice(0, eq.soluong);
+        const { error } = await supabase.from('ct_thuedungcu').insert(
+          chosen.map(madc => ({ maphieuthue, madc, dongiachothue: eq.dongiachothue, soluong: 1 })),
+        );
+        if (error) {
+          await rollbackAll();
+          throw new Error('Không thể tạo chi tiết thuê dụng cụ: ' + error.message);
+        }
+        chosen.forEach(m => busyMadc.add(m)); // tránh trùng cho dòng sau cùng phiếu
+      } else {
+        // GỘP: 1 dòng soluong=N. con = tổng tồn - đang bận giao giờ
+        const tong = rows.reduce((s, r) => s + Number(r.soluong ?? 0), 0);
+        const dangban = busyQtyByLoai.get(eq.maloaidc) ?? 0;
+        const con = tong - dangban;
+        if (con < eq.soluong) {
+          await rollbackAll();
+          throw new Error(`Dụng cụ không đủ trong khung giờ (cần ${eq.soluong}, còn ${con}).`);
+        }
+        const madcGop = rows[0]?.madc;
+        if (!madcGop) {
+          await rollbackAll();
+          throw new Error('Loại dụng cụ chưa có trong kho cơ sở.');
+        }
+        const { error } = await supabase.from('ct_thuedungcu').insert({
+          maphieuthue, madc: madcGop, dongiachothue: eq.dongiachothue, soluong: eq.soluong,
+        });
+        if (error) {
+          await rollbackAll();
+          throw new Error('Không thể tạo chi tiết thuê dụng cụ: ' + error.message);
+        }
+        busyQtyByLoai.set(eq.maloaidc, dangban + eq.soluong);
       }
-
-      // Insert ct_thuedungcu cho từng cái vật lý
-      const ctDcRows = dcList.map((dc: any) => ({
-        maphieuthue,
-        madc: dc.madc,
-        dongiachothue: dc.dongiachothue ?? eq.dongiachothue,
-        sotienthechan: 0,
-      }));
-
-      const { error: ctDcErr } = await supabase.from('ct_thuedungcu').insert(ctDcRows);
-
-      if (ctDcErr) {
-        await supabase.from('ct_thuesan').delete().eq('maphieuthue', maphieuthue);
-        await supabase.from('phieuthue').delete().eq('maphieuthue', maphieuthue);
-        throw new Error('Không thể tạo chi tiết thuê dụng cụ: ' + ctDcErr.message);
-      }
-
-      // Cập nhật trạng thái dụng cụ → "Đang thuê"
-      const danhSachMaDc = dcList.map((dc: any) => dc.madc);
-      await supabase
-        .from('dungcu')
-        .update({ trangthai: 'Đang thuê' })
-        .in('madc', danhSachMaDc);
     }
   }
 

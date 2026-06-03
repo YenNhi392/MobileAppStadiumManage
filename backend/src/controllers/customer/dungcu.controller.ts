@@ -3,10 +3,17 @@ import { dungCuModel } from '../../modules/customer/dungcu.model';
 
 export const layDanhSachDungCu = async (req: Request, res: Response) => {
   try {
-    const { macs, search, loai } = req.query;
+    const { macs, search, loai, date, gioBd, gioKt } = req.query;
 
     const [dungCuResult, loaiResult] = await Promise.all([
-      dungCuModel.getAllDungCu(macs as string, search as string, loai as string),
+      dungCuModel.getAllDungCu(
+        macs as string,
+        search as string,
+        loai as string,
+        date as string,
+        gioBd as string,
+        gioKt as string,
+      ),
       dungCuModel.getLoaiTheThao()
     ]);
 

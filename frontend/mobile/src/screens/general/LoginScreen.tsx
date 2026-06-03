@@ -152,7 +152,7 @@ const LoginScreen: React.FC = () => {
               <Text style={styles.inputLabel}>TÊN ĐĂNG NHẬP</Text>
               <View style={styles.inputWrapper}>
                 <Icon name="user" size={20} color="#757777" style={styles.inputIcon} />
-                <TextInput style={styles.input} placeholder="Tên đăng nhập hoặc số điện thoại " placeholderTextColor="#ACADAD" value={username} onChangeText={setUsername} />
+                <TextInput style={styles.input} placeholder="Tên đăng nhập hoặc số điện thoại " placeholderTextColor="#ACADAD" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
               </View>
             </View>
 
@@ -167,6 +167,8 @@ const LoginScreen: React.FC = () => {
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
                 />
                 <TouchableOpacity style={styles.passwordToggle} onPress={() => setShowPassword(prev => !prev)}>
                   <Image

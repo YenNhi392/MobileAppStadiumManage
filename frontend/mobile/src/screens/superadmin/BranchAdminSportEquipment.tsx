@@ -8,12 +8,14 @@ import {
   TextInput,
   Image,
   Platform,
+  StatusBar,
   ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { dungcuService, DungCuRecord } from '../../services/superadmin/dungcu.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const BranchAdminSportEquipment: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -31,6 +33,7 @@ const BranchAdminSportEquipment: React.FC = () => {
     color: string;
     bg: string;
     image: string;
+    soluong: number;
   }
   const [equipmentList, setEquipmentList] = useState<EquipItem[]>([]);
 
@@ -52,6 +55,7 @@ const BranchAdminSportEquipment: React.FC = () => {
               color: isMaintenance ? '#BA1A1A' : '#4D9A53',
               bg: isMaintenance ? '#FFE1E1' : '#C6FFCA',
               image: item.hinhanh || 'https://placehold.co/80x80',
+              soluong: item.soluong ?? 1,
             };
           }));
         } catch {
@@ -64,8 +68,11 @@ const BranchAdminSportEquipment: React.FC = () => {
     }, [branchId])
   );
 
-  const totalCount = equipmentList.length;
-  const availableCount = equipmentList.filter(e => e.status === 'Có sẵn').length;
+  // Tổng = cộng soluong (loại "gộp" 1 dòng có thể là nhiều cái)
+  const totalCount = equipmentList.reduce((s, e) => s + (e.soluong ?? 1), 0);
+  const availableCount = equipmentList
+    .filter(e => e.status === 'Có sẵn')
+    .reduce((s, e) => s + (e.soluong ?? 1), 0);
 
   const filteredList = equipmentList.filter(item => {
     const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase());
@@ -76,11 +83,9 @@ const BranchAdminSportEquipment: React.FC = () => {
   });
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
       {/* Header Bar */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>QUẢN LÝ DỤNG CỤ</Text>
-      </View>
+      <SuperAdminHeader title="QUẢN LÝ DỤNG CỤ" />
 
       <ScrollView style={styles.scrollArea} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
@@ -145,7 +150,7 @@ const BranchAdminSportEquipment: React.FC = () => {
         {/* Section Header & Nút Thêm */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Danh sách</Text>
-          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('BranchEquipmentAdd')}>
+          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('BranchEquipmentAdd', { branchId })}>
             <Icon name="plus" size={14} color="white" />
             <Text style={styles.addBtnText}>THÊM</Text>
           </TouchableOpacity>
@@ -194,13 +199,14 @@ const BranchAdminSportEquipment: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#59A2FF',
+    backgroundColor: '#F9F9FC',
   },
   header: {
     height: 64,
-    backgroundColor: '#59A2FF', // 89, 162, 255
-    justifyContent: 'center',
+    backgroundColor: '#59A2FF',
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 16,
     ...Platform.select({
       ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
       android: { elevation: 3 },

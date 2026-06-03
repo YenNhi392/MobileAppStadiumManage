@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from 'react'
 import {
+  Platform,
+  StatusBar,
   ActivityIndicator,
   Alert,
   FlatList,
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -11,6 +12,8 @@ import {
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 import {
   phieuNhapService,
   PhieuNhapHeader,
@@ -21,6 +24,7 @@ const formatCurrency = (n: number | null | undefined) =>
 
 const ImportSlipList: React.FC = () => {
   const navigation = useNavigation<any>()
+  const insets = useSafeAreaInsets()
   const [list, setList] = useState<PhieuNhapHeader[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -76,17 +80,17 @@ const ImportSlipList: React.FC = () => {
   )
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={22} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Phiếu nhập hàng</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('ImportSlipAdd')}>
-          <Icon name="plus" size={22} color="white" />
-        </TouchableOpacity>
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader
+        title="Phiếu nhập hàng"
+        right={
+          <TouchableOpacity onPress={() => navigation.navigate('ImportSlipAdd')}>
+            <Icon name="plus" size={22} color="white" />
+          </TouchableOpacity>
+        }
+      />
 
+      
       {loading ? (
         <ActivityIndicator style={{ marginTop: 32 }} color="#59A2FF" />
       ) : (
@@ -100,7 +104,7 @@ const ImportSlipList: React.FC = () => {
           }
         />
       )}
-    </SafeAreaView>
+    </View>
   )
 }
 
