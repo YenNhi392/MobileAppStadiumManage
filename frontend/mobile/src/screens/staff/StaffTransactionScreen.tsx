@@ -7,21 +7,24 @@ import {
   TouchableOpacity,
   Image,
   Alert,
-  StatusBar
+  StatusBar,
+  ActivityIndicator
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { useBooking } from '../../context/BookingContext'
+import { staffBookingService } from '../../services/staff/booking.service'
 
 export function StaffTransactionScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
-  const { booking } = useBooking()
+  const { booking, setOrderId } = useBooking()
 
   const formatPrice = (p: number) => p.toLocaleString('vi-VN') + 'đ'
 
   const [hasUploaded, setHasUploaded] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [timeLeft, setTimeLeft] = useState(339) // 05:39 in seconds
 
   useEffect(() => {
@@ -186,11 +189,59 @@ export function StaffTransactionScreen() {
 
       {/* Sticky Bottom CTA */}
       <View style={[styles.bottomCta, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <TouchableOpacity 
-          style={styles.confirmButton}
-          onPress={() => navigation.navigate('StaffTransactionSuccess' as never)}
+        <TouchableOpacity
+          style={[styles.confirmButton, isSubmitting && { opacity: 0.7 }]}
+          disabled={isSubmitting}
+          onPress={async () => {
+            try {
+              setIsSubmitting(true)
+
+              if (!booking.slots || booking.slots.length === 0) {
+                Alert.alert('Lỗi', 'Không có thông tin đặt sân.')
+                return
+              }
+              if (!booking.customerPhone) {
+                Alert.alert('Lỗi', 'Thiếu số điện thoại khách hàng.')
+                return
+              }
+
+              const result = await staffBookingService.createBooking({
+                sdt: booking.customerPhone,
+                hovaten: booking.customerName,
+                macs: booking.macs,
+                ngaylap: booking.date,
+                ghichu: booking.note,
+                slots: booking.slots.map((s: any) => ({
+                  masan: s.masan || s.courtId,
+                  giobd: s.giobd,
+                  giokt: s.giokt,
+                  thanhtien: s.price,
+                })),
+                equipment: booking.equipment.map(e => ({
+                  maloaidc: (e as any).maloaidc || '',
+                  soluong: e.quantity,
+                  dongiachothue: (e as any).dongiachothue || e.price,
+                  thanhtien: e.price * e.quantity,
+                })),
+              })
+
+              setOrderId(result.maphieuthue)
+              navigation.navigate('StaffTransactionSuccess' as never)
+            } catch (err: any) {
+              Alert.alert(
+                'Thất bại',
+                err?.response?.data?.message || err?.message || 'Không thể tạo đơn. Vui lòng thử lại.',
+              )
+            } finally {
+              setIsSubmitting(false)
+            }
+          }}
         >
-          <Text style={styles.confirmButtonText}>XÁC NHẬN ĐẶT</Text>
+          {isSubmitting ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.confirmButtonText}>XÁC NHẬN ĐẶT</Text>
+          )}
         </TouchableOpacity>
       </View>
 

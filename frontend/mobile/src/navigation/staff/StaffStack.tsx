@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { BookingProvider } from '../../context/BookingContext';
 
 // 1. Import bộ Tab Navigator (Nơi chứa Footer 5 nút: Doanh thu, Sân con...)
 import StaffTabNavigator from './StaffTabNavigator';
@@ -60,13 +61,14 @@ const Stack = createNativeStackNavigator<StaffStackParamList>();
 
 const StaffStack = () => {
   return (
+    <BookingProvider>
     <Stack.Navigator
       initialRouteName="StaffMain"
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
       }}>
-        
+
       <Stack.Screen name="StaffMain" component={StaffTabNavigator} />
       <Stack.Screen name="InvoiceList" component={StaffInvoiceList}/>
       <Stack.Screen name="InvoiceDetail" component={StaffInvoiceDetail}/>
@@ -87,6 +89,7 @@ const StaffStack = () => {
       <Stack.Screen name="StaffWaitingConfirmBookingDetail" component={StaffWaitingConfirmBookingDetailScreen}/>
       <Stack.Screen name="StaffDailyActivity" component={StaffDailyActivity}/>
     </Stack.Navigator>
+    </BookingProvider>
   );
 };
 

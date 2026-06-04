@@ -129,6 +129,8 @@ export async function getHoaDonDetail(maphieuthue: string) {
       phuongthuctt,
       trangthai,
       macs,
+      makh,
+      khachhang (hovaten, sdt),
       coso (tencs, diachi, hotline),
       ct_thuesan (masan, giobd, giokt, thanhtien, san (tensan, dongiathuesan, loaithethao (tenloaithethao))),
       ct_thuedungcu (madc, dongiachothue, soluong, dungcu (loaidungcu (tenloaidc)))

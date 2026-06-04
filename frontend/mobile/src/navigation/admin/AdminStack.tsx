@@ -1,8 +1,18 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { BookingProvider } from '../../context/BookingContext';
 
 // 1. Import bộ Tab Navigator (Nơi chứa Footer 5 nút: Doanh thu, Sân con...)
 import AdminTabNavigator from './AdminTabNavigator';
+
+// Luồng tạo lịch thuê sân mới (dùng chung màn với staff)
+import StaffTaoDonMoi from '../../screens/staff/StaffTaoDonMoi';
+import { StaffBookingScreen } from '../../screens/staff/StaffBookingScreen';
+import { StaffBookingConfirmScreen } from '../../screens/staff/StaffBookingConfirmScreen';
+import { StaffEquipmentAddingScreen } from '../../screens/staff/StaffEquipmentAddingScreen';
+import { StaffTransactionScreen } from '../../screens/staff/StaffTransactionScreen';
+import { StaffTransactionSuccessScreen } from '../../screens/staff/StaffTransactionSuccessScreen';
+import { StaffWaitingConfirmBookingDetailScreen } from '../../screens/staff/StaffWaitingConfirmBookingDetailScreen';
 
 // 2. Import các màn hình hiển thị TRÀN MÀN HÌNH (Không có Footer)
 import InvoiceDetail from '../../screens/admin/InvoiceDetail';
@@ -52,19 +62,28 @@ export type AdminStackParamList = {
     customerName?: string;
     customerPhone?: string;
   };
+  // Luồng tạo lịch thuê sân mới
+  StaffTaoDonMoi: undefined;
+  StaffBookingScreen: { phone?: string; customerName?: string; macs?: string };
+  StaffBookingConfirm: undefined;
+  StaffEquipmentAdding: undefined;
+  StaffTransaction: undefined;
+  StaffTransactionSuccess: undefined;
+  StaffWaitingConfirmBookingDetail: undefined;
 };
 
 const Stack = createNativeStackNavigator<AdminStackParamList>();
 
 const AdminStack = () => {
   return (
+    <BookingProvider>
     <Stack.Navigator
       initialRouteName="AdminMain"
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
       }}>
-        
+
       <Stack.Screen name="AdminMain" component={AdminTabNavigator} />
       <Stack.Screen name="InvoiceList" component={AdminInvoiceList}/>
       <Stack.Screen name="InvoiceDetail" component={InvoiceDetail}/>
@@ -81,7 +100,17 @@ const AdminStack = () => {
       <Stack.Screen name="ReturnSlipDetail" component={ReturnSlipDetail}/>
       <Stack.Screen name="ThanhToanPhatSinh" component={ThanhToanPhatSinh}/>
 
+      {/* Luồng tạo lịch thuê sân mới (admin có thể tạo đơn hộ khách) */}
+      <Stack.Screen name="StaffTaoDonMoi" component={StaffTaoDonMoi}/>
+      <Stack.Screen name="StaffBookingScreen" component={StaffBookingScreen}/>
+      <Stack.Screen name="StaffBookingConfirm" component={StaffBookingConfirmScreen}/>
+      <Stack.Screen name="StaffEquipmentAdding" component={StaffEquipmentAddingScreen}/>
+      <Stack.Screen name="StaffTransaction" component={StaffTransactionScreen}/>
+      <Stack.Screen name="StaffTransactionSuccess" component={StaffTransactionSuccessScreen}/>
+      <Stack.Screen name="StaffWaitingConfirmBookingDetail" component={StaffWaitingConfirmBookingDetailScreen}/>
+
     </Stack.Navigator>
+    </BookingProvider>
   );
 };
 

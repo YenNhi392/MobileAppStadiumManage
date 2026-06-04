@@ -69,6 +69,60 @@ export async function ensureKhachHang(userId: string): Promise<string> {
   return makh;
 }
 
+/**
+ * Tìm khách hàng theo SĐT HOẶC tên (cho staff/admin tra cứu khi tạo đơn).
+ * Trả về danh sách khớp (tối đa 10).
+ */
+export async function searchKhachHang(keyword: string) {
+  // Bỏ ký tự dễ phá cú pháp filter .or() của PostgREST
+  const kw = (keyword ?? '').trim().replace(/[,()*]/g, '');
+  if (!kw) return { data: [], error: null };
+  return await supabase
+    .from('khachhang')
+    .select('makh, hovaten, sdt')
+    .or(`sdt.ilike.%${kw}%,hovaten.ilike.%${kw}%`)
+    .limit(10);
+}
+
+/**
+ * Staff đặt hộ khách theo SĐT: tìm khách theo sdt; nếu chưa có thì tạo mới
+ * (khách vãng lai, không cần taikhoan) và trả về makh.
+ */
+export async function ensureKhachHangByPhone(
+  sdt: string,
+  hovaten?: string,
+): Promise<string> {
+  const phone = (sdt ?? '').trim();
+  if (!phone) throw new Error('Thiếu số điện thoại khách hàng.');
+
+  const { data: found } = await supabase
+    .from('khachhang')
+    .select('makh')
+    .eq('sdt', phone)
+    .maybeSingle();
+
+  if (found?.makh) return found.makh as string;
+
+  // Tạo makh mới (cùng quy ước với ensureKhachHang)
+  const { data: khList, error: khErr } = await supabase.from('khachhang').select('makh');
+  if (khErr) throw new Error('Lỗi đếm khách hàng: ' + khErr.message);
+  const nextKh = (khList ?? []).length + 1;
+  const makh = `KH${String(nextKh).padStart(4, '0')}`;
+
+  const { error: insertErr } = await supabase.from('khachhang').insert({
+    makh,
+    hovaten: (hovaten ?? '').trim(),
+    sdt: phone,
+    cccd: null,
+    diachi: null,
+    mahtv: null,
+  });
+
+  if (insertErr) throw new Error('Không thể tạo khách hàng mới: ' + insertErr.message);
+
+  return makh;
+}
+
 // ─── Tạo phiếu thuê ─────────────────────────────────────────────────────────
 
 export interface CreatePhieuThueInput {
