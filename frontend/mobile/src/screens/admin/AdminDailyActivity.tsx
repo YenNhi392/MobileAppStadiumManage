@@ -185,8 +185,17 @@ const AdminDailyActivity: React.FC = () => {
         {/* Section Header */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
-            {selectedDate === todayStr ? 'Danh sách đặt sân hôm nay' : 'Danh sách đặt sân'}
+            {selectedDate === todayStr ? 'Danh sách đặt sân' : 'Danh sách đặt sân'}
           </Text>
+
+          {/* Nút + Thêm */}
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => navigation.navigate('StaffTaoDonMoi', { prefillDate: selectedDate })}
+          >
+            <Icon name="plus" size={16} color="#FFFFFF" />
+            <Text style={styles.addButtonText}>Thêm</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Loading Indicator */}
@@ -565,8 +574,27 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   sectionHeader: {
+    flexDirection: 'row',            // Thêm dòng này để các phần tử nằm ngang
+    justifyContent: 'space-between', // Thêm dòng này để đẩy text và nút về 2 phía
+    alignItems: 'center',            // Thêm dòng này để căn giữa theo chiều dọc
     marginBottom: 16,
     paddingLeft: 4,
+  },
+  // Thêm style cho nút "Thêm"
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#005CA9',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    gap: 4,
+  },
+  addButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: 'Plus Jakarta Sans',
+    fontWeight: '700',
   },
   sectionTitle: {
     fontSize: 20,
