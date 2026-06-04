@@ -9,6 +9,8 @@ export const BUCKETS = {
   SAN: "San_images",
   DUNGCU: "dungcu_images",
   PROFILE: "profile_images",
+  CCCD: "cccd",
+  HUHONG: "anh hu hong",
 } as const;
 
 export type BucketName = (typeof BUCKETS)[keyof typeof BUCKETS];

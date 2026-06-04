@@ -17,6 +17,9 @@ import XacNhanChoThueDungCu from '../../screens/admin/XacNhanChoThueDungCu';
 import XacNhanTraDungCu from '../../screens/admin/XacNhanTraDungCu';
 import ThanhToanPhatSinh from '../../screens/admin/ThanhToanPhatSinh';
 import AdminInvoiceList from '../../screens/admin/AdminInvoiceList';
+import ImportSlipAdd from '../../screens/admin/ImportSlipAdd';
+import ImportSlipDetail from '../../screens/admin/ImportSlipDetail';
+import ReturnSlipDetail from '../../screens/admin/ReturnSlipDetail';
 
 /**
  * Định nghĩa danh sách các màn hình cho TypeScript
@@ -29,6 +32,7 @@ export type AdminStackParamList = {
     flowType?: 'CONFIRM_RENTAL' | 'CHECK_IN' | 'RETURN_EQUIPMENT' | 'COMPLETED';
     hasEquipment?: boolean;
     hasExtraFee?: boolean;
+    returnToActivityOnBack?: boolean;
   };
   CourtDetail: { courtId: string };
   CourtChange: { courtId: string };
@@ -38,7 +42,16 @@ export type AdminStackParamList = {
   EquipmentChange: { equipmentId: string };
   XacNhanChoThueDungCu: { invoiceId: string };
   XacNhanTraDungCu: { invoiceId: string };
-  ThanhToanPhatSinh: { invoiceId: string };
+  ImportSlipAdd: undefined;
+  ImportSlipDetail: { maphieunhap: string };
+  ReturnSlipDetail: { maphieutradc: string };
+  ThanhToanPhatSinh: {
+    invoiceId: string;
+    tongPhatSinh?: number;
+    phatSinhItems?: { label: string; value: number }[];
+    customerName?: string;
+    customerPhone?: string;
+  };
 };
 
 const Stack = createNativeStackNavigator<AdminStackParamList>();
@@ -63,6 +76,9 @@ const AdminStack = () => {
       <Stack.Screen name="EquipmentChange" component={EquipmentChange}/>
       <Stack.Screen name="XacNhanChoThueDungCu" component={XacNhanChoThueDungCu}/>
       <Stack.Screen name="XacNhanTraDungCu" component={XacNhanTraDungCu}/>
+      <Stack.Screen name="ImportSlipAdd" component={ImportSlipAdd}/>
+      <Stack.Screen name="ImportSlipDetail" component={ImportSlipDetail}/>
+      <Stack.Screen name="ReturnSlipDetail" component={ReturnSlipDetail}/>
       <Stack.Screen name="ThanhToanPhatSinh" component={ThanhToanPhatSinh}/>
 
     </Stack.Navigator>

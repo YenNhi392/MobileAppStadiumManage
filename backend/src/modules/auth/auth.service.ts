@@ -322,15 +322,22 @@ export async function loginWithPassword(accountOrPhone: string, password: string
     throw new HttpError(400, 'Vui lòng nhập tên đăng nhập hoặc số điện thoại và mật khẩu.');
   }
 
-  const { data: profile, error: profileError } = await supabaseClient
+  // Không dùng .single() vì nó ném "Cannot coerce... single JSON object" khi
+  // kết quả 0 dòng (không có tài khoản) HOẶC >1 dòng (vd username trùng sđt account khác).
+  const { data: matches, error: profileError } = await supabaseClient
     .from(ACCOUNT_TABLE)
     .select('userid, role, hovaten, email, sdt, username, passwordhash, macs, hinhanh, is_delete')
     .or(`username.eq.${identifier},sdt.eq.${identifier}`)
-    .single();
+    .limit(2);
 
-  if (profileError || !profile) {
-    throw new HttpError(404, mapSupabaseError(profileError?.message) ?? 'Tên tài khoản hoặc số điện thoại không tồn tại');
+  if (profileError) {
+    throw new HttpError(400, mapSupabaseError(profileError.message));
   }
+  if (!matches || matches.length === 0) {
+    throw new HttpError(404, 'Tên tài khoản hoặc số điện thoại không tồn tại');
+  }
+  // Nếu khớp nhiều dòng, ưu tiên tài khoản trùng đúng username; nếu không thì lấy cái đầu.
+  const profile = matches.find((p) => p.username === identifier) ?? matches[0];
 
   if (profile.is_delete) {
     throw new HttpError(403, 'Account has been deactivated');

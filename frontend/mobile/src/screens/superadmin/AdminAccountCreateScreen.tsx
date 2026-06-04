@@ -6,7 +6,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   StatusBar,
@@ -19,10 +18,9 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { facilityService } from '../../services/superadmin/facility.service'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
 import { SuperAdminFacility } from '../../types/superadmin'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 type Props = NativeStackScreenProps<SuperAdminStackParamList, 'AdminAccountCreate'>
-const androidStatusBarInset =
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
 
 type DropdownOption = {
   key: string
@@ -37,7 +35,7 @@ export function AdminAccountCreateScreen({ navigation, route }: Props) {
 function AdminAccountCreateScreenContent({ navigation, route }: Props) {
   const isEditMode = route.params?.mode === 'edit'
   const [fullName, setFullName] = React.useState(route.params?.fullName ?? '')
-  const [username, setUsername] = React.useState(route.params?.username ?? '')
+  const [email, setEmail] = React.useState(route.params?.email ?? '')
   const [phone, setPhone] = React.useState(route.params?.phone ?? '')
   const [password, setPassword] = React.useState('')
   const [confirmPassword, setConfirmPassword] = React.useState('')
@@ -109,11 +107,21 @@ function AdminAccountCreateScreenContent({ navigation, route }: Props) {
   }
 
   const onSave = () => {
-    if (!fullName.trim() || !username.trim() || !phone.trim() || !selectedFacilityId) {
+    if (!fullName.trim() || !email.trim() || !phone.trim() || !selectedFacilityId) {
       Alert.alert(
         'Thiếu thông tin',
-        'Vui lòng nhập họ và tên, tên đăng nhập, số điện thoại và chọn cơ sở quản lý.',
+        'Vui lòng nhập họ và tên, email, số điện thoại và chọn cơ sở quản lý.',
       )
+      return
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      Alert.alert('Sai định dạng', 'Email không hợp lệ.')
+      return
+    }
+
+    if (!/^\d{10}$/.test(phone.trim())) {
+      Alert.alert('Sai định dạng', 'Số điện thoại phải đúng 10 chữ số.')
       return
     }
 
@@ -139,7 +147,7 @@ function AdminAccountCreateScreenContent({ navigation, route }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <Modal
         visible={isDropdownVisible}
         transparent
@@ -165,15 +173,7 @@ function AdminAccountCreateScreenContent({ navigation, route }: Props) {
         </Pressable>
       </Modal>
 
-      <View style={styles.header}>
-        <Pressable style={styles.backButton} onPress={handleBack} hitSlop={12}>
-          <Icon name="arrow-left" size={22} color="white" />
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          {isEditMode ? 'CHỈNH SỬA TÀI KHOẢN' : 'THÊM TÀI KHOẢN'}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <SuperAdminHeader title={isEditMode ? 'CHỈNH SỬA TÀI KHOẢN' : 'THÊM TÀI KHOẢN'} />
 
       <ScrollView contentContainerStyle={styles.content} decelerationRate="normal">
         <Pressable style={styles.uploadBox}>
@@ -189,17 +189,18 @@ function AdminAccountCreateScreenContent({ navigation, route }: Props) {
             placeholder="Ví dụ: Nguyễn Văn A"
           />
           <Field
-            label="TÊN ĐĂNG NHẬP"
-            value={username}
-            onChangeText={setUsername}
-            placeholder="Nhập tên đăng nhập"
-          />
-          <Field
             label="SỐ ĐIỆN THOẠI"
             value={phone}
             onChangeText={setPhone}
             placeholder="Ví dụ: 0123456789"
             keyboardType="phone-pad"
+          />
+          <Field
+            label="EMAIL"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="Ví dụ: admin@example.com"
+            keyboardType="email-address"
           />
           <Pressable
             style={[styles.selector, isLoadingFacilities && styles.selectorDisabled]}
@@ -244,7 +245,7 @@ function AdminAccountCreateScreenContent({ navigation, route }: Props) {
           <Text style={styles.cancelButtonText}>HỦY</Text>
         </Pressable>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -254,7 +255,7 @@ type FieldProps = {
   onChangeText: (text: string) => void
   placeholder: string
   multiline?: boolean
-  keyboardType?: 'default' | 'phone-pad'
+  keyboardType?: 'default' | 'phone-pad' | 'email-address'
   secureTextEntry?: boolean
 }
 
@@ -286,6 +287,9 @@ function Field({
           multiline={multiline}
           keyboardType={keyboardType}
           secureTextEntry={secureTextEntry ? !isPasswordVisible : false}
+          // Mật khẩu: KHÔNG để bàn phím tự viết hoa / tự sửa -> tránh lưu sai mật khẩu
+          autoCapitalize={secureTextEntry ? 'none' : 'sentences'}
+          autoCorrect={!secureTextEntry}
           textAlignVertical={multiline ? 'top' : 'center'}
         />
         {secureTextEntry ? (
@@ -311,13 +315,12 @@ function Field({
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f4f4f5' },
   header: {
-    minHeight: 64 + androidStatusBarInset,
+    minHeight: 64 ,
     backgroundColor: '#59A2FF',
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
     paddingHorizontal: 16,
-    paddingTop: androidStatusBarInset,
-    flexDirection: 'row',
+        flexDirection: 'row',
     alignItems: 'center',
   },
   backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

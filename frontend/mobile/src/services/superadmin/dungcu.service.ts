@@ -3,6 +3,7 @@ import { http } from '../http'
 export interface DungCuRecord {
   madc: string
   dongiachothue: number
+  soluong?: number
   trangthai: string
   hinhanh: string | null
   maloaidc: string

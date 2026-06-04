@@ -15,18 +15,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
 import { hangKhachHangService } from '../../services/superadmin/hangkhachhang.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const AdminCustomerTypeAdd = () => {
     const insets = useSafeAreaInsets();
     const navigation = useNavigation();
-    const [typeCode, setTypeCode] = useState('');
     const [typeName, setTypeName] = useState('');
     const [discountRate, setDiscountRate] = useState('');
     const [saving, setSaving] = useState(false);
 
     const handleSave = async () => {
-        if (!typeCode.trim() || !typeName.trim()) {
-            Alert.alert('Thiếu thông tin', 'Vui lòng nhập mã hạng và tên hạng.');
+        if (!typeName.trim()) {
+            Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên hạng.');
             return;
         }
 
@@ -35,7 +35,6 @@ const AdminCustomerTypeAdd = () => {
         try {
             setSaving(true);
             const success = await hangKhachHangService.create({
-                mahtv: typeCode.trim(),
                 tenhtv: typeName.trim(),
                 tilegiamgia: isNaN(rate) ? 0 : rate,
             });
@@ -45,7 +44,7 @@ const AdminCustomerTypeAdd = () => {
                     { text: 'OK', onPress: () => navigation.goBack() },
                 ]);
             } else {
-                Alert.alert('Lỗi', 'Không thể thêm hạng khách hàng. Mã hạng có thể đã tồn tại.');
+                Alert.alert('Lỗi', 'Không thể thêm hạng khách hàng.');
             }
         } catch {
             Alert.alert('Lỗi', 'Có lỗi xảy ra khi thêm hạng khách hàng.');
@@ -55,21 +54,11 @@ const AdminCustomerTypeAdd = () => {
     };
 
     return (
-        <View style={[styles.container, { paddingTop: insets.top }]}>
+        <View style={styles.container}>
             <StatusBar barStyle="light-content" />
             
             {/* Header */}
-            <View style={styles.header}>
-                <TouchableOpacity 
-                    onPress={() => navigation.goBack()} 
-                    style={styles.backButton}
-                >
-                    <Icon name="arrow-left" size={24} color="white" />
-                </TouchableOpacity>
-                <View style={styles.headerTitleContainer}>
-                    <Text style={styles.headerTitle}>THÊM HẠNG KHÁCH HÀNG</Text>
-                </View>
-            </View>
+            <SuperAdminHeader title="THÊM HẠNG KHÁCH HÀNG" />
 
             <KeyboardAvoidingView 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -78,20 +67,6 @@ const AdminCustomerTypeAdd = () => {
                 <ScrollView contentContainerStyle={styles.scrollContent}>
                     {/* Form Input Card */}
                     <View style={styles.card}>
-                        {/* Mã hạng khách hàng */}
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.label}>MÃ HẠNG KHÁCH HÀNG</Text>
-                            <View style={styles.inputWrapper}>
-                                <TextInput
-                                    style={styles.input}
-                                    placeholder="Ví dụ: HTV001"
-                                    placeholderTextColor="#717783"
-                                    value={typeCode}
-                                    onChangeText={setTypeCode}
-                                />
-                            </View>
-                        </View>
-
                         {/* Tên hạng khách hàng */}
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>TÊN HẠNG KHÁCH HÀNG</Text>

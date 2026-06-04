@@ -7,7 +7,6 @@ import {
   SafeAreaView,
   ScrollView,
   TextInput,
-  Image,
   Platform,
   ActivityIndicator,
 } from 'react-native';
@@ -126,13 +125,9 @@ const AdminSportEquipment: React.FC = () => {
           </ScrollView>
         </View>
 
-        {/* Section Header & Nút Thêm */}
+        {/* Section Header */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Danh sách</Text>
-          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('EquipmentAdd')}>
-            <Icon name="plus" size={14} color="white" />
-            <Text style={styles.addBtnText}>THÊM</Text>
-          </TouchableOpacity>
         </View>
 
         {/* Equipment List */}
@@ -149,33 +144,27 @@ const AdminSportEquipment: React.FC = () => {
               const statusStyle = getStatusStyle(item.trangthai);
               return (
                 <View key={item.madc} style={styles.itemCard}>
-                  <View style={styles.itemMainRow}>
-                    <View style={styles.imageFrame}>
-                      <Image source={{ uri: item.hinhanh || 'https://placehold.co/80x80' }} style={styles.itemImg} />
+                  <View style={styles.itemInfo}>
+                    <View style={styles.nameIdRow}>
+                      <Text style={styles.itemName} numberOfLines={1}>
+                        {item.loaidungcu?.tenloaidc || 'Dụng cụ'}
+                      </Text>
+                      <View style={styles.idBadge}>
+                        <Text style={styles.idText}>ID: {item.madc}</Text>
+                      </View>
                     </View>
 
-                    <View style={styles.itemInfo}>
-                      <View style={styles.nameIdRow}>
-                        <Text style={styles.itemName} numberOfLines={1}>
-                          {item.loaidungcu?.tenloaidc || 'Dụng cụ'}
-                        </Text>
-                        <View style={styles.idBadge}>
-                          <Text style={styles.idText}>ID: {item.madc}</Text>
-                        </View>
-                      </View>
-
-                      <View style={[styles.statusRow, { backgroundColor: statusStyle.bg }]}>
-                        <View style={[styles.statusDot, { backgroundColor: statusStyle.color }]} />
-                        <Text style={[styles.statusText, { color: statusStyle.color }]}>{item.trangthai}</Text>
-                      </View>
-
-                      <TouchableOpacity
-                        style={styles.detailBtn}
-                        onPress={() => navigation.navigate('EquipmentDetail', { equipmentId: item.madc })}
-                      >
-                        <Text style={styles.detailText}>Chi tiết</Text>
-                      </TouchableOpacity>
+                    <View style={[styles.statusRow, { backgroundColor: statusStyle.bg }]}>
+                      <View style={[styles.statusDot, { backgroundColor: statusStyle.color }]} />
+                      <Text style={[styles.statusText, { color: statusStyle.color }]}>{item.trangthai}</Text>
                     </View>
+
+                    <TouchableOpacity
+                      style={styles.detailBtn}
+                      onPress={() => navigation.navigate('EquipmentDetail', { equipmentId: item.madc })}
+                    >
+                      <Text style={styles.detailText}>Chi tiết</Text>
+                    </TouchableOpacity>
                   </View>
                 </View>
               );
@@ -325,22 +314,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1A1C1E',
   },
-  addBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#005FAF',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  addBtnText: {
-    color: 'white',
-    fontSize: 14,
-    fontFamily: 'Plus Jakarta Sans',
-    fontWeight: '700',
-    marginLeft: 4,
-    textTransform: 'uppercase',
-  },
   listContainer: {
     gap: 16,
   },
@@ -351,25 +324,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#D1D5DB',
   },
-  itemMainRow: {
-    flexDirection: 'row',
-    gap: 16,
-  },
-  imageFrame: {
-    width: 80,
-    height: 80,
-    borderRadius: 16,
-    backgroundColor: '#F1F5F9',
-    overflow: 'hidden',
-  },
-  itemImg: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
   itemInfo: {
-    flex: 1,
-    justifyContent: 'space-between',
+    gap: 8,
   },
   nameIdRow: {
     flexDirection: 'row',

@@ -4,24 +4,27 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   Image,
   TextInput,
   Platform,
+  StatusBar,
   ViewStyle,
   TextStyle,
   ImageStyle,
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { dungcuService } from '../../services/superadmin/dungcu.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const TRANG_THAI = ['Sẵn sàng', 'Đang thuê', 'Bảo trì'];
 
 const BranchEquipmentChange: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const equipmentId = route.params?.equipmentId;
@@ -74,9 +77,9 @@ const BranchEquipmentChange: React.FC = () => {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <View style={styles.container}>
         <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -84,18 +87,8 @@ const BranchEquipmentChange: React.FC = () => {
   const sportName = equipment?.loaidungcu?.loaithethao?.tenloaithethao ?? '';
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerContent}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-            <Icon name="arrow-left" size={26} color="white" />
-          </TouchableOpacity>
-          <View style={styles.titleContainer}>
-            <Text style={styles.headerTitle}>SỬA THÔNG TIN DỤNG CỤ</Text>
-          </View>
-          <View style={{ width: 40 }} />
-        </View>
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title="SỬA THÔNG TIN DỤNG CỤ" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={styles.imageCard}>
@@ -154,7 +147,7 @@ const BranchEquipmentChange: React.FC = () => {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

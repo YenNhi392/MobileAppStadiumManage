@@ -22,7 +22,14 @@ export const hoatDongService = {
         { params },
       )
       return { items: res.data.data ?? [], tongKhach: res.data.tongKhach ?? 0 }
-    } catch {
+    } catch (err: any) {
+      // Đừng nuốt lỗi im lặng: ghi log để phân biệt "không có dữ liệu" với
+      // "không gọi được backend" (mất mạng / sai baseURL / endpoint lỗi).
+      console.warn(
+        '[hoatDongService.getDanhSach] FAILED',
+        err?.response?.status,
+        err?.response?.data ?? err?.message ?? err,
+      )
       return { items: [], tongKhach: 0 }
     }
   },

@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react'
 import {
+  Platform,
+  StatusBar,
   ActivityIndicator,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,6 +15,7 @@ import {
   phieuNhapService,
   PhieuNhapDetail,
 } from '../../services/superadmin/phieunhap.service'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const formatCurrency = (n: number | null | undefined) =>
   `${Number(n ?? 0).toLocaleString('vi-VN')} ₫`
@@ -39,14 +41,8 @@ const ImportSlipDetailScreen: React.FC = () => {
   )
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={22} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Chi tiết phiếu nhập</Text>
-        <View style={{ width: 22 }} />
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title="Chi tiết phiếu nhập" />
 
       {loading ? (
         <ActivityIndicator style={{ marginTop: 32 }} color="#59A2FF" />
@@ -91,7 +87,7 @@ const ImportSlipDetailScreen: React.FC = () => {
           ))}
         </ScrollView>
       )}
-    </SafeAreaView>
+    </View>
   )
 }
 

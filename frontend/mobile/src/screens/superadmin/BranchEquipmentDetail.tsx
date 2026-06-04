@@ -7,6 +7,7 @@ import {
   ScrollView,
   Image,
   Platform,
+  StatusBar,
   Dimensions,
   ViewStyle,
   TextStyle,
@@ -18,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { dungcuService } from '../../services/superadmin/dungcu.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const { width } = Dimensions.get('window');
 
@@ -63,30 +65,16 @@ const BranchEquipmentDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.container}>
         <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
       </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       {/* 1. Header Bar: Xanh dương, Blur */}
-      <View style={styles.header}>
-        <View style={styles.headerContent}>
-          <TouchableOpacity 
-            style={styles.backBtn} 
-            onPress={() => navigation.goBack()}
-            activeOpacity={0.7}
-          >
-            <Icon name="arrow-left" size={26} color="white" />
-          </TouchableOpacity>
-          <View style={styles.titleContainer}>
-            <Text style={styles.headerTitle}>CHI TIẾT DỤNG CỤ</Text>
-          </View>
-          <View style={{ width: 40 }} />
-        </View>
-      </View>
+      <SuperAdminHeader title="CHI TIẾT DỤNG CỤ" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
@@ -151,7 +139,7 @@ const BranchEquipmentDetail: React.FC = () => {
         </View>
 
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

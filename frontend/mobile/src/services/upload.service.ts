@@ -2,7 +2,7 @@ import { launchImageLibrary, launchCamera, ImagePickerResponse, Asset } from 're
 import { Platform } from 'react-native'
 import { http } from './http'
 
-export type UploadType = 'coso' | 'san' | 'dungcu'
+export type UploadType = 'coso' | 'san' | 'dungcu' | 'cccd' | 'huhong'
 
 interface UploadResult {
   url: string

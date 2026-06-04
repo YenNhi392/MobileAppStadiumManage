@@ -142,3 +142,9 @@ vite.config.ts.timestamp-*
 
 # MCP server config (chứa cấu hình kết nối, không commit)
 .mcp.json
+
+# HTTPS certificates
+https/
+
+# Local HTTP service configuration (IP changes)
+frontend/mobile/src/services/http.ts

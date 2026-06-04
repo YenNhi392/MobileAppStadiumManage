@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,18 +13,76 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { adminHoatDongService } from '../../services/admin/hoatdong.service';
+import { adminHoatDongService, PhieuThueChiTiet } from '../../services/admin/hoatdong.service';
+import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
+
+const fmtVND = (n: number) => n.toLocaleString('vi-VN') + ' VNĐ';
+const fmtGio = (g?: string) => (g ? String(g).slice(0, 5) : '');
+
+type PhotoState = { uri?: string; url?: string; uploading: boolean };
 
 const XacNhanChoThueDungCu: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { invoiceId } = route.params || {};
+
+  const [loading, setLoading] = useState(true);
+  const [detail, setDetail] = useState<PhieuThueChiTiet | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const [front, setFront] = useState<PhotoState>({ uploading: false });
+  const [back, setBack] = useState<PhotoState>({ uploading: false });
+
+  useEffect(() => {
+    const fetchDetail = async () => {
+      if (!invoiceId) {
+        setLoading(false);
+        return;
+      }
+      const data = await adminHoatDongService.getChiTietPhieuThue(invoiceId);
+      setDetail(data);
+      if (data?.anhcccdmattruoc) setFront({ url: data.anhcccdmattruoc, uploading: false });
+      if (data?.anhcccdmatsau) setBack({ url: data.anhcccdmatsau, uploading: false });
+      setLoading(false);
+    };
+    fetchDetail();
+  }, [invoiceId]);
+
+  const pickPhoto = useCallback(
+    (side: 'front' | 'back') => {
+      const setState = side === 'front' ? setFront : setBack;
+      const doUpload = async (picker: () => Promise<any>) => {
+        const asset = await picker();
+        if (!asset) return;
+        setState({ uri: asset.uri, uploading: true });
+        const result = await uploadImage('cccd', asset);
+        if (result.success) {
+          setState({ uri: asset.uri, url: result.url, uploading: false });
+        } else {
+          setState({ uri: asset.uri, uploading: false });
+          Alert.alert('Lỗi upload', result.error || 'Không thể tải ảnh lên.');
+        }
+      };
+      Alert.alert('Chọn ảnh CCCD', 'Bạn muốn lấy ảnh từ đâu?', [
+        { text: 'Thư viện ảnh', onPress: () => doUpload(pickImageFromGallery) },
+        { text: 'Chụp ảnh', onPress: () => doUpload(pickImageFromCamera) },
+        { text: 'Hủy', style: 'cancel' },
+      ]);
+    },
+    [],
+  );
+
   const handleConfirm = async () => {
+    if (front.uploading || back.uploading) {
+      Alert.alert('Thông báo', 'Vui lòng đợi ảnh tải lên xong.');
+      return;
+    }
     setSubmitting(true);
     try {
-      const success = await adminHoatDongService.choThueDungCu(invoiceId);
+      const success = await adminHoatDongService.choThueDungCu(invoiceId, {
+        anhcccdmattruoc: front.url,
+        anhcccdmatsau: back.url,
+      });
       if (success) {
         Alert.alert('Thành công', 'Đã xác nhận cho thuê dụng cụ!', [
           { text: 'OK', onPress: () => navigation.navigate('InvoiceDetail', { invoiceId, flowType: 'RETURN_EQUIPMENT' }) },
@@ -39,19 +97,49 @@ const XacNhanChoThueDungCu: React.FC = () => {
     }
   };
 
-  const equipmentList = [
-    { id: 1, name: 'Training Ball (x2)', qty: 2, price: '10.000 VND', icon: 'target', iconColor: '#59A2FF' },
-    { id: 2, name: 'Team Bibs', qty: 10, price: '20.000 VND', icon: 'shield', iconColor: '#59A2FF' },
-  ];
+  const ctSan = detail?.ct_thuesan?.[0];
+  const equipmentList = detail?.ct_thuedungcu ?? [];
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <Icon name="chevron-left" size={24} color="white" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>XÁC NHẬN CHO THUÊ DỤNG CỤ</Text>
+          <View style={{ width: 40 }} />
+        </View>
+        <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
+      </SafeAreaView>
+    );
+  }
+
+  const renderPhotoBox = (side: 'front' | 'back', state: PhotoState, label: string, icon: string) => (
+    <TouchableOpacity style={styles.idPhotoBox} onPress={() => pickPhoto(side)} activeOpacity={0.8}>
+      {state.url || state.uri ? (
+        <>
+          <Image source={{ uri: state.url || state.uri }} style={styles.idPhotoImg} resizeMode="cover" />
+          {state.uploading && (
+            <View style={styles.idPhotoOverlay}>
+              <ActivityIndicator color="#fff" />
+            </View>
+          )}
+        </>
+      ) : (
+        <>
+          <Icon name={icon} size={28} color="#59A2FF" />
+          <Text style={styles.idPhotoText}>{label}</Text>
+        </>
+      )}
+    </TouchableOpacity>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-        >
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Icon name="chevron-left" size={24} color="white" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>XÁC NHẬN CHO THUÊ DỤNG CỤ</Text>
@@ -62,13 +150,17 @@ const XacNhanChoThueDungCu: React.FC = () => {
 
         {/* 1. Booking Card */}
         <View style={styles.bookingCard}>
-          <Text style={styles.orderId}>MÃ ĐƠN {invoiceId || '#88219'}</Text>
+          <Text style={styles.orderId}>MÃ ĐƠN {detail?.maphieuthue || invoiceId}</Text>
           <View style={styles.dateTimeRow}>
             <Icon name="calendar" size={16} color="#59A2FF" />
-            <Text style={styles.dateTimeText}>12/10/2023</Text>
+            <Text style={styles.dateTimeText}>
+              {detail?.ngaylap ? new Date(detail.ngaylap).toLocaleDateString('vi-VN') : '—'}
+            </Text>
             <View style={styles.dateTimeSpacer} />
             <Icon name="clock" size={16} color="#59A2FF" />
-            <Text style={styles.dateTimeText}>18:00 - 19:30</Text>
+            <Text style={styles.dateTimeText}>
+              {ctSan ? `${fmtGio(ctSan.giobd)} - ${fmtGio(ctSan.giokt)}` : '—'}
+            </Text>
           </View>
         </View>
 
@@ -76,86 +168,76 @@ const XacNhanChoThueDungCu: React.FC = () => {
         <View style={styles.sectionWrapper}>
           <Text style={styles.sectionLabel}>DANH SÁCH DỤNG CỤ</Text>
           <View style={styles.equipCard}>
-            {equipmentList.map((item, index) => (
-              <View key={item.id}>
-                {index > 0 && <View style={styles.equipDivider} />}
-                <View style={styles.equipRow}>
-                  <View style={styles.equipLeft}>
-                    <View style={styles.equipIconBg}>
-                      <Icon name={item.icon} size={20} color={item.iconColor} />
+            {equipmentList.length === 0 ? (
+              <Text style={styles.emptyText}>Không có dụng cụ trong phiếu này.</Text>
+            ) : (
+              equipmentList.map((item, index) => (
+                <View key={item.madc + index}>
+                  {index > 0 && <View style={styles.equipDivider} />}
+                  <View style={styles.equipRow}>
+                    <View style={styles.equipLeft}>
+                      <View style={styles.equipIconBg}>
+                        <Icon name="target" size={20} color="#59A2FF" />
+                      </View>
+                      <View>
+                        <Text style={styles.equipName}>{item.dungcu?.loaidungcu?.tenloaidc || 'Dụng cụ'}</Text>
+                        <Text style={styles.equipQty}>Số lượng: {item.soluong}</Text>
+                      </View>
                     </View>
-                    <View>
-                      <Text style={styles.equipName}>{item.name}</Text>
-                      <Text style={styles.equipQty}>Quantity: {item.qty}</Text>
-                    </View>
+                    <Text style={styles.equipPrice}>{fmtVND(Number(item.dongiachothue ?? 0))}</Text>
                   </View>
-                  <Text style={styles.equipPrice}>{item.price}</Text>
                 </View>
-              </View>
-            ))}
+              ))
+            )}
           </View>
         </View>
 
-        {/* 3. Staff Section */}
-        <View style={styles.sectionWrapper}>
-          <Text style={styles.sectionLabel}>NHÂN VIÊN TRỰC CA</Text>
-          <View style={styles.staffCard}>
-            <View style={styles.staffAvatar}>
-              <Icon name="user" size={24} color="#59A2FF" />
-            </View>
-            <View style={styles.staffInfo}>
-              <Text style={styles.staffName}>Nguyễn Văn A</Text>
-              <Text style={styles.staffRole}>Nhân viên</Text>
-            </View>
-            <TouchableOpacity style={styles.phoneBtn}>
-              <Icon name="phone" size={18} color="#59A2FF" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* 4. Renter Info */}
+        {/* 3. Renter Info */}
         <View style={styles.sectionWrapper}>
           <Text style={styles.sectionLabel}>THÔNG TIN NGƯỜI THUÊ</Text>
           <View style={styles.renterCard}>
             <View style={styles.renterRow}>
               <Text style={styles.renterLabel}>Họ và tên</Text>
-              <Text style={styles.renterValue}>Trần Thị B</Text>
+              <Text style={styles.renterValue}>{detail?.khachhang?.hovaten || '—'}</Text>
             </View>
             <View style={styles.renterDivider} />
             <View style={styles.renterRow}>
               <Text style={styles.renterLabel}>Số điện thoại</Text>
-              <Text style={styles.renterValue}>093636363636</Text>
+              <Text style={styles.renterValue}>{detail?.khachhang?.sdt || '—'}</Text>
             </View>
           </View>
         </View>
 
-        {/* 5. ID Photos */}
+        {/* 4. ID Photos */}
         <View style={styles.sectionWrapper}>
           <Text style={styles.sectionLabel}>ẢNH CCCD/CMND</Text>
           <View style={styles.idPhotosRow}>
-            <TouchableOpacity style={styles.idPhotoBox}>
-              <Icon name="camera" size={28} color="#59A2FF" />
-              <Text style={styles.idPhotoText}>Mặt trước</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.idPhotoBox}>
-              <Icon name="credit-card" size={28} color="#59A2FF" />
-              <Text style={styles.idPhotoText}>Mặt sau</Text>
-            </TouchableOpacity>
+            {renderPhotoBox('front', front, 'Mặt trước', 'camera')}
+            {renderPhotoBox('back', back, 'Mặt sau', 'credit-card')}
           </View>
         </View>
 
-        {/* 6. Price Summary */}
+        {/* 5. Price Summary */}
         <View style={styles.priceSummaryCard}>
           <Text style={styles.priceLabel}>Phí thuê dụng cụ</Text>
-          <Text style={styles.priceValue}>150.000 VNĐ</Text>
+          <Text style={styles.priceValue}>{fmtVND(Number(detail?.tongtienthuedc ?? 0))}</Text>
         </View>
 
       </ScrollView>
 
       {/* Footer Action */}
       <View style={styles.bottomBtnContainer}>
-        <TouchableOpacity style={styles.confirmBtn} activeOpacity={0.8} onPress={handleConfirm}>
-          <Text style={styles.confirmBtnText}>CHECK IN</Text>
+        <TouchableOpacity
+          style={[styles.confirmBtn, submitting && { opacity: 0.6 }]}
+          activeOpacity={0.8}
+          onPress={handleConfirm}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text style={styles.confirmBtnText}>CHECK IN</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -220,7 +302,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Plus Jakarta Sans',
     fontWeight: '400',
-    color: '#414752', // rgba(65,71,82,1)
+    color: '#414752',
     marginLeft: 8,
   },
   dateTimeSpacer: {
@@ -266,7 +348,7 @@ const styles = StyleSheet.create({
   equipIconBg: {
     width: 48,
     height: 48,
-    backgroundColor: '#F2F3FB', // rgba(242,243,251,1)
+    backgroundColor: '#F2F3FB',
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
@@ -275,7 +357,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Plus Jakarta Sans',
     fontWeight: '500',
-    color: '#191C21', // rgba(25,28,33,1)
+    color: '#191C21',
   },
   equipQty: {
     fontSize: 16,
@@ -290,49 +372,11 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#191C21',
   },
-
-  // --- 3. Staff Section ---
-  staffCard: {
-    backgroundColor: 'white',
-    borderRadius: 20,
-    padding: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-  },
-  staffAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#ECEDF6', // rgba(236,237,246,1)
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  staffInfo: {
-    flex: 1,
-  },
-  staffName: {
-    fontSize: 16,
+  emptyText: {
+    fontSize: 14,
     fontFamily: 'Plus Jakarta Sans',
-    fontWeight: '500',
-    color: '#191C21',
-  },
-  staffRole: {
-    fontSize: 16,
-    fontFamily: 'Plus Jakarta Sans',
-    fontWeight: '400',
-    color: '#414752',
-    marginTop: 2,
-  },
-  phoneBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#D4E3FF', // rgba(212,227,255,1)
-    justifyContent: 'center',
-    alignItems: 'center',
+    color: '#717783',
+    textAlign: 'center',
   },
 
   // --- 4. Renter Info ---
@@ -382,6 +426,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
+    overflow: 'hidden',
+  },
+  idPhotoImg: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+  },
+  idPhotoOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   idPhotoText: {
     fontSize: 16,

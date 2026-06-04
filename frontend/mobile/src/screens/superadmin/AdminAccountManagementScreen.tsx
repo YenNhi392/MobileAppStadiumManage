@@ -4,7 +4,6 @@ import {
   Image,
   Platform,
   Pressable,
-  SafeAreaView,
   FlatList,
   StyleSheet,
   StatusBar,
@@ -14,15 +13,17 @@ import {
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { adminAccountService } from '../../services/superadmin/adminaccount.service'
 import { ManagedAccount } from '../../types/superadmin'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 type Props = NativeStackScreenProps<SuperAdminStackParamList, 'AdminAccountManagement'>
-const androidStatusBarInset =
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
+
 
 export function AdminAccountManagementScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets()
   const [searchText, setSearchText] = React.useState('')
   const [accounts, setAccounts] = React.useState<ManagedAccount[]>([])
   const [stats, setStats] = React.useState({ superadminCount: 0, adminCount: 0 })
@@ -64,13 +65,8 @@ export function AdminAccountManagementScreen({ navigation }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable style={styles.backButton} onPress={handleBack} hitSlop={12}>
-          <Icon name="arrow-left" size={22} color="white" />
-        </Pressable>
-        <Text style={styles.headerTitle}>QUẢN LÝ TÀI KHOẢN</Text>
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title="QUẢN LÝ TÀI KHOẢN" />
 
       <FlatList
         data={accounts}
@@ -101,7 +97,7 @@ export function AdminAccountManagementScreen({ navigation }: Props) {
             value={searchText}
             onChangeText={setSearchText}
             style={styles.searchInput}
-            placeholder="Search staff members..."
+            placeholder="Tìm kiếm..."
             placeholderTextColor="#8a8f99"
           />
         </View>
@@ -157,19 +153,18 @@ export function AdminAccountManagementScreen({ navigation }: Props) {
         }
         contentContainerStyle={styles.listContent}
       />
-    </SafeAreaView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f0f1f6' },
   header: {
-    minHeight: 64 + androidStatusBarInset,
+    minHeight: 64,
     backgroundColor: '#59A2FF',
     borderBottomWidth: 1,
     borderBottomColor: '#f4f4f5',
     paddingHorizontal: 20,
-    paddingTop: androidStatusBarInset,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,

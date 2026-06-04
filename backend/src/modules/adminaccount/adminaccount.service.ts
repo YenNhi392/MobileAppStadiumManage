@@ -168,7 +168,19 @@ export async function getAdminAccountById(actorUserId: string, userId: string) {
   ) {
     throw new HttpError(404, "Admin account not found");
   }
-  return data;
+
+  // Bug #6: kèm tên cơ sở quản lý (coso.tencs) để frontend hiển thị
+  let tencs: string | null = null;
+  if (data.macs) {
+    const { data: coso } = await supabaseClient
+      .from("coso")
+      .select("tencs")
+      .eq("macs", data.macs)
+      .maybeSingle();
+    tencs = coso?.tencs ?? null;
+  }
+
+  return { ...data, tencs };
 }
 
 export async function updateAdminAccount(

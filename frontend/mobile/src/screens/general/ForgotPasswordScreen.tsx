@@ -61,6 +61,8 @@ const ForgotPasswordScreen: React.FC = () => {
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const orbSize = width * 0.8;
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();

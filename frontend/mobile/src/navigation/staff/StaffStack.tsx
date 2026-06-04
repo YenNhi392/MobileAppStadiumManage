@@ -20,6 +20,10 @@ import { StaffTransactionScreen } from '../../screens/staff/StaffTransactionScre
 import { StaffTransactionSuccessScreen } from '../../screens/staff/StaffTransactionSuccessScreen';
 import { StaffWaitingConfirmBookingDetailScreen } from '../../screens/staff/StaffWaitingConfirmBookingDetailScreen';
 import StaffInvoiceList from '../../screens/staff/StaffInvoiceList';
+// Màn quản lý dùng chung với admin (API tự scope theo cơ sở của tài khoản)
+import CourtAdd from '../../screens/admin/CourtAdd';
+import CourtChange from '../../screens/admin/CourtChange';
+import EquipmentChange from '../../screens/admin/EquipmentChange';
 
 /**
  * Định nghĩa danh sách các màn hình cho TypeScript
@@ -34,7 +38,10 @@ export type StaffStackParamList = {
     hasExtraFee?: boolean;
   };
   CourtDetail: { courtId: string };
+  AddCourt: undefined;
+  CourtChange: { courtId: string };
   EquipmentDetail: { equipmentId: string };
+  EquipmentChange: { equipmentId: string };
   XacNhanChoThueDungCu: { invoiceId: string };
   XacNhanTraDungCu: { invoiceId: string };
   ThanhToanPhatSinh: { invoiceId: string };
@@ -62,7 +69,10 @@ const StaffStack = () => {
       <Stack.Screen name="InvoiceList" component={StaffInvoiceList}/>
       <Stack.Screen name="InvoiceDetail" component={StaffInvoiceDetail}/>
       <Stack.Screen name="CourtDetail" component={StaffCourtDetail}/>
+      <Stack.Screen name="AddCourt" component={CourtAdd}/>
+      <Stack.Screen name="CourtChange" component={CourtChange}/>
       <Stack.Screen name="EquipmentDetail" component={StaffEquipmentDetail}/>
+      <Stack.Screen name="EquipmentChange" component={EquipmentChange}/>
       <Stack.Screen name="XacNhanChoThueDungCu" component={StaffXacNhanChoThueDungCu}/>
       <Stack.Screen name="XacNhanTraDungCu" component={StaffXacNhanTraDungCu}/>
       <Stack.Screen name="ThanhToanPhatSinh" component={StaffThanhToanPhatSinh}/>

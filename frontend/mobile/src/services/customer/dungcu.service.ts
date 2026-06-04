@@ -28,9 +28,16 @@ export interface DungCuResponse {
 }
 
 export const dungcuService = {
-  // GET /customer/dungcu?macs=...
-  getDungCuByCoSo: async (macs: string): Promise<DungCuResponse> => {
-    const response = await http.get('/customer/dungcu', { params: { macs } });
+  // GET /customer/dungcu?macs=...&date=...&gioBd=...&gioKt=...
+  getDungCuByCoSo: async (
+    macs: string,
+    date?: string,
+    gioBd?: string,
+    gioKt?: string,
+  ): Promise<DungCuResponse> => {
+    const response = await http.get('/customer/dungcu', {
+      params: { macs, date, gioBd, gioKt },
+    });
     
     // Vì Backend Express đang trả về dạng: res.json({ success: true, data: { categories, equipments } })
     // Nên dữ liệu thực sự nằm ở response.data.data

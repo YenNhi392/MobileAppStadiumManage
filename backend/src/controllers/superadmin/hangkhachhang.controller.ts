@@ -37,13 +37,15 @@ export const themHangMoi = async (req: Request, res: Response) => {
   try {
     const { mahtv, tenhtv, tilegiamgia } = req.body;
 
-    if (!mahtv || !tenhtv) {
+    if (!tenhtv) {
       return res
         .status(400)
-        .json({ message: "Vui lòng khởi tạo Mã hạng và nhập Tên hạng" });
+        .json({ message: "Vui lòng nhập Tên hạng" });
     }
 
-    const hangMoi = { mahtv, tenhtv, tilegiamgia };
+    // mahtv tùy chọn: nếu không truyền, model sẽ tự sinh
+    const hangMoi: any = { tenhtv, tilegiamgia };
+    if (mahtv) hangMoi.mahtv = mahtv;
 
     const { data, error } = await hangKhachHangModel.createHang(hangMoi);
     if (error) throw error;

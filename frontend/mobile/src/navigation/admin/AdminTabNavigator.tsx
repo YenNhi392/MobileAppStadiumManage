@@ -8,6 +8,8 @@ import AdminVenue from '../../screens/admin/AdminVenue';
 import AdminCourt from '../../screens/admin/AdminCourt';
 import AdminDailyActivity from '../../screens/admin/AdminDailyActivity';
 import AdminSportEquipment from '../../screens/admin/AdminSportEquipment';
+import ImportSlipList from '../../screens/admin/ImportSlipList';
+import ReturnSlipList from '../../screens/admin/ReturnSlipList';
 import AdminProfileScreen from '../../screens/admin/AdminProfileScreen';
 
 export type AdminTabParamList = {
@@ -15,6 +17,8 @@ export type AdminTabParamList = {
   Court: undefined;
   Activity: undefined;
   Equipment: undefined;
+  ImportSlip: undefined;
+  ReturnSlip: undefined;
   Profile: undefined;
 };
 
@@ -51,6 +55,8 @@ const AdminTabNavigator = () => {
           else if (route.name === 'Court') iconName = 'layout';
           else if (route.name === 'Activity') iconName = 'calendar';
           else if (route.name === 'Equipment') iconName = 'box';
+          else if (route.name === 'ImportSlip') iconName = 'download';
+          else if (route.name === 'ReturnSlip') iconName = 'rotate-ccw';
           else if (route.name === 'Profile') iconName = 'user';
 
           return <Icon name={iconName} size={22} color={color} />;
@@ -72,15 +78,25 @@ const AdminTabNavigator = () => {
         component={AdminDailyActivity} 
         options={{ tabBarLabel: 'Hoạt động' }} 
       />
-      <Tab.Screen 
-        name="Equipment" 
-        component={AdminSportEquipment} 
-        options={{ tabBarLabel: 'Dụng cụ' }} 
+      <Tab.Screen
+        name="Equipment"
+        component={AdminSportEquipment}
+        options={{ tabBarLabel: 'Dụng cụ' }}
       />
-      <Tab.Screen 
-        name="Profile" 
-        component={AdminProfileScreen} 
-        options={{ tabBarLabel: 'Profile' }} 
+      <Tab.Screen
+        name="ImportSlip"
+        component={ImportSlipList}
+        options={{ tabBarLabel: 'Phiếu nhập' }}
+      />
+      <Tab.Screen
+        name="ReturnSlip"
+        component={ReturnSlipList}
+        options={{ tabBarLabel: 'Phiếu trả' }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={AdminProfileScreen}
+        options={{ tabBarLabel: 'Profile' }}
       />
     </Tab.Navigator>
   );

@@ -3,12 +3,11 @@ import { supabaseAdminClient as supabase } from '../../config/supabase.js';
 const SELECT_DC = `
   madc,
   dongiachothue,
-  sotienthechan,
+  soluong,
   trangthai,
-  hinhanh,
   maloaidc,
   macs,
-  loaidungcu (maloaidc, tenloaidc, maloaithethao, loaithethao (tenloaithethao))
+  loaidungcu (maloaidc, tenloaidc, maloaithethao, phanbiet, loaithethao (tenloaithethao))
 `;
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -129,7 +128,7 @@ export async function themDungCu(payload: {
   let madc = payload.madc;
   if (!madc) {
     const { data: all } = await supabase.from('dungcu').select('madc');
-    madc = nextCode(all, 'madc', 'EQ', 3);
+    madc = nextCode(all, 'madc', 'DC', 3); // thống nhất tiền tố DC giống phiếu nhập
   }
 
   const { data, error } = await supabase
@@ -140,7 +139,6 @@ export async function themDungCu(payload: {
       macs: payload.macs,
       dongiachothue: payload.dongiachothue ?? 0,
       trangthai: payload.trangthai ?? 'Sẵn sàng',
-      hinhanh: payload.hinhanh ?? null,
     })
     .select(SELECT_DC)
     .single();
@@ -157,7 +155,6 @@ export async function capNhatDungCu(
   const updateData: Record<string, any> = {};
   if (payload.dongiachothue !== undefined) updateData.dongiachothue = payload.dongiachothue;
   if (payload.trangthai !== undefined) updateData.trangthai = payload.trangthai;
-  if (payload.hinhanh !== undefined) updateData.hinhanh = payload.hinhanh;
 
   const { data, error } = await supabase
     .from('dungcu')

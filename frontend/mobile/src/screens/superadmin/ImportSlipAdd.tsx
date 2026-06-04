@@ -2,9 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
   KeyboardAvoidingView,
+  Modal,
   Platform,
-  SafeAreaView,
+  StatusBar,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -18,21 +21,24 @@ import { facilityService } from '../../services/superadmin/facility.service'
 import { loaiDungCuService, LoaiDungCu } from '../../services/superadmin/loai.service'
 import { phieuNhapService } from '../../services/superadmin/phieunhap.service'
 import { SuperAdminFacility } from '../../types/superadmin'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 interface LineDraft {
   maloaidc: string
+  loaiText: string
+  showSuggest: boolean
   soluong: string
   dongianhap: string
   dongiachothue: string
-  sotienthechan: string
 }
 
 const emptyLine = (): LineDraft => ({
   maloaidc: '',
+  loaiText: '',
+  showSuggest: false,
   soluong: '1',
   dongianhap: '0',
   dongiachothue: '0',
-  sotienthechan: '0',
 })
 
 const ImportSlipAddScreen: React.FC = () => {
@@ -46,6 +52,9 @@ const ImportSlipAddScreen: React.FC = () => {
   const [lines, setLines] = useState<LineDraft[]>([emptyLine()])
   const [submitting, setSubmitting] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [showFacilityModal, setShowFacilityModal] = useState(false)
+
+  const selectedFacilityName = facilities.find(f => f.id === macs)?.name
 
   useEffect(() => {
     ;(async () => {
@@ -68,6 +77,19 @@ const ImportSlipAddScreen: React.FC = () => {
     setLines(prev => prev.filter((_, i) => i !== idx))
   }
 
+  // Combobox loại dụng cụ: gõ -> gợi ý loại có sẵn
+  const getSuggestions = (text: string) => {
+    const q = text.trim().toLowerCase()
+    if (!q) return [] as LoaiDungCu[]
+    return loaiList
+      .filter(l => (l.tenloaidc ?? '').toLowerCase().includes(q))
+      .slice(0, 6)
+  }
+  const getExact = (text: string) =>
+    loaiList.find(
+      l => (l.tenloaidc ?? '').trim().toLowerCase() === text.trim().toLowerCase(),
+    ) ?? null
+
   const tongTien = lines.reduce((sum, l) => {
     return sum + Number(l.soluong || 0) * Number(l.dongianhap || 0)
   }, 0)
@@ -81,9 +103,14 @@ const ImportSlipAddScreen: React.FC = () => {
       Alert.alert('Thiếu thông tin', 'Thêm ít nhất 1 dòng.')
       return
     }
-    for (const [i, l] of lines.entries()) {
+    // Suy ra maloaidc: ưu tiên cái đã chọn, nếu chưa thì khớp đúng tên đã gõ
+    const resolved = lines.map(l => ({
+      ...l,
+      maloaidc: l.maloaidc || getExact(l.loaiText)?.maloaidc || '',
+    }))
+    for (const [i, l] of resolved.entries()) {
       if (!l.maloaidc) {
-        Alert.alert('Thiếu thông tin', `Dòng ${i + 1}: chọn loại dụng cụ.`)
+        Alert.alert('Thiếu thông tin', `Dòng ${i + 1}: chọn loại dụng cụ từ gợi ý.`)
         return
       }
       const sl = Number(l.soluong)
@@ -102,12 +129,12 @@ const ImportSlipAddScreen: React.FC = () => {
     const { data, error } = await phieuNhapService.create({
       macs,
       ngaynhap,
-      chitiet: lines.map(l => ({
+      chitiet: resolved.map(l => ({
         maloaidc: l.maloaidc,
         soluong: Number(l.soluong),
         dongianhap: Number(l.dongianhap),
         dongiachothue: Number(l.dongiachothue || 0),
-        sotienthechan: Number(l.sotienthechan || 0),
+        sotienthechan: 0,
       })),
     })
     setSubmitting(false)
@@ -123,51 +150,40 @@ const ImportSlipAddScreen: React.FC = () => {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <View style={styles.container}>
         <ActivityIndicator style={{ marginTop: 32 }} color="#59A2FF" />
-      </SafeAreaView>
+      </View>
     )
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={22} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Tạo phiếu nhập</Text>
-        <View style={{ width: 22 }} />
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title="Tạo phiếu nhập" />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.body}>
           <Text style={styles.label}>Cơ sở</Text>
-          <View style={styles.chipRow}>
-            {facilities.map(f => (
-              <TouchableOpacity
-                key={f.id}
-                style={[styles.chip, macs === f.id && styles.chipActive]}
-                onPress={() => setMacs(f.id)}>
-                <Text
-                  style={[
-                    styles.chipText,
-                    macs === f.id && styles.chipTextActive,
-                  ]}>
-                  {f.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <TouchableOpacity
+            style={styles.selector}
+            onPress={() => setShowFacilityModal(true)}>
+            <Text
+              style={
+                selectedFacilityName
+                  ? styles.selectorValue
+                  : styles.selectorPlaceholder
+              }>
+              {selectedFacilityName ?? 'Chọn cơ sở'}
+            </Text>
+            <Icon name="chevron-down" size={18} color="#717783" />
+          </TouchableOpacity>
 
-          <Text style={styles.label}>Ngày nhập (YYYY-MM-DD)</Text>
-          <TextInput
-            value={ngaynhap}
-            onChangeText={setNgaynhap}
-            style={styles.input}
-            placeholder="2026-05-20"
-          />
+          <Text style={styles.label}>Ngày nhập</Text>
+          <View style={styles.readonlyField}>
+            <Text style={styles.readonlyText}>{ngaynhap}</Text>
+            <Icon name="calendar" size={16} color="#717783" />
+          </View>
 
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Chi tiết</Text>
@@ -191,25 +207,42 @@ const ImportSlipAddScreen: React.FC = () => {
               </View>
 
               <Text style={styles.label}>Loại dụng cụ</Text>
-              <View style={styles.chipRow}>
-                {loaiList.map(l => (
-                  <TouchableOpacity
-                    key={l.maloaidc}
-                    style={[
-                      styles.chipSmall,
-                      line.maloaidc === l.maloaidc && styles.chipActive,
-                    ]}
-                    onPress={() => updateLine(idx, { maloaidc: l.maloaidc })}>
-                    <Text
-                      style={[
-                        styles.chipText,
-                        line.maloaidc === l.maloaidc && styles.chipTextActive,
-                      ]}>
-                      {l.tenloaidc}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <TextInput
+                value={line.loaiText}
+                onChangeText={t =>
+                  updateLine(idx, { loaiText: t, maloaidc: '', showSuggest: true })
+                }
+                onFocus={() => updateLine(idx, { showSuggest: true })}
+                placeholder="Gõ để tìm loại dụng cụ..."
+                placeholderTextColor="#717783"
+                style={styles.input}
+              />
+              {line.showSuggest && getSuggestions(line.loaiText).length > 0 && (
+                <View style={styles.suggestBox}>
+                  {getSuggestions(line.loaiText).map(l => (
+                    <TouchableOpacity
+                      key={l.maloaidc}
+                      style={styles.suggestItem}
+                      onPress={() =>
+                        updateLine(idx, {
+                          maloaidc: l.maloaidc,
+                          loaiText: l.tenloaidc,
+                          showSuggest: false,
+                        })
+                      }>
+                      <Text style={styles.suggestText}>{l.tenloaidc}</Text>
+                      {l.loaithethao?.tenloaithethao ? (
+                        <Text style={styles.suggestSub}>{l.loaithethao.tenloaithethao}</Text>
+                      ) : null}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+              {line.maloaidc ? (
+                <Text style={styles.loaiHintOk}>✓ Đã chọn ({line.maloaidc})</Text>
+              ) : line.loaiText.trim() ? (
+                <Text style={styles.loaiHintWarn}>Chọn 1 loại từ danh sách gợi ý</Text>
+              ) : null}
 
               <View style={styles.row2}>
                 <View style={{ flex: 1 }}>
@@ -242,15 +275,6 @@ const ImportSlipAddScreen: React.FC = () => {
                     style={styles.input}
                   />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.label}>Tiền thế chân</Text>
-                  <TextInput
-                    value={line.sotienthechan}
-                    onChangeText={t => updateLine(idx, { sotienthechan: t })}
-                    keyboardType="numeric"
-                    style={styles.input}
-                  />
-                </View>
               </View>
 
               <Text style={styles.lineSubtotal}>
@@ -277,7 +301,44 @@ const ImportSlipAddScreen: React.FC = () => {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+
+      <Modal
+        visible={showFacilityModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowFacilityModal(false)}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setShowFacilityModal(false)}>
+          <Pressable style={styles.modalCard} onPress={() => undefined}>
+            <Text style={styles.modalTitle}>Chọn cơ sở</Text>
+            <FlatList
+              data={facilities}
+              keyExtractor={item => item.id}
+              style={styles.modalList}
+              renderItem={({ item }) => (
+                <Pressable
+                  style={styles.modalOption}
+                  onPress={() => {
+                    setMacs(item.id)
+                    setShowFacilityModal(false)
+                  }}>
+                  <Text style={styles.modalOptionText}>{item.name}</Text>
+                  {macs === item.id && (
+                    <Icon name="check" size={18} color="#59A2FF" />
+                  )}
+                </Pressable>
+              )}
+            />
+            <Pressable
+              style={styles.modalCancelButton}
+              onPress={() => setShowFacilityModal(false)}>
+              <Text style={styles.modalCancelButtonText}>Đóng</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
   )
 }
 
@@ -302,6 +363,86 @@ const styles = StyleSheet.create({
     padding: 10,
     fontSize: 14,
   },
+  selector: {
+    backgroundColor: 'white',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E2EA',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  selectorValue: { color: '#1A1C1E', fontSize: 14 },
+  selectorPlaceholder: { color: '#717783', fontSize: 14 },
+  readonlyField: {
+    backgroundColor: '#EEF1F5',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E2EA',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  readonlyText: { color: '#414752', fontSize: 14, fontWeight: '600' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  modalCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    maxHeight: '70%',
+    padding: 16,
+  },
+  modalTitle: {
+    color: '#1f2937',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 12,
+  },
+  modalList: { maxHeight: 360 },
+  modalOption: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eef1f5',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  modalOptionText: { color: '#1f2937', fontSize: 14 },
+  modalCancelButton: {
+    marginTop: 12,
+    alignSelf: 'flex-end',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#eef1f5',
+  },
+  modalCancelButtonText: { color: '#1f2937', fontWeight: '700' },
+  suggestBox: {
+    marginTop: 6,
+    backgroundColor: 'white',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E2EA',
+    overflow: 'hidden',
+  },
+  suggestItem: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  suggestText: { fontSize: 14, color: '#1A1C1E', fontWeight: '600' },
+  suggestSub: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+  loaiHintOk: { fontSize: 12, color: '#4D9A53', marginTop: 6, fontWeight: '600' },
+  loaiHintWarn: { fontSize: 12, color: '#E75A5A', marginTop: 6, fontWeight: '600' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 12,

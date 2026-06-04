@@ -14,7 +14,6 @@ const SELECT_DETAIL = `
   soluong,
   dongianhap,
   dongiachothue,
-  sotienthechan,
   thanhtien,
   loaidungcu (
     maloaidc,
@@ -129,33 +128,22 @@ export async function themPhieuNhap(payload: ThemPhieuNhapPayload) {
     }
   }
 
-  // Validate maloaidc tồn tại + check scope theo cơ sở
-  // (loaidungcu.macs có thể NULL = dùng chung; nếu có giá trị thì phải khớp payload.macs)
+  // Validate maloaidc tồn tại + đọc cờ phanbiet của từng loại.
+  // (loaidungcu KHÔNG có cột macs -> không có khái niệm "thuộc cơ sở")
   const maloaidcs = Array.from(seen);
-  const { data: foundLoai } = await supabase
+  const { data: foundLoai, error: foundErr } = await supabase
     .from('loaidungcu')
-    .select('maloaidc, macs')
+    .select('maloaidc, phanbiet')
     .in('maloaidc', maloaidcs);
-  const loaiMap = new Map<string, string | null>(
-    (foundLoai ?? []).map(r => [r.maloaidc as string, (r.macs as string | null) ?? null]),
+  if (foundErr) return { data: null, error: foundErr };
+  const phanbietMap = new Map<string, boolean>(
+    (foundLoai ?? []).map(r => [r.maloaidc as string, (r.phanbiet ?? true) as boolean]),
   );
-  const missing = maloaidcs.filter(m => !loaiMap.has(m));
+  const missing = maloaidcs.filter(m => !phanbietMap.has(m));
   if (missing.length > 0) {
     return {
       data: null,
       error: new Error(`Loại dụng cụ không tồn tại: ${missing.join(', ')}`),
-    };
-  }
-  const wrongScope = maloaidcs.filter(m => {
-    const scope = loaiMap.get(m);
-    return scope !== null && scope !== payload.macs;
-  });
-  if (wrongScope.length > 0) {
-    return {
-      data: null,
-      error: new Error(
-        `Loại dụng cụ không thuộc cơ sở ${payload.macs}: ${wrongScope.join(', ')}`,
-      ),
     };
   }
 
@@ -171,7 +159,6 @@ export async function themPhieuNhap(payload: ThemPhieuNhapPayload) {
     soluong: ct.soluong,
     dongianhap: ct.dongianhap,
     dongiachothue: ct.dongiachothue ?? 0,
-    sotienthechan: ct.sotienthechan ?? 0,
     thanhtien: ct.soluong * ct.dongianhap,
   }));
   const tongtiennhap = lines.reduce((sum, l) => sum + Number(l.thanhtien || 0), 0);
@@ -193,56 +180,87 @@ export async function themPhieuNhap(payload: ThemPhieuNhapPayload) {
     return { data: null, error: e2 };
   }
 
-  // Sinh dụng cụ & cộng dồn loaidungcu.soluonghienco
+  // Sinh / cộng dồn dụng cụ theo cờ phanbiet của từng loại:
+  //  - phanbiet = true  : TÁCH -> tạo N dòng dungcu, mỗi dòng soluong = 1
+  //  - phanbiet = false : GỘP  -> cộng N vào dòng dungcu cùng (maloaidc + macs);
+  //                                chưa có thì tạo 1 dòng soluong = N
+  const rollback = async () => {
+    await supabase.from('ct_phieunhapdc').delete().eq('maphieunhap', maphieunhap);
+    await supabase.from('phieunhapdc').delete().eq('maphieunhap', maphieunhap);
+  };
+
+  // Bộ sinh madc: bỏ qua mã đã tồn tại để tránh trùng (PK 23505)
   const { data: allDC } = await supabase.from('dungcu').select('madc');
-  let nextSeq = (() => {
-    let max = 0;
-    for (const r of allDC ?? []) {
-      const m = String(r.madc).match(/(\d+)\s*$/);
-      if (m) max = Math.max(max, parseInt(m[1], 10));
-    }
-    return max;
-  })();
+  const usedMadc = new Set<string>((allDC ?? []).map(r => String(r.madc)));
+  let seq = 0;
+  for (const r of allDC ?? []) {
+    const m = String(r.madc).match(/(\d+)\s*$/);
+    if (m) seq = Math.max(seq, parseInt(m[1], 10));
+  }
+  const nextMadc = () => {
+    let madc: string;
+    do {
+      seq += 1;
+      madc = `DC${String(seq).padStart(3, '0')}`;
+    } while (usedMadc.has(madc));
+    usedMadc.add(madc);
+    return madc;
+  };
 
-  const dungcuRows: any[] = [];
   for (const ct of payload.chitiet) {
-    for (let i = 0; i < ct.soluong; i++) {
-      nextSeq += 1;
-      dungcuRows.push({
-        madc: `DC${String(nextSeq).padStart(3, '0')}`,
+    const phanbiet = phanbietMap.get(ct.maloaidc) ?? true;
+    const giaThue = ct.dongiachothue ?? 0;
+
+    if (phanbiet) {
+      // TÁCH: mỗi cái 1 dòng
+      const rows = Array.from({ length: ct.soluong }, () => ({
+        madc: nextMadc(),
         maloaidc: ct.maloaidc,
+        macs: payload.macs,
         maphieunhap,
-        dongiachothue: ct.dongiachothue ?? 0,
-        sotienthechan: ct.sotienthechan ?? 0,
+        dongiachothue: giaThue,
+        soluong: 1,
         trangthai: 'Sẵn sàng',
-      });
+      }));
+      const { error } = await supabase.from('dungcu').insert(rows);
+      if (error) {
+        await rollback();
+        return { data: null, error };
+      }
+    } else {
+      // GỘP: cộng dồn vào dòng có sẵn cùng cơ sở
+      const { data: existing } = await supabase
+        .from('dungcu')
+        .select('madc, soluong')
+        .eq('maloaidc', ct.maloaidc)
+        .eq('macs', payload.macs)
+        .limit(1)
+        .maybeSingle();
+      if (existing) {
+        const { error } = await supabase
+          .from('dungcu')
+          .update({ soluong: Number(existing.soluong ?? 0) + ct.soluong })
+          .eq('madc', existing.madc);
+        if (error) {
+          await rollback();
+          return { data: null, error };
+        }
+      } else {
+        const { error } = await supabase.from('dungcu').insert({
+          madc: nextMadc(),
+          maloaidc: ct.maloaidc,
+          macs: payload.macs,
+          maphieunhap,
+          dongiachothue: giaThue,
+          soluong: ct.soluong,
+          trangthai: 'Sẵn sàng',
+        });
+        if (error) {
+          await rollback();
+          return { data: null, error };
+        }
+      }
     }
-  }
-  if (dungcuRows.length > 0) {
-    const { error: e3 } = await supabase.from('dungcu').insert(dungcuRows);
-    if (e3) {
-      await supabase.from('ct_phieunhapdc').delete().eq('maphieunhap', maphieunhap);
-      await supabase.from('phieunhapdc').delete().eq('maphieunhap', maphieunhap);
-      return { data: null, error: e3 };
-    }
-  }
-
-  // Cộng dồn soluonghienco
-  const byLoai: Record<string, number> = {};
-  for (const ct of payload.chitiet) {
-    byLoai[ct.maloaidc] = (byLoai[ct.maloaidc] ?? 0) + ct.soluong;
-  }
-  for (const [maloaidc, delta] of Object.entries(byLoai)) {
-    const { data: row } = await supabase
-      .from('loaidungcu')
-      .select('soluonghienco')
-      .eq('maloaidc', maloaidc)
-      .maybeSingle();
-    const current = Number(row?.soluonghienco ?? 0);
-    await supabase
-      .from('loaidungcu')
-      .update({ soluonghienco: current + delta })
-      .eq('maloaidc', maloaidc);
   }
 
   return getPhieuNhapById(maphieunhap);

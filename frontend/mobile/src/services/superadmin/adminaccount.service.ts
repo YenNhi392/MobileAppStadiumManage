@@ -44,6 +44,7 @@ interface AdminAccountDetailResponse {
   email?: string | null
   sdt?: string | null
   macs?: string | null
+  tencs?: string | null
   hinhanh?: string | null
   cccd?: string | null
   diachi?: string | null
@@ -89,6 +90,7 @@ export const adminAccountService = {
       email: item.email ?? undefined,
       phone: item.sdt ?? undefined,
       facilityId: item.macs ?? undefined,
+      facilityName: item.tencs ?? undefined,
       imageUrl: item.hinhanh ?? undefined,
       citizenId: item.cccd ?? undefined,
       address: item.diachi ?? undefined,

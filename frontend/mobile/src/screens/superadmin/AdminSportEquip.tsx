@@ -4,7 +4,6 @@ import {
     Text,
     StyleSheet,
     TouchableOpacity,
-    SafeAreaView,
     TextInput,
     FlatList,
     Platform,
@@ -14,7 +13,9 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { loaiDungCuService, LoaiDungCu } from '../../services/superadmin/loai.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const PALETTE = [
     { borderColor: '#FFBEB6', tagBg: '#FFD3CE' },
@@ -34,6 +35,7 @@ interface EquipmentType {
 
 const AdminSportEquip = () => {
     const navigation = useNavigation<any>();
+    const insets = useSafeAreaInsets();
     const [searchQuery, setSearchQuery] = useState('');
     const [list, setList] = useState<LoaiDungCu[]>([]);
     const [loading, setLoading] = useState(true);
@@ -69,23 +71,15 @@ const AdminSportEquip = () => {
         const c = PALETTE[index % PALETTE.length];
         return (
             <View style={[styles.card, { borderLeftColor: c.borderColor }]}>
-                <View style={styles.cardHeader}>
-                    <View style={styles.titleContainer}>
-                        <Text style={styles.equipName}>{item.tenloaidc}</Text>
-                    </View>
+                <View style={styles.titleContainer}>
+                    <Text style={styles.equipName}>{item.tenloaidc}</Text>
+                </View>
+                <View style={styles.rightColumn}>
                     <View style={[styles.categoryTag, { backgroundColor: c.tagBg }]}>
                         <Text style={styles.categoryText}>
                             {item.loaithethao?.tenloaithethao || 'Chung'}
                         </Text>
                     </View>
-                </View>
-
-                <View style={styles.cardFooter}>
-                    <View style={styles.quantityContainer}>
-                        <Icon name="package" size={18} color="#717783" />
-                        <Text style={styles.quantityText}>Số lượng: {item.soluonghienco ?? 0}</Text>
-                    </View>
-
                     <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
                         <Icon name="trash-2" size={18} color="#BA1A1A" />
                     </TouchableOpacity>
@@ -95,16 +89,11 @@ const AdminSportEquip = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={styles.container}>
             <StatusBar barStyle="light-content" />
             
             {/* Header */}
-            <View style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <Icon name="arrow-left" size={24} color="white" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>QUẢN LÝ LOẠI DỤNG CỤ</Text>
-            </View>
+            <SuperAdminHeader title="QUẢN LÝ LOẠI DỤNG CỤ" />
 
             <View style={styles.mainContent}>
                 {/* Search Bar & Filter */}
@@ -113,7 +102,7 @@ const AdminSportEquip = () => {
                         <Icon name="search" size={18} color="#6B7C63" style={styles.searchIcon} />
                         <TextInput
                             style={styles.searchInput}
-                            placeholder="Tìm kiếm loại thể thao..."
+                            placeholder="Tìm kiếm loại dụng cụ..."
                             placeholderTextColor="#6B7280"
                             value={searchQuery}
                             onChangeText={setSearchQuery}
@@ -151,7 +140,7 @@ const AdminSportEquip = () => {
                     />
                 )}
             </View>
-        </SafeAreaView>
+        </View>
     );
 };
 
@@ -190,6 +179,7 @@ const styles = StyleSheet.create({
     },
     mainContent: {
         flex: 1,
+        backgroundColor: '#F9F9FC',
         paddingHorizontal: 20,
         paddingTop: 24,
     },
@@ -263,6 +253,9 @@ const styles = StyleSheet.create({
         padding: 16,
         marginBottom: 16,
         borderLeftWidth: 5,
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: 96,
         ...Platform.select({
             ios: {
                 shadowColor: '#000',
@@ -275,51 +268,35 @@ const styles = StyleSheet.create({
             },
         }),
     },
-    cardHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        marginBottom: 12,
-    },
     titleContainer: {
         flex: 1,
-        paddingTop: 5,
+        justifyContent: 'center',
+        paddingRight: 12,
     },
     equipName: {
-        fontSize: 18,
+        fontSize: 22,
         fontFamily: 'Lexend',
         fontWeight: '600',
         color: '#1A1C1E',
     },
+    rightColumn: {
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        alignSelf: 'stretch',
+    },
     categoryTag: {
-        paddingHorizontal: 8,
-        paddingVertical: 2,
+        paddingHorizontal: 10,
+        paddingVertical: 3,
         borderRadius: 15,
-        minWidth: 60,
+        minWidth: 64,
         alignItems: 'center',
     },
     categoryText: {
-        fontSize: 10,
+        fontSize: 13,
         fontFamily: 'Lexend',
         fontWeight: '600',
         color: '#1A1C1E',
-        lineHeight: 24,
-    },
-    cardFooter: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    quantityContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    quantityText: {
-        fontSize: 16,
-        fontFamily: 'Lexend',
-        fontWeight: '400',
-        color: '#717783',
+        lineHeight: 20,
     },
     deleteButton: {
         padding: 8,

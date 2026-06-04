@@ -5,7 +5,6 @@ import {
   Image,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   StatusBar,
@@ -17,10 +16,9 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
 import { adminAccountService } from '../../services/superadmin/adminaccount.service'
 import { ManagedAccount } from '../../types/superadmin'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 type Props = NativeStackScreenProps<SuperAdminStackParamList, 'AdminAccountDetail'>
-const androidStatusBarInset =
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
 
 export function AdminAccountDetailScreen({ route, navigation }: Props) {
   const { accountId } = route.params
@@ -74,7 +72,13 @@ export function AdminAccountDetailScreen({ route, navigation }: Props) {
     ])
   }, [accountId, navigation])
 
-  const detailRows = [
+  const detailRows: {
+    key: string
+    icon: string
+    label: string
+    value: string
+    multiline?: boolean
+  }[] = [
     {
       key: 'fullName',
       icon: 'user',
@@ -93,16 +97,17 @@ export function AdminAccountDetailScreen({ route, navigation }: Props) {
       label: 'EMAIL ADDRESS',
       value: account?.email || '--',
     },
+    {
+      key: 'facility',
+      icon: 'map-pin',
+      label: 'CƠ SỞ QUẢN LÝ',
+      value: account?.facilityName || '--',
+    },
   ]
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable style={styles.backButton} onPress={handleBack} hitSlop={12}>
-          <Icon name="arrow-left" size={22} color="white" />
-        </Pressable>
-        <Text style={styles.headerTitle}>THÔNG TIN TÀI KHOẢN</Text>
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title="THÔNG TIN TÀI KHOẢN" />
 
       {isLoading ? (
         <View style={styles.loadingWrap}>
@@ -154,7 +159,7 @@ export function AdminAccountDetailScreen({ route, navigation }: Props) {
               mode: 'edit',
               accountId,
               fullName: account?.fullName,
-              username: account?.username,
+              email: account?.email,
               phone: account?.phone,
               facilityId: account?.facilityId,
             })
@@ -165,21 +170,20 @@ export function AdminAccountDetailScreen({ route, navigation }: Props) {
           <Text style={styles.secondaryButtonText}>XÓA TÀI KHOẢN</Text>
         </Pressable>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f4f4f8' },
   header: {
-    minHeight: 64 + androidStatusBarInset,
+    minHeight: 64 ,
     backgroundColor: '#59A2FF',
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
     paddingLeft: 20,
     paddingRight: 16,
-    paddingTop: androidStatusBarInset,
-    flexDirection: 'row',
+        flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },

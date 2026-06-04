@@ -14,21 +14,29 @@ import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { adminHoatDongService } from '../../services/admin/hoatdong.service';
 
+const fmtVND = (n: number) => n.toLocaleString('vi-VN') + ' đ';
+
 const ThanhToanPhatSinh: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { invoiceId } = route.params || {};
+  const {
+    invoiceId,
+    tongPhatSinh,
+    phatSinhItems = [],
+    customerName,
+    customerPhone,
+  } = route.params || {};
 
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'qr'>('cash');
   const [proofUploaded, setProofUploaded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const costItems = [
-    { label: 'vợt Tennis', amount: '300,000 đ', value: 300000 },
-    { label: 'bóng Tennis', amount: '150,000 đ', value: 150000 },
-  ];
+  const costItems: { label: string; value: number }[] = phatSinhItems;
 
-  const totalCost = costItems.reduce((s, i) => s + i.value, 0);
+  const totalCost =
+    typeof tongPhatSinh === 'number'
+      ? tongPhatSinh
+      : costItems.reduce((s, i) => s + i.value, 0);
 
   const handleConfirmPayment = async () => {
     if (paymentMethod === 'qr' && !proofUploaded) {
@@ -51,7 +59,8 @@ const ThanhToanPhatSinh: React.FC = () => {
                   invoiceId, 
                   flowType: 'COMPLETED',
                   hasEquipment: true, 
-                  hasExtraFee: true 
+                  hasExtraFee: true,
+                  returnToActivityOnBack: true,
                 });
               },
             },
@@ -108,8 +117,8 @@ const ThanhToanPhatSinh: React.FC = () => {
               <Icon name="user" size={22} color="#59A2FF" />
             </View>
             <View>
-              <Text style={styles.personName}>Trần Thị B</Text>
-              <Text style={styles.personSub}>090xxxx123</Text>
+              <Text style={styles.personName}>{customerName || 'Khách hàng'}</Text>
+              <Text style={styles.personSub}>{customerPhone || '—'}</Text>
             </View>
           </View>
         </View>
@@ -118,16 +127,23 @@ const ThanhToanPhatSinh: React.FC = () => {
         <View style={styles.sectionWrapper}>
           <Text style={styles.costTitle}>Chi phí phát sinh</Text>
           <View style={styles.costCard}>
-            {costItems.map((item, index) => (
-              <View key={index} style={styles.costRow}>
-                <Text style={styles.costLabel}>{item.label}</Text>
-                <Text style={styles.costAmount}>{item.amount}</Text>
+            {costItems.length === 0 ? (
+              <View style={styles.costRow}>
+                <Text style={styles.costLabel}>Không có khoản phát sinh</Text>
+                <Text style={styles.costAmount}>0 đ</Text>
               </View>
-            ))}
+            ) : (
+              costItems.map((item, index) => (
+                <View key={index} style={styles.costRow}>
+                  <Text style={styles.costLabel}>{item.label}</Text>
+                  <Text style={styles.costAmount}>{fmtVND(item.value)}</Text>
+                </View>
+              ))
+            )}
             <View style={styles.costDivider} />
             <View style={styles.costRow}>
               <Text style={styles.totalLabel}>Tổng cộng</Text>
-              <Text style={styles.totalAmount}>500,000 đ</Text>
+              <Text style={styles.totalAmount}>{fmtVND(totalCost)}</Text>
             </View>
           </View>
         </View>
@@ -203,8 +219,17 @@ const ThanhToanPhatSinh: React.FC = () => {
 
       {/* Footer Button */}
       <View style={styles.bottomBtnContainer}>
-        <TouchableOpacity style={styles.confirmBtn} activeOpacity={0.8} onPress={handleConfirmPayment}>
-          <Text style={styles.confirmBtnText}>XÁC NHẬN THANH TOÁN</Text>
+        <TouchableOpacity
+          style={[styles.confirmBtn, submitting && { opacity: 0.6 }]}
+          activeOpacity={0.8}
+          onPress={handleConfirmPayment}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text style={styles.confirmBtnText}>XÁC NHẬN THANH TOÁN</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>

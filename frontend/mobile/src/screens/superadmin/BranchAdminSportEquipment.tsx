@@ -10,13 +10,12 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { dungcuService, DungCuRecord } from '../../services/superadmin/dungcu.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const BranchAdminSportEquipment: React.FC = () => {
-  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -31,6 +30,7 @@ const BranchAdminSportEquipment: React.FC = () => {
     color: string;
     bg: string;
     image: string;
+    soluong: number;
   }
   const [equipmentList, setEquipmentList] = useState<EquipItem[]>([]);
 
@@ -52,6 +52,7 @@ const BranchAdminSportEquipment: React.FC = () => {
               color: isMaintenance ? '#BA1A1A' : '#4D9A53',
               bg: isMaintenance ? '#FFE1E1' : '#C6FFCA',
               image: item.hinhanh || 'https://placehold.co/80x80',
+              soluong: item.soluong ?? 1,
             };
           }));
         } catch {
@@ -64,8 +65,11 @@ const BranchAdminSportEquipment: React.FC = () => {
     }, [branchId])
   );
 
-  const totalCount = equipmentList.length;
-  const availableCount = equipmentList.filter(e => e.status === 'Có sẵn').length;
+  // Tổng = cộng soluong (loại "gộp" 1 dòng có thể là nhiều cái)
+  const totalCount = equipmentList.reduce((s, e) => s + (e.soluong ?? 1), 0);
+  const availableCount = equipmentList
+    .filter(e => e.status === 'Có sẵn')
+    .reduce((s, e) => s + (e.soluong ?? 1), 0);
 
   const filteredList = equipmentList.filter(item => {
     const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase());
@@ -76,11 +80,9 @@ const BranchAdminSportEquipment: React.FC = () => {
   });
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
       {/* Header Bar */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>QUẢN LÝ DỤNG CỤ</Text>
-      </View>
+      <SuperAdminHeader title="QUẢN LÝ DỤNG CỤ" />
 
       <ScrollView style={styles.scrollArea} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
@@ -90,8 +92,8 @@ const BranchAdminSportEquipment: React.FC = () => {
           <View style={styles.summaryCard}>
             <Text style={styles.summaryLabel}>TỔNG DỤNG CỤ</Text>
             <View style={styles.valueIconRow}>
-              <Text style={[styles.summaryValue, { color: '#005CA9' }]}>{totalCount}</Text>
-              <View style={[styles.iconBg, { backgroundColor: '#E8F2FF' }]}>
+              <Text style={[styles.summaryValue, styles.valueBlue]}>{totalCount}</Text>
+              <View style={[styles.iconBg, styles.iconBgBlue]}>
                 <Icon name="archive" size={18} color="#005CA9" />
               </View>
             </View>
@@ -101,8 +103,8 @@ const BranchAdminSportEquipment: React.FC = () => {
           <View style={styles.summaryCard}>
             <Text style={styles.summaryLabel}>CÓ SẴN</Text>
             <View style={styles.valueIconRow}>
-              <Text style={[styles.summaryValue, { color: '#4D9A53' }]}>{availableCount}</Text>
-              <View style={[styles.iconBg, { backgroundColor: '#C6FFCA' }]}>
+              <Text style={[styles.summaryValue, styles.valueGreen]}>{availableCount}</Text>
+              <View style={[styles.iconBg, styles.iconBgGreen]}>
                 <Icon name="clock" size={18} color="#4D9A53" />
               </View>
             </View>
@@ -145,7 +147,7 @@ const BranchAdminSportEquipment: React.FC = () => {
         {/* Section Header & Nút Thêm */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Danh sách</Text>
-          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('BranchEquipmentAdd')}>
+          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('BranchEquipmentAdd', { branchId })}>
             <Icon name="plus" size={14} color="white" />
             <Text style={styles.addBtnText}>THÊM</Text>
           </TouchableOpacity>
@@ -154,9 +156,9 @@ const BranchAdminSportEquipment: React.FC = () => {
         {/* Equipment List */}
         <View style={styles.listContainer}>
           {loading ? (
-            <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 20 }} />
+            <ActivityIndicator size="large" color="#59A2FF" style={styles.loadingIndicator} />
           ) : filteredList.length === 0 ? (
-            <Text style={{ textAlign: 'center', color: '#717783', marginTop: 20 }}>
+            <Text style={styles.emptyText}>
               {search ? 'Không tìm thấy dụng cụ' : 'Chưa có dụng cụ nào'}
             </Text>
           ) : (
@@ -194,13 +196,14 @@ const BranchAdminSportEquipment: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#59A2FF',
+    backgroundColor: '#F9F9FC',
   },
   header: {
     height: 64,
-    backgroundColor: '#59A2FF', // 89, 162, 255
-    justifyContent: 'center',
+    backgroundColor: '#59A2FF',
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 16,
     ...Platform.select({
       ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
       android: { elevation: 3 },
@@ -251,10 +254,16 @@ const styles = StyleSheet.create({
     fontFamily: 'Lexend',
     fontWeight: '700',
   },
+  valueBlue: { color: '#005CA9' },
+  valueGreen: { color: '#4D9A53' },
   iconBg: {
     padding: 8,
     borderRadius: 12,
   },
+  iconBgBlue: { backgroundColor: '#E8F2FF' },
+  iconBgGreen: { backgroundColor: '#C6FFCA' },
+  loadingIndicator: { marginTop: 20 },
+  emptyText: { textAlign: 'center', color: '#717783', marginTop: 20 },
   searchRow: {
     marginBottom: 20,
   },

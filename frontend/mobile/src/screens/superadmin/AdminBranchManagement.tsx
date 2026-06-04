@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { facilityService } from '../../services/superadmin/facility.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const { width } = Dimensions.get('window');
 
@@ -163,17 +164,11 @@ const AdminBranchManagement: React.FC = () => {
   const maintenanceCount = branches.filter(b => b.status === 'MAINTENANCE').length;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
       {/* 1. Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="arrow-left" size={24} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>QUẢN LÝ CƠ SỞ</Text>
-        <View style={{ width: 40 }} /> 
-      </View>
+      <SuperAdminHeader title="QUẢN LÝ CƠ SỞ" />
 
       <ScrollView
         style={styles.scrollArea}
