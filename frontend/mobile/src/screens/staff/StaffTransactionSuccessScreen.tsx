@@ -22,7 +22,7 @@ export function StaffTransactionSuccessScreen() {
     navigation.dispatch(
       CommonActions.reset({
         index: 0,
-        routes: [{ name: 'StaffHome' }],
+        routes: [{ name: 'StaffDailyActivity' }],
       })
     )
   }
@@ -84,7 +84,7 @@ export function StaffTransactionSuccessScreen() {
               </TouchableOpacity>
               
               <TouchableOpacity style={styles.secondaryButton} onPress={handleReturnHome}>
-                <Text style={styles.secondaryButtonText}>TRỞ VỀ HOME</Text>
+                <Text style={styles.secondaryButtonText}>TRỞ VỀ</Text>
               </TouchableOpacity>
             </View>
           </View>
