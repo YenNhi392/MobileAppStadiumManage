@@ -6,5 +6,9 @@ export type RootStackParamList = {
   AdminProfile: undefined
   StaffProfile: undefined
   CustomerHome: undefined
+  AdminHome: undefined
+  StaffHome: undefined
+  CustomerProfile: undefined
+  
 }
 
