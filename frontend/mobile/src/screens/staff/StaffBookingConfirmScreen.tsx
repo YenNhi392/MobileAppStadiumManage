@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import {
   StyleSheet,
   Text,
@@ -16,9 +16,7 @@ import { useBooking } from '../../context/BookingContext'
 export function StaffBookingConfirmScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
-  const { booking } = useBooking()
-
-  const [note, setNote] = useState('')
+  const { booking, setNote } = useBooking()
 
   const formatPrice = (p: number) => p.toLocaleString('vi-VN') + 'đ'
 
@@ -44,14 +42,14 @@ export function StaffBookingConfirmScreen() {
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Tên khách hàng</Text>
             <View style={styles.readOnlyInput}>
-              <Text style={styles.readOnlyTextBold}>Nguyễn Văn A</Text>
+              <Text style={styles.readOnlyTextBold}>{booking.customerName || '---'}</Text>
             </View>
           </View>
-          
+
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Số điện thoại</Text>
             <View style={styles.readOnlyInput}>
-              <Text style={styles.readOnlyTextBold}>090 123 4567</Text>
+              <Text style={styles.readOnlyTextBold}>{booking.customerPhone || '---'}</Text>
             </View>
           </View>
           
@@ -62,7 +60,7 @@ export function StaffBookingConfirmScreen() {
                 style={styles.editableInput}
                 placeholder="Để lại lời nhắn..."
                 placeholderTextColor="#6B7280"
-                value={note}
+                value={booking.note}
                 onChangeText={setNote}
                 multiline
               />

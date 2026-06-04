@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation, CommonActions } from '@react-navigation/native'
+import { useNavigation, StackActions } from '@react-navigation/native'
 
 export function StaffWaitingConfirmBookingDetailScreen() {
   const insets = useSafeAreaInsets()
@@ -24,12 +24,7 @@ export function StaffWaitingConfirmBookingDetailScreen() {
 
   const handleReturnHome = () => {
     setSuccessModalVisible(false)
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{ name: 'StaffMain' }],
-      })
-    )
+    navigation.dispatch(StackActions.popToTop())
   }
 
   const handleConfirmCancel = () => {
@@ -45,12 +40,7 @@ export function StaffWaitingConfirmBookingDetailScreen() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => {
-          navigation.dispatch(
-            CommonActions.reset({
-              index: 0,
-              routes: [{ name: 'StaffMain' }],
-            })
-          );
+          navigation.dispatch(StackActions.popToTop());
         }}>
           <Icon name="chevron-left" size={28} color="#FFFFFF" />
         </TouchableOpacity>

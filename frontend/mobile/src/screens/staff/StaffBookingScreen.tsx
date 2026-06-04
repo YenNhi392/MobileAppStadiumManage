@@ -19,7 +19,7 @@ import { SanHienThi } from '../../types/customer';
 export function StaffBookingScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const { setDate, setSlots } = useBooking();
+  const { setDate, setSlots, setField, setCustomer } = useBooking();
 
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   // Store selected slots as { courtId: [time1, time2] }
@@ -330,34 +330,75 @@ export function StaffBookingScreen() {
           ]}
           disabled={getTotalSelected() === 0}
           onPress={() => {
-            // Build slots array for context
+            // Ngày ISO YYYY-MM-DD để gửi backend
+            const year = selectedDate.getFullYear();
+            const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+            const day = String(selectedDate.getDate()).padStart(2, '0');
+            const isoDate = `${year}-${month}-${day}`;
+
+            // Build slots: mỗi sân gộp các khung giờ liên tiếp thành 1 entry
             const bookingSlots = Object.entries(selectedSlots).flatMap(
               ([courtId, times]) => {
+                if (!times.length) return [];
                 const court = courtsData.find(c => c.masan === courtId);
+                const sorted = [...times].sort();
 
-                return times.map(time => {
-                  // Lấy giá tiền thật của khung giờ
-                  const realPrice =
-                    court?.khunggio?.find(kg => kg.giobatdau.startsWith(time))
-                      ?.giathue || 150000;
+                const result: any[] = [];
+                let currentBlock: any = null;
 
-                  return {
-                    courtId,
-                    courtName: court?.tensan || courtId,
-                    time: `${time} - ${(parseInt(time) + 1)
+                for (const time of sorted) {
+                  const kg = court?.khunggio?.find(k =>
+                    k.giobatdau.startsWith(time),
+                  );
+                  const realPrice = kg?.giathue || 0;
+                  const startTime = time.slice(0, 5);
+                  const endTime =
+                    kg?.gioketthuc?.slice(0, 5) ||
+                    `${(parseInt(startTime.slice(0, 2)) + 1)
                       .toString()
-                      .padStart(2, '0')}:00`,
-                    price: realPrice,
-                  };
-                });
+                      .padStart(2, '0')}:00`;
+
+                  if (!currentBlock) {
+                    currentBlock = {
+                      courtId,
+                      courtName: court?.tensan || courtId,
+                      masan: courtId,
+                      giobd: startTime,
+                      giokt: endTime,
+                      price: realPrice,
+                      time: `${startTime} - ${endTime}`,
+                    };
+                  } else if (currentBlock.giokt === startTime) {
+                    currentBlock.giokt = endTime;
+                    currentBlock.price += realPrice;
+                    currentBlock.time = `${currentBlock.giobd} - ${currentBlock.giokt}`;
+                  } else {
+                    result.push(currentBlock);
+                    currentBlock = {
+                      courtId,
+                      courtName: court?.tensan || courtId,
+                      masan: courtId,
+                      giobd: startTime,
+                      giokt: endTime,
+                      price: realPrice,
+                      time: `${startTime} - ${endTime}`,
+                    };
+                  }
+                }
+                if (currentBlock) result.push(currentBlock);
+                return result;
               },
             );
 
-            const dateStr = `${selectedDate.getDate()}/${
-              selectedDate.getMonth() + 1
-            }/${selectedDate.getFullYear()}`;
-            setDate(dateStr);
-            setSlots(bookingSlots);
+            // Tên các sân đã chọn (hiển thị ở màn xác nhận)
+            const courtNames = Array.from(
+              new Set(bookingSlots.map(s => s.courtName)),
+            ).join(', ');
+
+            setField(macs, courtNames, '');
+            setCustomer(inputName.trim(), inputPhone.trim());
+            setDate(isoDate);
+            setSlots(bookingSlots as any);
             navigation.navigate('StaffBookingConfirm' as never);
           }}
         >

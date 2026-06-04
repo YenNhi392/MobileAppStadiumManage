@@ -23,6 +23,7 @@ import cosoRoute from "./routes/customer/coso.route";
 import hangkhachhangRoute from "./routes/superadmin/hangkhachhang.route";
 import khachhangRoute from "./routes/superadmin/khachhang.route";
 import bookingCustomerRoute from "./routes/customer/booking.route.js";
+import staffBookingRoute from "./routes/staff/booking.route.js";
 import dungcuCustomerRoute from "./routes/customer/dungcu.route.js";
 import profileCustomerRoute from "./routes/customer/profile.route.js";
 import loaithethaoRoute from "./routes/superadmin/loaithethao.route.js";
@@ -65,6 +66,7 @@ export function createApp() {
   app.use("/superadmin/khachhang", khachhangRoute);
 
   app.use("/customer/booking", bookingCustomerRoute);
+  app.use("/staff/booking", staffBookingRoute);
   app.use("/customer/dungcu", dungcuCustomerRoute);
   app.use("/customer/profile", profileCustomerRoute);
 

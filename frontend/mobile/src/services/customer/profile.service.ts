@@ -49,9 +49,7 @@ export const profileService = {
       type: 'image/jpeg',
     } as any);
     const response = await http.post('/customer/profile/upload-image', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+      timeout: 30000,
     });
     return response.data;
   },

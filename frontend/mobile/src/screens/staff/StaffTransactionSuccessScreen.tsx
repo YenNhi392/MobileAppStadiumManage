@@ -71,10 +71,6 @@ export function StaffTransactionSuccessScreen() {
                 <Text style={styles.orderIdText}>Mã đơn: #{booking.orderId}</Text>
               </View>
               <Text style={styles.successTitle}>Đặt lịch thành công</Text>
-              <Text style={styles.successSubtitle}>
-                Lịch đặt của bạn đã được gửi tới chủ sân.
-                Vui lòng kiểm tra trạng thái tại tab 'Tài khoản' cho tới khi chủ sân xác nhận.
-              </Text>
             </View>
 
             {/* Action Buttons */}
