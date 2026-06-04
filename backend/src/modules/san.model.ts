@@ -191,7 +191,6 @@ export const updateSanVaKhungGio = async (
         giobatdau: kg.giobatdau ?? kg.gio ?? null,
         gioketthuc: kg.gioketthuc ?? null,
         giathue: kg.giathue ?? kg.dongia ?? 0,
-        is_delete: 0,
       }));
       const { error: errorInsertKG } = await supabase
         .from("khunggio")
