@@ -12,7 +12,6 @@ export interface DungCuRecord {
     maloaidc: string
     tenloaidc: string
     maloaithethao: string
-    phanbiet?: boolean
     loaithethao?: {
       tenloaithethao: string
     }
@@ -83,4 +82,3 @@ export const dungcuService = {
     }
   },
 }
-    

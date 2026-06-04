@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -18,21 +18,102 @@ import {
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
 import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
+import { adminSanService } from '../../services/admin/san.service';
+import { getAuthSession } from '../../services/auth-session';
+import { loaiTheThaoService, LoaiTheThao } from '../../services/superadmin/loai.service';
 
 const { width } = Dimensions.get('window');
+
+/** Tách 1 khoảng giờ thành các khung 1 giờ: 07:00-09:00 -> [07:00-08:00, 08:00-09:00] */
+const expandHourlySlots = (start: string, end: string, giathue: number) => {
+  const toMin = (s: string) => {
+    const m = s.match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return NaN;
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  };
+  const toStr = (mins: number) =>
+    `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+  const s = toMin(start);
+  const e = toMin(end);
+  if (Number.isNaN(s) || Number.isNaN(e) || e <= s) {
+    return [{ giobatdau: start, gioketthuc: end, giathue }];
+  }
+  const out: { giobatdau: string; gioketthuc: string; giathue: number }[] = [];
+  for (let cur = s; cur < e; cur += 60) {
+    out.push({ giobatdau: toStr(cur), gioketthuc: toStr(Math.min(cur + 60, e)), giathue });
+  }
+  return out;
+};
 
 const CourtAdd: React.FC = () => {
   const navigation = useNavigation();
 
   // --- State quản lý ---
-  const [selectedDate, setSelectedDate] = useState('12');
-  const [activeSlot, setActiveSlot] = useState<string | null>(null);
+  const [khungList, setKhungList] = useState<
+    { giobatdau: string; gioketthuc: string; giathue: string }[]
+  >([]);
   const [courtName, setCourtName] = useState('');
   const [sportType, setSportType] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [localImageUri, setLocalImageUri] = useState<string | undefined>(undefined);
   const [isUploading, setIsUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loaiTTList, setLoaiTTList] = useState<LoaiTheThao[]>([]);
+  const [showSportSuggest, setShowSportSuggest] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      setLoaiTTList(await loaiTheThaoService.getAll());
+    })();
+  }, []);
+
+  const sportSuggestions = (() => {
+    const q = sportType.trim().toLowerCase();
+    const base = q
+      ? loaiTTList.filter((l) => (l.tenloaithethao ?? '').toLowerCase().includes(q))
+      : loaiTTList;
+    return base.slice(0, 6);
+  })();
+
+  const addSlot = () =>
+    setKhungList((prev) => [...prev, { giobatdau: '', gioketthuc: '', giathue: '' }]);
+  const removeSlot = (idx: number) =>
+    setKhungList((prev) => prev.filter((_, i) => i !== idx));
+  const updateSlot = (idx: number, field: 'giobatdau' | 'gioketthuc' | 'giathue', value: string) =>
+    setKhungList((prev) => prev.map((k, i) => (i === idx ? { ...k, [field]: value } : k)));
+
+  const handleSave = async () => {
+    if (!courtName.trim()) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên sân.');
+      return;
+    }
+    if (isUploading) {
+      Alert.alert('Thông báo', 'Vui lòng đợi ảnh tải lên xong.');
+      return;
+    }
+    const danhSachKhungGio = khungList
+      .filter((k) => k.giobatdau.trim() && k.gioketthuc.trim())
+      .flatMap((k) =>
+        expandHourlySlots(k.giobatdau.trim(), k.gioketthuc.trim(), Number(k.giathue) || 0),
+      );
+    setSaving(true);
+    const ok = await adminSanService.create({
+      tensan: courtName.trim(),
+      macs: getAuthSession().macs ?? '',
+      tenloaithethao: sportType.trim() || undefined,
+      hinhanh: imageUrl || undefined,
+      danhSachKhungGio,
+    });
+    setSaving(false);
+    if (ok) {
+      Alert.alert('Thành công', 'Đã thêm sân con.', [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
+    } else {
+      Alert.alert('Lỗi', 'Không thể thêm sân con.');
+    }
+  };
 
   const handlePickImage = () => {
     Alert.alert('Chọn ảnh', 'Bạn muốn lấy ảnh từ đâu?', [
@@ -71,12 +152,6 @@ const CourtAdd: React.FC = () => {
       { text: 'Hủy', style: 'cancel' },
     ]);
   };
-
-  // Tạo danh sách giờ từ 07:00 đến 18:00
-  const hours = Array.from({ length: 12 }, (_, i) => {
-    const h = i + 7;
-    return h < 10 ? `0${h}:00` : `${h}:00`;
-  });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -124,15 +199,29 @@ const CourtAdd: React.FC = () => {
             />
           </View>
 
-          <View style={styles.inputGroup}>
+          <View style={[styles.inputGroup, { zIndex: 10 }]}>
             <Text style={styles.inputLabel}>Loại thể thao</Text>
             <TextInput
               style={styles.input}
-              placeholder="Ví dụ: Pickleball, bóng đá,..."
+              placeholder="Gõ hoặc chọn loại thể thao..."
               placeholderTextColor="#717783"
               value={sportType}
-              onChangeText={setSportType}
+              onChangeText={(t) => { setSportType(t); setShowSportSuggest(true); }}
+              onFocus={() => setShowSportSuggest(true)}
             />
+            {showSportSuggest && sportSuggestions.length > 0 && (
+              <View style={styles.suggestBox}>
+                {sportSuggestions.map((l) => (
+                  <TouchableOpacity
+                    key={l.maloaithethao}
+                    style={styles.suggestItem}
+                    onPress={() => { setSportType(l.tenloaithethao); setShowSportSuggest(false); }}
+                  >
+                    <Text style={styles.suggestText}>{l.tenloaithethao}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
           </View>
 
           <View style={styles.inputGroup}>
@@ -148,73 +237,66 @@ const CourtAdd: React.FC = () => {
           </View>
         </View>
 
-        {/* 4. Chọn ngày */}
+        {/* 4. Khung giờ & giá */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Chọn ngày</Text>
-          <Text style={styles.monthLabel}>Tháng 10 năm 2023</Text>
-        </View>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dateSelector}>
-          {['12', '13', '14', '15', '16', '17'].map((d) => (
-            <TouchableOpacity 
-              key={d}
-              style={[styles.dateCard, selectedDate === d && styles.dateCardActive]}
-              onPress={() => setSelectedDate(d)}
-            >
-              <Text style={[styles.dateLabel, selectedDate === d && styles.textWhite]}>
-                {d === '12' ? 'Hôm nay' : 'Thứ...'}
-              </Text>
-              <Text style={[styles.dateNumber, selectedDate === d && styles.textWhite]}>{d}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        {/* 5. Hướng dẫn */}
-        <View style={styles.guideActionRow}>
-          <TouchableOpacity style={styles.guideBtn} activeOpacity={0.8}>
-            <Icon name="plus" size={12} color="white" />
-            <Text style={styles.guideBtnText}>THÊM KHUNG GIỜ NÀY</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.guideBtn} activeOpacity={0.8}>
-            <Icon name="minus" size={12} color="white" />
-            <Text style={styles.guideBtnText}>BỎ GIỜ NÀY</Text>
+          <Text style={styles.sectionTitle}>Khung giờ & giá</Text>
+          <TouchableOpacity style={styles.addSlotBtn} onPress={addSlot} activeOpacity={0.8}>
+            <Icon name="plus" size={14} color="white" />
+            <Text style={styles.addSlotText}>Thêm khung giờ</Text>
           </TouchableOpacity>
         </View>
+        <Text style={styles.slotHint}>Khoảng nhiều giờ (vd 07:00–09:00) sẽ tự tách thành các khung 1 giờ.</Text>
 
-        {/* 6. Lưới khung giờ (Logic giống CourtChange) */}
-        <View style={styles.timeGrid}>
-          {hours.map((time) => {
-            const isSelected = activeSlot === time;
-            return (
-              <TouchableOpacity 
-                key={time} 
-                activeOpacity={0.9}
-                onPress={() => setActiveSlot(isSelected ? null : time)}
-                style={[styles.timeSlot, isSelected && styles.timeSlotActive]}
-              >
-                <View style={styles.slotMainInfo}>
-                  <Text style={[styles.slotTimeText, isSelected && styles.textBlueDark]}>{time}</Text>
-                  <Text style={[styles.slotPriceText, isSelected && styles.textBlueDark]}>
-                    {isSelected ? 'ĐIỀN GIÁ' : '150.000đ'}
-                  </Text>
-                </View>
-
-                {isSelected && (
-                  <View style={styles.controlRow}>
-                    <TouchableOpacity style={styles.roundBtn}><Icon name="minus" size={18} color="white" /></TouchableOpacity>
-                    <TouchableOpacity style={styles.roundBtn}><Icon name="plus" size={18} color="white" /></TouchableOpacity>
-                  </View>
-                )}
+        {khungList.length === 0 ? (
+          <Text style={styles.slotEmpty}>Chưa có khung giờ. Nhấn "Thêm khung giờ" để thêm.</Text>
+        ) : (
+          khungList.map((kg, idx) => (
+            <View key={idx} style={styles.slotRow}>
+              <View style={styles.slotTimeCol}>
+                <TextInput
+                  style={styles.slotInput}
+                  value={kg.giobatdau}
+                  onChangeText={(t) => updateSlot(idx, 'giobatdau', t)}
+                  placeholder="07:00"
+                  placeholderTextColor="#9AA0AC"
+                />
+                <Text style={styles.slotSep}>-</Text>
+                <TextInput
+                  style={styles.slotInput}
+                  value={kg.gioketthuc}
+                  onChangeText={(t) => updateSlot(idx, 'gioketthuc', t)}
+                  placeholder="08:00"
+                  placeholderTextColor="#9AA0AC"
+                />
+              </View>
+              <TextInput
+                style={styles.slotPriceInput}
+                value={kg.giathue}
+                onChangeText={(t) => updateSlot(idx, 'giathue', t.replace(/[^0-9]/g, ''))}
+                placeholder="Giá (đ)"
+                placeholderTextColor="#9AA0AC"
+                keyboardType="numeric"
+              />
+              <TouchableOpacity style={styles.slotRemove} onPress={() => removeSlot(idx)}>
+                <Icon name="x" size={18} color="#E75A5A" />
               </TouchableOpacity>
-            );
-          })}
-        </View>
+            </View>
+          ))
+        )}
 
         {/* 7. Nút hành động cuối */}
         <View style={styles.bottomActions}>
-          <TouchableOpacity style={styles.saveBtn} activeOpacity={0.8}>
-            <Text style={styles.saveBtnText}>LƯU SÂN</Text>
+          <TouchableOpacity
+            style={[styles.saveBtn, saving && { opacity: 0.6 }]}
+            activeOpacity={0.8}
+            onPress={handleSave}
+            disabled={saving}
+          >
+            {saving ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Text style={styles.saveBtnText}>LƯU SÂN</Text>
+            )}
           </TouchableOpacity>
           <TouchableOpacity 
             style={styles.cancelBtn} 
@@ -299,6 +381,72 @@ const styles = StyleSheet.create({
     color: '#191C21',
   },
   textArea: { height: 120, textAlignVertical: 'top', paddingTop: 12 },
+  suggestBox: {
+    marginTop: 6,
+    backgroundColor: 'white',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E2EA',
+    overflow: 'hidden',
+  },
+  suggestItem: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  suggestText: { fontSize: 14, color: '#1A1C1E', fontWeight: '600', fontFamily: 'Lexend' },
+  addSlotBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#005FAF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  addSlotText: { color: 'white', fontWeight: '700', fontSize: 12, fontFamily: 'Lexend' },
+  slotEmpty: { fontSize: 13, color: '#717783', fontFamily: 'Lexend', marginBottom: 8 },
+  slotHint: { fontSize: 12, color: '#94A3B8', fontFamily: 'Lexend', marginBottom: 12, fontStyle: 'italic' },
+  slotRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  slotTimeCol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1.2,
+  },
+  slotInput: {
+    flex: 1,
+    backgroundColor: 'white',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#C1C6D4',
+    paddingHorizontal: 10,
+    height: 44,
+    fontSize: 14,
+    fontFamily: 'Lexend',
+    color: '#191C21',
+    textAlign: 'center',
+  },
+  slotSep: { color: '#717783', fontWeight: '700' },
+  slotPriceInput: {
+    flex: 1,
+    backgroundColor: 'white',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#C1C6D4',
+    paddingHorizontal: 10,
+    height: 44,
+    fontSize: 14,
+    fontFamily: 'Lexend',
+    color: '#191C21',
+  },
+  slotRemove: { width: 32, height: 32, justifyContent: 'center', alignItems: 'center' },
 
   // Date Section
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16 },

@@ -34,8 +34,17 @@ const InvoiceDetail: React.FC = () => {
     invoiceId, 
     flowType = 'COMPLETED',
     hasEquipment: hasEquipmentProp = true, 
-    hasExtraFee = false 
+    hasExtraFee = false,
+    returnToActivityOnBack = false,
   } = route.params || {};
+
+  const handleBack = () => {
+    if (returnToActivityOnBack) {
+      navigation.popToTop();
+      return;
+    }
+    navigation.goBack();
+  };
 
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<any>(null);
@@ -92,7 +101,7 @@ const InvoiceDetail: React.FC = () => {
       default:
         return {
           buttonLabel: 'TRỞ VỀ',
-          buttonAction: () => navigation.goBack(),
+          buttonAction: handleBack,
           statusText: 'ĐÃ HOÀN THÀNH',
           equipLabel: 'DỤNG CỤ ĐÃ TRẢ',
           buttonColor: '#C1C6D4',
@@ -117,7 +126,7 @@ const InvoiceDetail: React.FC = () => {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
             <Icon name="chevron-left" size={24} color="white" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>CHI TIẾT HÓA ĐƠN</Text>
@@ -134,7 +143,7 @@ const InvoiceDetail: React.FC = () => {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backBtn}
-          onPress={() => navigation.goBack()}
+          onPress={handleBack}
         >
           <Icon name="chevron-left" size={24} color="white" />
         </TouchableOpacity>
@@ -263,7 +272,7 @@ const InvoiceDetail: React.FC = () => {
         {flowType === 'RETURN_EQUIPMENT' && (
           <TouchableOpacity 
             style={[styles.confirmBtn, { backgroundColor: '#C1C6D4', marginTop: 12 }]} 
-            onPress={() => navigation.navigate('AdminMain', { screen: 'Activity' })}
+            onPress={() => navigation.popToTop()}
           >
             <Text style={[styles.confirmBtnText, { color: '#2D2F2F' }]}>TRỞ VỀ</Text>
           </TouchableOpacity>

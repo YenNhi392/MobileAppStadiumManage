@@ -8,17 +8,14 @@ import {
   TextInput,
   Image,
   Platform,
-  StatusBar,
   ActivityIndicator,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { dungcuService, DungCuRecord } from '../../services/superadmin/dungcu.service';
 import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const BranchAdminSportEquipment: React.FC = () => {
-  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -95,8 +92,8 @@ const BranchAdminSportEquipment: React.FC = () => {
           <View style={styles.summaryCard}>
             <Text style={styles.summaryLabel}>TỔNG DỤNG CỤ</Text>
             <View style={styles.valueIconRow}>
-              <Text style={[styles.summaryValue, { color: '#005CA9' }]}>{totalCount}</Text>
-              <View style={[styles.iconBg, { backgroundColor: '#E8F2FF' }]}>
+              <Text style={[styles.summaryValue, styles.valueBlue]}>{totalCount}</Text>
+              <View style={[styles.iconBg, styles.iconBgBlue]}>
                 <Icon name="archive" size={18} color="#005CA9" />
               </View>
             </View>
@@ -106,8 +103,8 @@ const BranchAdminSportEquipment: React.FC = () => {
           <View style={styles.summaryCard}>
             <Text style={styles.summaryLabel}>CÓ SẴN</Text>
             <View style={styles.valueIconRow}>
-              <Text style={[styles.summaryValue, { color: '#4D9A53' }]}>{availableCount}</Text>
-              <View style={[styles.iconBg, { backgroundColor: '#C6FFCA' }]}>
+              <Text style={[styles.summaryValue, styles.valueGreen]}>{availableCount}</Text>
+              <View style={[styles.iconBg, styles.iconBgGreen]}>
                 <Icon name="clock" size={18} color="#4D9A53" />
               </View>
             </View>
@@ -159,9 +156,9 @@ const BranchAdminSportEquipment: React.FC = () => {
         {/* Equipment List */}
         <View style={styles.listContainer}>
           {loading ? (
-            <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 20 }} />
+            <ActivityIndicator size="large" color="#59A2FF" style={styles.loadingIndicator} />
           ) : filteredList.length === 0 ? (
-            <Text style={{ textAlign: 'center', color: '#717783', marginTop: 20 }}>
+            <Text style={styles.emptyText}>
               {search ? 'Không tìm thấy dụng cụ' : 'Chưa có dụng cụ nào'}
             </Text>
           ) : (
@@ -257,10 +254,16 @@ const styles = StyleSheet.create({
     fontFamily: 'Lexend',
     fontWeight: '700',
   },
+  valueBlue: { color: '#005CA9' },
+  valueGreen: { color: '#4D9A53' },
   iconBg: {
     padding: 8,
     borderRadius: 12,
   },
+  iconBgBlue: { backgroundColor: '#E8F2FF' },
+  iconBgGreen: { backgroundColor: '#C6FFCA' },
+  loadingIndicator: { marginTop: 20 },
+  emptyText: { textAlign: 'center', color: '#717783', marginTop: 20 },
   searchRow: {
     marginBottom: 20,
   },

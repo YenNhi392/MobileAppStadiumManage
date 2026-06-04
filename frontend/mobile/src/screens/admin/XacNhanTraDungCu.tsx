@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,100 +7,168 @@ import {
   SafeAreaView,
   ScrollView,
   TextInput,
+  Image,
   Alert,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { adminHoatDongService } from '../../services/admin/hoatdong.service';
+import { adminHoatDongService, PhieuThueChiTiet } from '../../services/admin/hoatdong.service';
+import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
+
+const fmtGio = (g?: string) => (g ? String(g).slice(0, 5) : '');
+
+interface ReturnItem {
+  madc: string;
+  name: string;
+  soluong: number;
+  status: 'normal' | 'damaged';
+  description: string;
+  cost: string;
+  photoUri?: string;
+  photoUrl?: string;
+  uploading: boolean;
+}
 
 const XacNhanTraDungCu: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { invoiceId } = route.params || {};
+
+  const [loading, setLoading] = useState(true);
+  const [detail, setDetail] = useState<PhieuThueChiTiet | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [items, setItems] = useState<ReturnItem[]>([]);
 
-  // State for equipment items with sub-item statuses
-  const [equipmentList, setEquipmentList] = useState([
-    {
-      id: 1, name: 'Training Ball', qty: 3, icon: 'target', expanded: true,
-      items: [
-        { num: 1, status: 'normal' as 'normal' | 'damaged', description: '', cost: '' },
-        { num: 2, status: 'normal' as 'normal' | 'damaged', description: '', cost: '' },
-        { num: 3, status: 'normal' as 'normal' | 'damaged', description: '', cost: '' },
-      ],
-    },
-    {
-      id: 2, name: 'Team Bibs', qty: 10, icon: 'shield', expanded: false,
-      items: [
-        { num: 1, status: 'normal' as 'normal' | 'damaged', description: '', cost: '' },
-      ],
-    },
-  ]);
+  useEffect(() => {
+    const fetchDetail = async () => {
+      if (!invoiceId) {
+        setLoading(false);
+        return;
+      }
+      const data = await adminHoatDongService.getChiTietPhieuThue(invoiceId);
+      setDetail(data);
+      setItems(
+        (data?.ct_thuedungcu ?? []).map((dc) => ({
+          madc: dc.madc,
+          name: dc.dungcu?.loaidungcu?.tenloaidc || 'Dụng cụ',
+          soluong: dc.soluong,
+          status: 'normal' as const,
+          description: '',
+          cost: '',
+          uploading: false,
+        })),
+      );
+      setLoading(false);
+    };
+    fetchDetail();
+  }, [invoiceId]);
 
-  const toggleExpand = (equipId: number) => {
-    setEquipmentList(prev => prev.map(e =>
-      e.id === equipId ? { ...e, expanded: !e.expanded } : e
-    ));
+  const updateItem = (madc: string, patch: Partial<ReturnItem>) =>
+    setItems((prev) => prev.map((it) => (it.madc === madc ? { ...it, ...patch } : it)));
+
+  const setStatus = (madc: string, status: 'normal' | 'damaged') =>
+    updateItem(
+      madc,
+      status === 'normal'
+        ? { status, description: '', cost: '', photoUri: undefined, photoUrl: undefined }
+        : { status },
+    );
+
+  const pickDamagePhoto = (madc: string) => {
+    const doUpload = async (picker: () => Promise<any>) => {
+      const asset = await picker();
+      if (!asset) return;
+      updateItem(madc, { photoUri: asset.uri, uploading: true });
+      const result = await uploadImage('huhong', asset);
+      if (result.success) {
+        updateItem(madc, { photoUrl: result.url, uploading: false });
+      } else {
+        updateItem(madc, { uploading: false });
+        Alert.alert('Lỗi upload', result.error || 'Không thể tải ảnh lên.');
+      }
+    };
+    Alert.alert('Ảnh hư hỏng', 'Bạn muốn lấy ảnh từ đâu?', [
+      { text: 'Thư viện ảnh', onPress: () => doUpload(pickImageFromGallery) },
+      { text: 'Chụp ảnh', onPress: () => doUpload(pickImageFromCamera) },
+      { text: 'Hủy', style: 'cancel' },
+    ]);
   };
 
-  const setItemStatus = (equipId: number, itemNum: number, status: 'normal' | 'damaged') => {
-    setEquipmentList(prev => prev.map(e =>
-      e.id === equipId
-        ? { ...e, items: e.items.map(i => i.num === itemNum ? { ...i, status, description: status === 'normal' ? '' : i.description, cost: status === 'normal' ? '' : i.cost } : i) }
-        : e
-    ));
-  };
-
-  const setItemField = (equipId: number, itemNum: number, field: 'description' | 'cost', value: string) => {
-    setEquipmentList(prev => prev.map(e =>
-      e.id === equipId
-        ? { ...e, items: e.items.map(i => i.num === itemNum ? { ...i, [field]: value } : i) }
-        : e
-    ));
-  };
-
-  // Check if any item is damaged
-  const hasDamaged = equipmentList.some(e => e.items.some(i => i.status === 'damaged'));
-
-  // Calculate total damage cost
-  const totalDamageCost = equipmentList.reduce((sum, e) =>
-    sum + e.items.reduce((s, i) => s + (i.status === 'damaged' ? (parseInt(i.cost) || 0) : 0), 0), 0
+  const hasDamaged = items.some((i) => i.status === 'damaged');
+  const totalDamageCost = items.reduce(
+    (s, i) => s + (i.status === 'damaged' ? parseInt(i.cost, 10) || 0 : 0),
+    0,
   );
 
   const handleConfirm = async () => {
-    if (hasDamaged) {
-      // Navigate to ThanhToanPhatSinh
-      navigation.navigate('ThanhToanPhatSinh', { invoiceId });
-    } else {
-      // No damage - call API to confirm return
-      setSubmitting(true);
-      try {
-        const success = await adminHoatDongService.traDungCu(invoiceId);
-        if (success) {
-          Alert.alert(
-            'Thành công',
-            'Đã xác nhận trả dụng cụ thành công!',
-            [{ 
-              text: 'OK', 
-              onPress: () => navigation.navigate('InvoiceDetail', { 
-                invoiceId, 
-                flowType: 'COMPLETED',
-                hasEquipment: true, 
-                hasExtraFee: false 
-              }) 
-            }],
-          );
-        } else {
-          Alert.alert('Lỗi', 'Không thể xác nhận trả dụng cụ.');
-        }
-      } catch {
-        Alert.alert('Lỗi', 'Đã xảy ra lỗi khi xác nhận.');
-      } finally {
-        setSubmitting(false);
+    if (items.some((i) => i.uploading)) {
+      Alert.alert('Thông báo', 'Vui lòng đợi ảnh tải lên xong.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const payload = items.map((it) => ({
+        madc: it.madc,
+        ghichuhuhong: it.status === 'damaged' ? it.description || undefined : undefined,
+        tienphatsinh: it.status === 'damaged' ? parseInt(it.cost, 10) || 0 : 0,
+        anhhuhong: it.status === 'damaged' ? it.photoUrl : undefined,
+      }));
+      const res = await adminHoatDongService.traDungCu(invoiceId, payload);
+      if (!res.success) {
+        Alert.alert('Lỗi', 'Không thể xác nhận trả dụng cụ.');
+        return;
       }
+
+      if (totalDamageCost > 0) {
+        navigation.navigate('ThanhToanPhatSinh', {
+          invoiceId,
+          tongPhatSinh: totalDamageCost,
+          phatSinhItems: items
+            .filter((i) => i.status === 'damaged')
+            .map((i) => ({ label: i.name, value: parseInt(i.cost, 10) || 0 })),
+          customerName: detail?.khachhang?.hovaten || '',
+          customerPhone: detail?.khachhang?.sdt || '',
+        });
+      } else {
+        Alert.alert('Thành công', 'Đã xác nhận trả dụng cụ thành công!', [
+          {
+            text: 'OK',
+            onPress: () =>
+              navigation.navigate('InvoiceDetail', {
+                invoiceId,
+                flowType: 'COMPLETED',
+                hasEquipment: true,
+                hasExtraFee: false,
+                returnToActivityOnBack: true,
+              }),
+          },
+        ]);
+      }
+    } catch {
+      Alert.alert('Lỗi', 'Đã xảy ra lỗi khi xác nhận.');
+    } finally {
+      setSubmitting(false);
     }
   };
+
+  const ctSan = detail?.ct_thuesan?.[0];
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <Icon name="chevron-left" size={24} color="white" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>XÁC NHẬN TRẢ DỤNG CỤ</Text>
+          <View style={{ width: 40 }} />
+        </View>
+        <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -117,13 +185,17 @@ const XacNhanTraDungCu: React.FC = () => {
 
         {/* 1. Booking Card */}
         <View style={styles.bookingCard}>
-          <Text style={styles.orderId}>MÃ ĐƠN {invoiceId || '#88219'}</Text>
+          <Text style={styles.orderId}>MÃ ĐƠN {detail?.maphieuthue || invoiceId}</Text>
           <View style={styles.dateTimeRow}>
             <Icon name="calendar" size={16} color="#59A2FF" />
-            <Text style={styles.dateTimeText}>12/10/2023</Text>
+            <Text style={styles.dateTimeText}>
+              {detail?.ngaylap ? new Date(detail.ngaylap).toLocaleDateString('vi-VN') : '—'}
+            </Text>
             <View style={{ width: 20 }} />
             <Icon name="clock" size={16} color="#59A2FF" />
-            <Text style={styles.dateTimeText}>18:00 - 19:30</Text>
+            <Text style={styles.dateTimeText}>
+              {ctSan ? `${fmtGio(ctSan.giobd)} - ${fmtGio(ctSan.giokt)}` : '—'}
+            </Text>
           </View>
         </View>
 
@@ -131,52 +203,52 @@ const XacNhanTraDungCu: React.FC = () => {
         <View style={styles.sectionWrapper}>
           <Text style={styles.sectionLabel}>DANH SÁCH DỤNG CỤ</Text>
 
-          {equipmentList.map((equip) => (
-            <View key={equip.id} style={styles.equipCard}>
-              {/* Equipment Header */}
-              <TouchableOpacity style={styles.equipHeader} onPress={() => toggleExpand(equip.id)}>
-                <View style={styles.equipIconBg}>
-                  <Icon name={equip.icon} size={20} color="#59A2FF" />
+          {items.length === 0 ? (
+            <View style={styles.equipCard}>
+              <Text style={styles.emptyText}>Không có dụng cụ trong phiếu này.</Text>
+            </View>
+          ) : (
+            items.map((it) => (
+              <View key={it.madc} style={styles.equipCard}>
+                {/* Equipment Header */}
+                <View style={styles.equipHeader}>
+                  <View style={styles.equipIconBg}>
+                    <Icon name="target" size={20} color="#59A2FF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.equipName}>{it.name}</Text>
+                    <Text style={styles.equipQty}>
+                      Số lượng: {it.soluong} · Mã: {it.madc}
+                    </Text>
+                  </View>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.equipName}>{equip.name}</Text>
-                  <Text style={styles.equipQty}>Số lượng: {equip.qty}</Text>
-                </View>
-                <Icon name={equip.expanded ? 'chevron-up' : 'chevron-down'} size={20} color="#717783" />
-              </TouchableOpacity>
 
-              {/* Sub-items */}
-              {equip.expanded && equip.items.map((sub) => (
-                <View key={sub.num} style={styles.subItemContainer}>
-                  {/* Status toggle */}
+                {/* Status toggle */}
+                <View style={styles.subItemContainer}>
                   <View style={styles.subItemHeader}>
-                    <Text style={styles.subItemNum}>#{sub.num}</Text>
+                    <Text style={styles.subItemNum}>Tình trạng</Text>
                     <View style={styles.statusToggle}>
                       <TouchableOpacity
-                        style={[styles.statusBtn, sub.status === 'normal' && styles.statusBtnNormalActive]}
-                        onPress={() => setItemStatus(equip.id, sub.num, 'normal')}
+                        style={[styles.statusBtn, it.status === 'normal' && styles.statusBtnNormalActive]}
+                        onPress={() => setStatus(it.madc, 'normal')}
                       >
-                        <Text style={[styles.statusBtnText, sub.status === 'normal' && styles.statusBtnTextNormalActive]}>Bình thường</Text>
+                        <Text style={[styles.statusBtnText, it.status === 'normal' && styles.statusBtnTextNormalActive]}>
+                          Bình thường
+                        </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        style={[styles.statusBtn, sub.status === 'damaged' && styles.statusBtnDamagedActive]}
-                        onPress={() => setItemStatus(equip.id, sub.num, 'damaged')}
+                        style={[styles.statusBtn, it.status === 'damaged' && styles.statusBtnDamagedActive]}
+                        onPress={() => setStatus(it.madc, 'damaged')}
                       >
-                        <Text style={[styles.statusBtnText, sub.status === 'damaged' && styles.statusBtnTextDamagedActive]}>Hư hỏng</Text>
+                        <Text style={[styles.statusBtnText, it.status === 'damaged' && styles.statusBtnTextDamagedActive]}>
+                          Hư hỏng
+                        </Text>
                       </TouchableOpacity>
                     </View>
                   </View>
 
-                  {/* Normal: Photo upload */}
-                  {sub.status === 'normal' && (
-                    <TouchableOpacity style={styles.imgUploadNormal}>
-                      <Icon name="camera" size={18} color="#717783" />
-                      <Text style={styles.imgUploadNormalText}>Ảnh xác nhận</Text>
-                    </TouchableOpacity>
-                  )}
-
                   {/* Damaged: Detail fields */}
-                  {sub.status === 'damaged' && (
+                  {it.status === 'damaged' && (
                     <View style={styles.damagedFields}>
                       <View style={styles.fieldGroup}>
                         <Text style={styles.fieldLabel}>Miêu tả chi tiết hư hỏng</Text>
@@ -186,8 +258,8 @@ const XacNhanTraDungCu: React.FC = () => {
                             placeholder="Nhập mô tả..."
                             placeholderTextColor="#6B7280"
                             multiline
-                            value={sub.description}
-                            onChangeText={(v) => setItemField(equip.id, sub.num, 'description', v)}
+                            value={it.description}
+                            onChangeText={(v) => updateItem(it.madc, { description: v })}
                           />
                         </View>
                       </View>
@@ -199,77 +271,93 @@ const XacNhanTraDungCu: React.FC = () => {
                             placeholder="0"
                             placeholderTextColor="#6B7280"
                             keyboardType="numeric"
-                            value={sub.cost}
-                            onChangeText={(v) => setItemField(equip.id, sub.num, 'cost', v)}
+                            value={it.cost}
+                            onChangeText={(v) => updateItem(it.madc, { cost: v.replace(/[^0-9]/g, '') })}
                           />
                         </View>
                       </View>
-                      <TouchableOpacity style={styles.imgUploadDamaged}>
-                        <Icon name="camera" size={18} color="white" />
-                        <Text style={styles.imgUploadDamagedText}>Ảnh xác nhận hư hỏng</Text>
+                      <TouchableOpacity style={styles.imgUploadDamaged} onPress={() => pickDamagePhoto(it.madc)}>
+                        {it.photoUri || it.photoUrl ? (
+                          <>
+                            <Image source={{ uri: it.photoUrl || it.photoUri }} style={styles.damagePreview} resizeMode="cover" />
+                            {it.uploading ? (
+                              <View style={styles.damageOverlay}>
+                                <ActivityIndicator color="#fff" />
+                              </View>
+                            ) : (
+                              <View style={styles.damageBadge}>
+                                <Icon name="check" size={14} color="white" />
+                              </View>
+                            )}
+                          </>
+                        ) : (
+                          <View style={styles.damageUploadInner}>
+                            <Icon name="camera" size={18} color="white" />
+                            <Text style={styles.imgUploadDamagedText}>Ảnh xác nhận hư hỏng</Text>
+                          </View>
+                        )}
                       </TouchableOpacity>
                     </View>
                   )}
                 </View>
-              ))}
-            </View>
-          ))}
+              </View>
+            ))
+          )}
         </View>
 
-        {/* 3. Staff */}
-        <View style={styles.sectionWrapper}>
-          <Text style={styles.sectionLabel}>NHÂN VIÊN TRỰC CA</Text>
-          <View style={styles.staffCard}>
-            <View style={styles.staffAvatar}><Icon name="user" size={24} color="#59A2FF" /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.staffName}>Nguyễn Văn A</Text>
-              <Text style={styles.staffRole}>Nhân viên</Text>
-            </View>
-            <TouchableOpacity style={styles.phoneBtn}><Icon name="phone" size={18} color="white" /></TouchableOpacity>
-          </View>
-        </View>
-
-        {/* 4. Renter Info */}
+        {/* 3. Renter Info */}
         <View style={styles.sectionWrapper}>
           <Text style={styles.sectionLabel}>THÔNG TIN NGƯỜI THUÊ</Text>
           <View style={styles.renterCard}>
             <View style={styles.renterRow}>
               <Text style={styles.renterLabel}>Họ và tên</Text>
-              <Text style={styles.renterValue}>Trần Thị B</Text>
+              <Text style={styles.renterValue}>{detail?.khachhang?.hovaten || '—'}</Text>
             </View>
             <View style={styles.renterDivider} />
             <View style={styles.renterRow}>
               <Text style={styles.renterLabel}>Số điện thoại</Text>
-              <Text style={styles.renterValue}>079192038475</Text>
+              <Text style={styles.renterValue}>{detail?.khachhang?.sdt || '—'}</Text>
             </View>
           </View>
         </View>
 
-        {/* 5. ID Photos */}
+        {/* 4. ID Photos (read-only) */}
         <View style={styles.sectionWrapper}>
           <Text style={styles.sectionLabel}>ẢNH CCCD/CMND</Text>
           <View style={styles.idPhotosRow}>
             <View style={styles.idPhotoWrapper}>
-              <View style={styles.idPhotoBox}><Icon name="image" size={32} color="#94A3B8" /></View>
+              <View style={styles.idPhotoBox}>
+                {detail?.anhcccdmattruoc ? (
+                  <Image source={{ uri: detail.anhcccdmattruoc }} style={styles.idPhotoImg} resizeMode="cover" />
+                ) : (
+                  <Icon name="image" size={32} color="#94A3B8" />
+                )}
+              </View>
               <Text style={styles.idPhotoLabel}>Mặt trước</Text>
             </View>
             <View style={styles.idPhotoWrapper}>
-              <View style={styles.idPhotoBox}><Icon name="image" size={32} color="#94A3B8" /></View>
+              <View style={styles.idPhotoBox}>
+                {detail?.anhcccdmatsau ? (
+                  <Image source={{ uri: detail.anhcccdmatsau }} style={styles.idPhotoImg} resizeMode="cover" />
+                ) : (
+                  <Icon name="image" size={32} color="#94A3B8" />
+                )}
+              </View>
               <Text style={styles.idPhotoLabel}>Mặt sau</Text>
             </View>
           </View>
         </View>
 
-        {/* 6. Total Card */}
+        {/* 5. Total Card */}
         <View style={styles.totalCard}>
           <View style={styles.totalRow}>
             <Text style={styles.totalRowLabel}>Phí phát sinh</Text>
-            <Text style={styles.totalRowValue}>{totalDamageCost > 0 ? totalDamageCost.toLocaleString() + 'đ' : '0đ'}</Text>
+            <Text style={styles.totalRowValue}>{totalDamageCost.toLocaleString('vi-VN')}đ</Text>
           </View>
           <View style={styles.totalDivider} />
           <View style={styles.totalRow}>
             <Text style={styles.totalRowLabel}>Tổng tiền</Text>
-            <Text style={styles.grandTotalValue}>{totalDamageCost > 0 ? totalDamageCost.toLocaleString() + 'đ' : '0đ'}</Text>
+            <Text style={styles.grandTotalValue}>{totalDamageCost.toLocaleString('vi-VN')}đ</Text>
           </View>
         </View>
 
@@ -277,10 +365,19 @@ const XacNhanTraDungCu: React.FC = () => {
 
       {/* Footer */}
       <View style={styles.bottomBtnContainer}>
-        <TouchableOpacity style={styles.confirmBtn} activeOpacity={0.8} onPress={handleConfirm}>
-          <Text style={styles.confirmBtnText}>
-            {hasDamaged ? 'THANH TOÁN PHÁT SINH' : 'XÁC NHẬN TRẢ DỤNG CỤ'}
-          </Text>
+        <TouchableOpacity
+          style={[styles.confirmBtn, submitting && { opacity: 0.6 }]}
+          activeOpacity={0.8}
+          onPress={handleConfirm}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <Text style={styles.confirmBtnText}>
+              {hasDamaged ? 'XÁC NHẬN & THANH TOÁN PHÁT SINH' : 'XÁC NHẬN TRẢ DỤNG CỤ'}
+            </Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -307,6 +404,7 @@ const styles = StyleSheet.create({
   equipIconBg: { width: 44, height: 44, backgroundColor: '#F2F3FB', borderRadius: 8, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   equipName: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#191C21' },
   equipQty: { fontSize: 12, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#717783', marginTop: 2 },
+  emptyText: { fontSize: 14, fontFamily: 'Plus Jakarta Sans', color: '#717783', textAlign: 'center' },
 
   subItemContainer: { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#ECEDF6' },
   subItemHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
@@ -319,9 +417,6 @@ const styles = StyleSheet.create({
   statusBtnTextNormalActive: { color: '#59A2FF' },
   statusBtnTextDamagedActive: { color: 'white' },
 
-  imgUploadNormal: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', borderRadius: 8, borderWidth: 1, borderColor: '#D1D5DB', padding: 12, gap: 8 },
-  imgUploadNormalText: { fontSize: 12, fontFamily: 'Plus Jakarta Sans', fontWeight: '400', color: '#717783' },
-
   damagedFields: { gap: 12 },
   fieldGroup: { gap: 6 },
   fieldLabel: { fontSize: 12, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#414752' },
@@ -329,14 +424,12 @@ const styles = StyleSheet.create({
   textareaInput: { fontSize: 14, fontFamily: 'Plus Jakarta Sans', color: '#191C21', padding: 0 },
   costInputBox: { backgroundColor: 'white', borderRadius: 8, borderWidth: 1, borderColor: '#D1D5DB', padding: 12 },
   costInput: { fontSize: 14, fontFamily: 'Plus Jakarta Sans', color: '#191C21', padding: 0 },
-  imgUploadDamaged: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#BA1A1A', borderRadius: 8, padding: 12, gap: 8, justifyContent: 'center' },
+  imgUploadDamaged: { height: 120, backgroundColor: '#BA1A1A', borderRadius: 8, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
+  damageUploadInner: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' },
   imgUploadDamagedText: { fontSize: 12, fontFamily: 'Plus Jakarta Sans', fontWeight: '400', color: 'white' },
-
-  staffCard: { backgroundColor: 'white', borderRadius: 12, padding: 16, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#D1D5DB' },
-  staffAvatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#E0E2EA', justifyContent: 'center', alignItems: 'center', marginRight: 12 },
-  staffName: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#191C21' },
-  staffRole: { fontSize: 12, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#717783', marginTop: 2 },
-  phoneBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#59A2FF', justifyContent: 'center', alignItems: 'center' },
+  damagePreview: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  damageOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
+  damageBadge: { position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: '#22C55E', justifyContent: 'center', alignItems: 'center' },
 
   renterCard: { backgroundColor: 'white', borderRadius: 12, padding: 16, borderWidth: 1, borderColor: '#D1D5DB' },
   renterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -346,7 +439,8 @@ const styles = StyleSheet.create({
 
   idPhotosRow: { flexDirection: 'row', gap: 16 },
   idPhotoWrapper: { flex: 1, alignItems: 'center', gap: 6 },
-  idPhotoBox: { width: '100%', height: 100, backgroundColor: '#F2F3FB', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  idPhotoBox: { width: '100%', height: 100, backgroundColor: '#F2F3FB', borderRadius: 12, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
+  idPhotoImg: { width: '100%', height: '100%' },
   idPhotoLabel: { fontSize: 12, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#717783' },
 
   totalCard: { backgroundColor: 'white', borderRadius: 12, padding: 20, borderWidth: 1, borderColor: '#D1D5DB' },
@@ -360,7 +454,7 @@ const styles = StyleSheet.create({
   confirmBtn: { backgroundColor: '#005FAF', borderRadius: 9999, height: 56, justifyContent: 'center', alignItems: 'center' },
   confirmBtnText: {
     color: 'white',
-    fontSize: 20,
+    fontSize: 18,
     fontFamily: 'Lexend',
     fontWeight: '600',
     textTransform: 'uppercase',

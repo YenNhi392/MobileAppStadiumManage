@@ -131,7 +131,7 @@ export async function getHoaDonDetail(maphieuthue: string) {
       macs,
       coso (tencs, diachi, hotline),
       ct_thuesan (masan, giobd, giokt, thanhtien, san (tensan, dongiathuesan, loaithethao (tenloaithethao))),
-      ct_thuedungcu (madc, dongiachothue, sotienthechan, dungcu (loaidungcu (tenloaidc)))
+      ct_thuedungcu (madc, dongiachothue, soluong, dungcu (loaidungcu (tenloaidc)))
     `,
     )
     .eq('maphieuthue', maphieuthue)
