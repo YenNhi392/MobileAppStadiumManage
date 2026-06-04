@@ -12,53 +12,73 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
   ScrollView,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
+import { staffBookingService, KhachHangLite } from '../../services/staff/booking.service';
+import { getAuthSession } from '../../services/auth-session';
 
 export default function StaffTaoDonMoi() {
   const navigation = useNavigation<any>();
-  const [phone, setPhone] = useState('');
+  const [query, setQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  const [customer, setCustomer] = useState<{ id: string; name: string; phone: string } | null>(null);
+  const [results, setResults] = useState<KhachHangLite[]>([]);
+  const [selected, setSelected] = useState<KhachHangLite | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
-  const [isSelected, setIsSelected] = useState(false);
 
-  const recentContacts = [
-    { id: '1', name: 'Anh Tuấn', initial: 'A' },
-    { id: '2', name: 'Beo Binh', initial: 'B' },
-  ];
+  // Nhập toàn số (>=9 ký tự) coi như SĐT -> cho phép tạo khách vãng lai mới
+  const isPhone = /^\d{9,11}$/.test(query.trim());
 
-  // Giả lập API tìm kiếm khách hàng
+  // Tìm khách theo SĐT hoặc tên (debounce)
   useEffect(() => {
-    if (phone.length >= 10) {
+    const q = query.trim();
+    setSelected(null);
+    if (q.length >= 2) {
       setIsSearching(true);
-      const timer = setTimeout(() => {
-        // Mock data: số 0946083045 hoặc 0123456789 sẽ ra khách hàng đã tồn tại
-        if (phone === '0946083045' || phone === '0123456789') {
-          setCustomer({ id: 'KH001', name: 'Nguyễn Văn A', phone: phone });
-          setIsSelected(true); // Tự động chọn nếu tìm thấy
-        } else {
-          setCustomer(null);
-          setIsSelected(false);
+      const timer = setTimeout(async () => {
+        try {
+          const list = await staffBookingService.searchCustomers(q);
+          setResults(list);
+          // Khớp đúng 1 khách -> tự chọn cho nhanh
+          if (list.length === 1) setSelected(list[0]);
+        } catch {
+          setResults([]);
+        } finally {
+          setHasSearched(true);
+          setIsSearching(false);
         }
-        setHasSearched(true);
-        setIsSearching(false);
-      }, 600);
+      }, 400);
       return () => clearTimeout(timer);
     } else {
+      setResults([]);
       setHasSearched(false);
-      setCustomer(null);
-      setIsSelected(false);
     }
-  }, [phone]);
+  }, [query]);
 
   const handleContinue = () => {
-    navigation.navigate('StaffBookingScreen', {
-      phone,
-      customerName: customer?.name || '',
-      macs: 'CS01', // TODO: Cập nhật mã cơ sở nếu cần
-    });
+    const macs = getAuthSession().macs || '';
+    if (selected) {
+      navigation.navigate('StaffBookingScreen', {
+        phone: selected.sdt || '',
+        customerName: selected.hovaten || '',
+        macs,
+      });
+      return;
+    }
+    if (isPhone) {
+      // Khách chưa tồn tại: tạo vãng lai, nhập tên ở bước sau
+      navigation.navigate('StaffBookingScreen', {
+        phone: query.trim(),
+        customerName: '',
+        macs,
+      });
+      return;
+    }
+    Alert.alert(
+      'Chưa chọn khách',
+      'Chọn một khách hàng trong danh sách, hoặc nhập số điện thoại hợp lệ để tạo khách mới.',
+    );
   };
 
   return (
@@ -82,77 +102,72 @@ export default function StaffTaoDonMoi() {
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-            
+
             <Text style={styles.descriptionText}>
-              Nhập số điện thoại khách hàng. Vui lòng nhập số điện thoại để tìm kiếm hoặc tạo mới khách hàng.
+              Nhập tên hoặc số điện thoại để tìm khách hàng. Nếu chưa có, nhập số điện thoại rồi nhấn "Tiếp tục" để tạo khách mới.
             </Text>
 
-            {/* Input số điện thoại */}
+            {/* Ô tìm kiếm (tên hoặc SĐT) */}
             <View style={styles.searchContainer}>
-              <View style={[styles.inputWrapper, hasSearched && !customer && styles.inputWrapperError]}>
-                <View style={styles.countryCode}>
-                  <Text style={styles.countryCodeText}>+84</Text>
-                  <Icon name="chevron-down" size={16} color="#6B7280" />
-                </View>
+              <View style={styles.inputWrapper}>
+                <Icon name="search" size={18} color="#9CA3AF" style={{ marginRight: 8 }} />
                 <TextInput
                   style={styles.input}
-                  placeholder="Nhập số điện thoại..."
+                  placeholder="Nhập tên hoặc số điện thoại..."
                   placeholderTextColor="#9CA3AF"
-                  keyboardType="phone-pad"
-                  maxLength={11}
-                  value={phone}
-                  onChangeText={setPhone}
+                  value={query}
+                  onChangeText={setQuery}
+                  maxLength={50}
                 />
                 {isSearching && <ActivityIndicator size="small" color="#008BFF" />}
-                {phone.length > 0 && !isSearching && (
-                  <TouchableOpacity onPress={() => setPhone('')}>
+                {query.length > 0 && !isSearching && (
+                  <TouchableOpacity onPress={() => setQuery('')}>
                     <Icon name="x-circle" size={18} color="#9CA3AF" />
                   </TouchableOpacity>
                 )}
               </View>
-
-              {/* Thông báo chưa tồn tại */}
-              {hasSearched && !customer && !isSearching && (
-                <Text style={styles.errorText}>Không tìm thấy khách hàng</Text>
-              )}
             </View>
 
-            {/* Thẻ khách hàng nếu tìm thấy */}
-            {customer && !isSearching && (
-              <TouchableOpacity
-                style={[styles.customerCard, isSelected && styles.customerCardSelected]}
-                activeOpacity={0.7}
-                onPress={() => setIsSelected(!isSelected)}
-              >
-                <View style={styles.customerAvatar}>
-                  <Icon name="user" size={24} color="#008BFF" />
-                </View>
-                <View style={styles.customerInfo}>
-                  <Text style={styles.customerName}>{customer.name}</Text>
-                  <Text style={styles.customerPhone}>{customer.phone}</Text>
-                </View>
-                {isSelected && (
-                  <View style={styles.checkboxSelected}>
-                    <Icon name="check" size={20} color="#008BFF" />
+            {/* Danh sách kết quả */}
+            {results.map(kh => {
+              const isActive = selected?.makh === kh.makh;
+              return (
+                <TouchableOpacity
+                  key={kh.makh}
+                  style={[styles.customerCard, isActive && styles.customerCardSelected]}
+                  activeOpacity={0.7}
+                  onPress={() => setSelected(isActive ? null : kh)}
+                >
+                  <View style={styles.customerAvatar}>
+                    <Icon name="user" size={24} color="#008BFF" />
                   </View>
-                )}
-              </TouchableOpacity>
-            )}
+                  <View style={styles.customerInfo}>
+                    <Text style={styles.customerName}>{kh.hovaten || '(Chưa có tên)'}</Text>
+                    <Text style={styles.customerPhone}>{kh.sdt || '—'}</Text>
+                  </View>
+                  {isActive && (
+                    <View style={styles.checkboxSelected}>
+                      <Icon name="check" size={20} color="#008BFF" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
 
-            {/* Danh sách khách hàng gần đây */}
-            {!customer && phone.length === 0 && (
-              <View style={styles.recentSection}>
-                <Text style={styles.recentTitle}>GẦN ĐÂY</Text>
-                <View style={styles.recentChips}>
-                  {recentContacts.map(contact => (
-                    <TouchableOpacity key={contact.id} style={styles.recentChip}>
-                      <View style={styles.recentAvatar}>
-                        <Text style={styles.recentAvatarText}>{contact.initial}</Text>
-                      </View>
-                      <Text style={styles.recentName}>{contact.name}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
+            {/* Không tìm thấy */}
+            {hasSearched && !isSearching && results.length === 0 && (
+              <View style={styles.emptyBox}>
+                <Icon name="user-x" size={28} color="#C1C6D4" />
+                <Text style={styles.emptyText}>Không tìm thấy khách hàng</Text>
+                {isPhone ? (
+                  <Text style={styles.emptyHint}>
+                    Nhấn "Tiếp tục" để tạo khách mới với SĐT {query.trim()}.
+                  </Text>
+                ) : (
+                  <Text style={styles.emptyHint}>
+                    Nhập số điện thoại để tạo khách mới.
+                  </Text>
+                )}
               </View>
             )}
 
@@ -163,8 +178,9 @@ export default function StaffTaoDonMoi() {
       {/* Bottom Button */}
       <View style={styles.footer}>
         <TouchableOpacity
-          style={styles.continueButton}
+          style={[styles.continueButton, !selected && !isPhone && styles.continueButtonDisabled]}
           onPress={handleContinue}
+          disabled={!selected && !isPhone}
         >
           <Text style={styles.continueButtonText}>TIẾP TỤC</Text>
         </TouchableOpacity>
@@ -211,18 +227,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 52,
   },
-  inputWrapperError: { borderColor: '#EF4444' },
-  countryCode: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRightWidth: 1,
-    borderRightColor: '#D1D5DB',
-    paddingRight: 8,
-    marginRight: 8,
-  },
-  countryCodeText: { fontSize: 16, color: '#374151', marginRight: 4, fontWeight: '500' },
   input: { flex: 1, fontSize: 16, color: '#1F2937', paddingVertical: 0 },
-  errorText: { color: '#EF4444', fontSize: 13, marginTop: 8, fontWeight: '500' },
   customerCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -231,7 +236,7 @@ const styles = StyleSheet.create({
     borderColor: '#E5E7EB',
     borderRadius: 12,
     padding: 16,
-    marginBottom: 20,
+    marginBottom: 12,
   },
   customerCardSelected: { borderColor: '#008BFF', backgroundColor: '#EFF6FF' },
   customerAvatar: {
@@ -247,28 +252,9 @@ const styles = StyleSheet.create({
   customerName: { fontSize: 16, fontWeight: '700', color: '#1A1C1E', marginBottom: 4 },
   customerPhone: { fontSize: 14, color: '#6B7280' },
   checkboxSelected: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  recentSection: { marginTop: 10 },
-  recentTitle: { fontSize: 12, fontWeight: '600', color: '#9CA3AF', marginBottom: 16 },
-  recentChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  recentChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F3F4F6',
-    padding: 8,
-    paddingRight: 16,
-    borderRadius: 20,
-  },
-  recentAvatar: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#59A2FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-  },
-  recentAvatarText: { color: '#FFF', fontSize: 12, fontWeight: '700' },
-  recentName: { fontSize: 14, color: '#374151', fontWeight: '500' },
+  emptyBox: { alignItems: 'center', marginTop: 24, gap: 8 },
+  emptyText: { fontSize: 15, fontWeight: '600', color: '#717783', fontFamily: 'Lexend' },
+  emptyHint: { fontSize: 13, color: '#9CA3AF', textAlign: 'center', fontFamily: 'Lexend', paddingHorizontal: 20 },
   footer: { padding: 20, backgroundColor: '#FFF', borderTopWidth: 1, borderTopColor: '#F3F4F6' },
   continueButton: {
     backgroundColor: '#005FAF',
@@ -277,11 +263,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  continueButtonText: { 
-    color: '#FFFFFF', 
-    fontSize: 20, 
-    fontWeight: '600', 
-    fontFamily: 'Lexend', 
-    textTransform: 'uppercase' 
+  continueButtonDisabled: { backgroundColor: '#A1A1AA' },
+  continueButtonText: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '600',
+    fontFamily: 'Lexend',
+    textTransform: 'uppercase'
   },
 });

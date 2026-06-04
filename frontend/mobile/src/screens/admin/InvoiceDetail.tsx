@@ -177,6 +177,12 @@ const InvoiceDetail: React.FC = () => {
                     {detail?.coso?.diachi || 'Địa chỉ cơ sở'}
                   </Text>
                 </View>
+                <View style={styles.addressRow}>
+                  <Icon name="user" size={14} color="#5A5C5C" />
+                  <Text style={styles.addressText}>
+                    Khách: {detail?.khachhang?.hovaten || 'Khách lẻ'}
+                  </Text>
+                </View>
               </View>
               <TouchableOpacity style={styles.blueIconCircle}>
                 <Icon name="user" size={20} color="#59A2FF" />

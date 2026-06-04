@@ -180,6 +180,12 @@ const AdminInvoiceDetail: React.FC = () => {
                     {String(hd?.ngaylap ?? '').slice(0, 10) || '—'}
                   </Text>
                 </View>
+                <View style={styles.addressRow}>
+                  <Icon name="user" size={14} color="#5A5C5C" />
+                  <Text style={styles.addressText}>
+                    Khách: {hd?.khachhang?.hovaten || 'Khách lẻ'}
+                  </Text>
+                </View>
               </View>
               <TouchableOpacity style={styles.blueIconCircle}>
                 <Icon name="user" size={20} color="#59A2FF" />

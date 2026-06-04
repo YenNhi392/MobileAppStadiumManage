@@ -72,6 +72,10 @@ export function CustomerTransactionSuccessScreen() {
                 </Text>
               </View>
               <Text style={styles.successTitle}>Đặt lịch thành công</Text>
+              <Text style={styles.successSubtitle}>
+                Cảm ơn bạn đã đặt sân! Chúc bạn có những giờ vận động thật vui,
+                khỏe khoắn và tràn đầy năng lượng.
+              </Text>
             </View>
 
             {/* Action Buttons */}
