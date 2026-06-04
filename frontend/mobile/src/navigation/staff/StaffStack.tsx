@@ -20,6 +20,7 @@ import { StaffTransactionScreen } from '../../screens/staff/StaffTransactionScre
 import { StaffTransactionSuccessScreen } from '../../screens/staff/StaffTransactionSuccessScreen';
 import { StaffWaitingConfirmBookingDetailScreen } from '../../screens/staff/StaffWaitingConfirmBookingDetailScreen';
 import StaffInvoiceList from '../../screens/staff/StaffInvoiceList';
+import StaffDailyActivity from '../../screens/staff/StaffDailyActivity';
 // Màn quản lý dùng chung với admin (API tự scope theo cơ sở của tài khoản)
 import CourtAdd from '../../screens/admin/CourtAdd';
 import CourtChange from '../../screens/admin/CourtChange';
@@ -52,6 +53,7 @@ export type StaffStackParamList = {
   StaffTransaction: undefined;
   StaffTransactionSuccess: undefined;
   StaffWaitingConfirmBookingDetail: undefined;
+  StaffDailyActivity: undefined;
 };
 
 const Stack = createNativeStackNavigator<StaffStackParamList>();
@@ -83,7 +85,7 @@ const StaffStack = () => {
       <Stack.Screen name="StaffTransaction" component={StaffTransactionScreen}/>
       <Stack.Screen name="StaffTransactionSuccess" component={StaffTransactionSuccessScreen}/>
       <Stack.Screen name="StaffWaitingConfirmBookingDetail" component={StaffWaitingConfirmBookingDetailScreen}/>
-
+      <Stack.Screen name="StaffDailyActivity" component={StaffDailyActivity}/>
     </Stack.Navigator>
   );
 };
