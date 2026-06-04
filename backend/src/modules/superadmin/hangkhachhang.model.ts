@@ -23,11 +23,25 @@ export const hangKhachHangModel = {
     return { data, error };
   },
 
-  // Thêm hạng mới
+  // Thêm hạng mới (tự sinh mã hạng HTVxxx nếu chưa truyền)
   createHang: async (hangData: any) => {
+    const payload = { ...hangData };
+
+    if (!payload.mahtv) {
+      const { data: all } = await supabase
+        .from("hangkhachhang")
+        .select("mahtv");
+      let max = 0;
+      for (const r of all ?? []) {
+        const m = String(r.mahtv).match(/(\d+)\s*$/);
+        if (m) max = Math.max(max, parseInt(m[1], 10));
+      }
+      payload.mahtv = `HTV${String(max + 1).padStart(3, "0")}`;
+    }
+
     const { data, error } = await supabase
       .from("hangkhachhang")
-      .insert([hangData])
+      .insert([payload])
       .select();
     return { data, error };
   },

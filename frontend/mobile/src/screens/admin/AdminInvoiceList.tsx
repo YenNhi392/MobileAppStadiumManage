@@ -1,45 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   TextInput,
-  Platform,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { adminDoanhThuService, HoaDonItem } from '../../services/admin/doanhthu.service';
 
-// Mock data cho danh sách hóa đơn
-const MOCK_INVOICES = [
-  { id: 'INV-2024-001', date: '14/05/2024', amount: '450.000 VND', status: 'completed', statusText: 'Hoàn thành', statusColor: '#D4EDDA', statusTextColor: '#155724' },
-  { id: 'INV-2024-002', date: '12/05/2024', amount: '250.000 VND', status: 'completed', statusText: 'Hoàn thành', statusColor: '#D4EDDA', statusTextColor: '#155724' },
-  { id: 'INV-2024-003', date: '11/05/2024', amount: '2.400.000 VND', status: 'completed', statusText: 'Hoàn thành', statusColor: '#D4EDDA', statusTextColor: '#155724' },
-  { id: 'INV-2024-004', date: '10/05/2024', amount: '180.000 VND', status: 'pending', statusText: 'Chờ xác nhận', statusColor: '#FFF3CD', statusTextColor: '#856404' },
-  { id: 'INV-2024-005', date: '09/05/2024', amount: '600.000 VND', status: 'completed', statusText: 'Hoàn thành', statusColor: '#D4EDDA', statusTextColor: '#155724' },
-  { id: 'INV-2024-006', date: '08/05/2024', amount: '320.000 VND', status: 'cancelled', statusText: 'Đã hủy', statusColor: '#F8D7DA', statusTextColor: '#721C24' },
-  { id: 'INV-2024-007', date: '07/05/2024', amount: '150.000 VND', status: 'completed', statusText: 'Hoàn thành', statusColor: '#D4EDDA', statusTextColor: '#155724' },
-  { id: 'INV-2024-008', date: '06/05/2024', amount: '500.000 VND', status: 'completed', statusText: 'Hoàn thành', statusColor: '#D4EDDA', statusTextColor: '#155724' },
-  { id: 'INV-2024-009', date: '05/05/2024', amount: '275.000 VND', status: 'pending', statusText: 'Chờ xác nhận', statusColor: '#FFF3CD', statusTextColor: '#856404' },
-  { id: 'INV-2024-010', date: '04/05/2024', amount: '890.000 VND', status: 'completed', statusText: 'Hoàn thành', statusColor: '#D4EDDA', statusTextColor: '#155724' },
-];
+const formatVND = (n: number | null | undefined) => `${Number(n ?? 0).toLocaleString('vi-VN')} VND`;
+const formatDate = (s: string | null | undefined) =>
+  s ? new Date(s).toLocaleDateString('vi-VN') : '—';
+
+/** Map trạng thái phiếu thuê -> nhãn/màu + nhóm lọc */
+const statusInfo = (trangthai?: string) => {
+  const t = (trangthai ?? '').toLowerCase();
+  if (t.includes('hủy'))
+    return { text: trangthai || 'Đã hủy', color: '#F8D7DA', textColor: '#721C24', cat: 'Đã hủy' };
+  if (t.includes('hoàn thành') || (t.includes('thanh toán') && !t.includes('chưa')))
+    return { text: trangthai || 'Hoàn thành', color: '#D4EDDA', textColor: '#155724', cat: 'Hoàn thành' };
+  return { text: trangthai || 'Chờ xác nhận', color: '#FFF3CD', textColor: '#856404', cat: 'Chờ xác nhận' };
+};
 
 const AdminInvoiceList: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('Tất cả');
+  const [list, setList] = useState<HoaDonItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const filters = ['Tất cả', 'Hoàn thành', 'Chờ xác nhận', 'Đã hủy'];
 
-  const filteredInvoices = MOCK_INVOICES.filter(inv => {
-    const matchSearch = inv.id.toLowerCase().includes(search.toLowerCase());
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const data = await adminDoanhThuService.getHoaDon({});
+    setList(data);
+    setLoading(false);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [fetchData]),
+  );
+
+  const filteredInvoices = list.filter(inv => {
+    const matchSearch = (inv.maphieuthue ?? '').toLowerCase().includes(search.toLowerCase());
     if (activeFilter === 'Tất cả') return matchSearch;
-    return matchSearch && inv.statusText === activeFilter;
+    return matchSearch && statusInfo(inv.trangthai).cat === activeFilter;
   });
 
   return (
@@ -106,43 +121,48 @@ const AdminInvoiceList: React.FC = () => {
         </View>
 
         {/* Invoice List */}
-        <View style={styles.invoiceList}>
-          {filteredInvoices.map(invoice => (
-            <TouchableOpacity
-              key={invoice.id}
-              style={styles.invoiceCard}
-              onPress={() =>
-                navigation.navigate('InvoiceDetail', {
-                  invoiceId: invoice.id,
-                  flowType: 'COMPLETED',
-                  hasEquipment: true,
-                  hasExtraFee: false,
-                })
-              }
-            >
-              {/* Left: Icon + Info */}
-              <View style={styles.invoiceLeft}>
-                <View style={styles.invoiceIconBg}>
-                  <Icon name="file-text" size={22} color="#59A2FF" />
-                </View>
-                <View style={styles.invoiceInfo}>
-                  <Text style={styles.invoiceId}>{invoice.id}</Text>
-                  <Text style={styles.invoiceDate}>{invoice.date}</Text>
-                </View>
-              </View>
+        {loading ? (
+          <ActivityIndicator size="large" color="#59A2FF" style={{ marginTop: 40 }} />
+        ) : filteredInvoices.length === 0 ? (
+          <Text style={styles.emptyText}>Không có hóa đơn nào.</Text>
+        ) : (
+          <View style={styles.invoiceList}>
+            {filteredInvoices.map(invoice => {
+              const s = statusInfo(invoice.trangthai);
+              return (
+                <TouchableOpacity
+                  key={invoice.maphieuthue}
+                  style={styles.invoiceCard}
+                  onPress={() =>
+                    navigation.navigate('InvoiceDetail', {
+                      invoiceId: invoice.maphieuthue,
+                      flowType: 'COMPLETED',
+                    })
+                  }
+                >
+                  {/* Left: Icon + Info */}
+                  <View style={styles.invoiceLeft}>
+                    <View style={styles.invoiceIconBg}>
+                      <Icon name="file-text" size={22} color="#59A2FF" />
+                    </View>
+                    <View style={styles.invoiceInfo}>
+                      <Text style={styles.invoiceId}>{invoice.maphieuthue}</Text>
+                      <Text style={styles.invoiceDate}>{formatDate(invoice.ngaylap)}</Text>
+                    </View>
+                  </View>
 
-              {/* Right: Amount + Status */}
-              <View style={styles.invoiceRight}>
-                <Text style={styles.invoiceAmount}>{invoice.amount}</Text>
-                <View style={[styles.statusBadge, { backgroundColor: invoice.statusColor }]}>
-                  <Text style={[styles.statusText, { color: invoice.statusTextColor }]}>
-                    {invoice.statusText}
-                  </Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
+                  {/* Right: Amount + Status */}
+                  <View style={styles.invoiceRight}>
+                    <Text style={styles.invoiceAmount}>{formatVND(invoice.tongtienphieuthue)}</Text>
+                    <View style={[styles.statusBadge, { backgroundColor: s.color }]}>
+                      <Text style={[styles.statusText, { color: s.textColor }]}>{s.text}</Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
 
       </ScrollView>
     </View>
@@ -256,6 +276,13 @@ const styles = StyleSheet.create({
   summaryCount: {
     fontWeight: '700',
     color: '#191C21',
+  },
+  emptyText: {
+    textAlign: 'center',
+    marginTop: 40,
+    color: '#717783',
+    fontSize: 14,
+    fontFamily: 'Lexend',
   },
   invoiceList: {
     paddingHorizontal: 20,

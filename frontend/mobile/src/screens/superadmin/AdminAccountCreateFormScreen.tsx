@@ -4,7 +4,6 @@ import {
   Image,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   StatusBar,
@@ -18,11 +17,9 @@ import { facilityService } from '../../services/superadmin/facility.service'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
 import { SuperAdminFacility } from '../../types/superadmin'
 import { adminAccountService } from '../../services/superadmin/adminaccount.service'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 type Props = NativeStackScreenProps<SuperAdminStackParamList, 'AdminAccountCreate'>
-
-const androidStatusBarInset =
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
 
 export function AdminAccountCreateFormScreen({ navigation, route }: Props) {
   const isEditMode = route.params?.mode === 'edit'
@@ -207,16 +204,8 @@ export function AdminAccountCreateFormScreen({ navigation, route }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable style={styles.backButton} onPress={handleBack} hitSlop={12}>
-          <Icon name="arrow-left" size={22} color="white" />
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          {isEditMode ? 'CHỈNH SỬA TÀI KHOẢN' : 'THÊM TÀI KHOẢN'}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title={isEditMode ? 'CHỈNH SỬA TÀI KHOẢN' : 'THÊM TÀI KHOẢN'} />
 
       <ScrollView contentContainerStyle={styles.content} decelerationRate="normal">
         <Pressable style={styles.uploadBox}>
@@ -287,7 +276,7 @@ export function AdminAccountCreateFormScreen({ navigation, route }: Props) {
           <Text style={styles.cancelButtonText}>HỦY</Text>
         </Pressable>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -322,6 +311,9 @@ function Field({
           style={[styles.fieldInput, secureTextEntry ? styles.fieldInputWithToggle : null]}
           keyboardType={keyboardType}
           secureTextEntry={secureTextEntry ? !isPasswordVisible : false}
+          // Mật khẩu: KHÔNG để bàn phím tự viết hoa / tự sửa -> tránh lưu sai mật khẩu
+          autoCapitalize={secureTextEntry ? 'none' : 'sentences'}
+          autoCorrect={!secureTextEntry}
         />
         {secureTextEntry ? (
           <Pressable
@@ -346,13 +338,12 @@ function Field({
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f4f4f5' },
   header: {
-    minHeight: 64 + androidStatusBarInset,
+    minHeight: 64 ,
     backgroundColor: '#59A2FF',
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
     paddingHorizontal: 16,
-    paddingTop: androidStatusBarInset,
-    flexDirection: 'row',
+        flexDirection: 'row',
     alignItems: 'center',
   },
   backButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

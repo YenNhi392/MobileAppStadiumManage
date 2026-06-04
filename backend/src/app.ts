@@ -15,6 +15,8 @@ import sanRoute from "./routes/admin/san.route";
 import adminDungCuRoute from "./routes/admin/dungcu.route";
 import adminDoanhThuRoute from "./routes/admin/doanhthu.route";
 import adminHoatDongRoute from "./routes/admin/hoatdong.route";
+import adminPhieuNhapRoute from "./routes/admin/phieunhap.route";
+import adminPhieuTraRoute from "./routes/admin/phieutra.route";
 import datSanCustomerRoute from "./routes/customer/datsan.route";
 import uploadRoute from "./routes/general/upload.route";
 import cosoRoute from "./routes/customer/coso.route";
@@ -54,6 +56,8 @@ export function createApp() {
   app.use("/admin/dungcu", adminDungCuRoute);
   app.use("/admin/doanhthu", adminDoanhThuRoute);
   app.use("/admin/hoatdong", adminHoatDongRoute);
+  app.use("/admin/phieunhap", adminPhieuNhapRoute);
+  app.use("/admin/phieutra", adminPhieuTraRoute);
 
   app.use("/customer/datsan", datSanCustomerRoute);
   app.use("/customer/coso", cosoRoute);

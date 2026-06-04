@@ -87,6 +87,7 @@ export async function createLoaiDungCu(payload: {
   soluonghienco?: number;
   maloaithethao?: string;
   tenloaithethao?: string;
+  phanbiet?: boolean;
 }) {
   let maloaithethao = payload.maloaithethao ?? null;
   if (!maloaithethao && payload.tenloaithethao) {
@@ -101,6 +102,7 @@ export async function createLoaiDungCu(payload: {
       tenloaidc: payload.tenloaidc,
       soluonghienco: payload.soluonghienco ?? 0,
       maloaithethao,
+      phanbiet: payload.phanbiet ?? true, // true = phân biệt từng cái, false = gộp
     })
     .select('*, loaithethao (tenloaithethao)')
     .single();
@@ -122,6 +124,43 @@ export async function updateLoaiDungCu(
     .single();
 }
 
+/**
+ * Xóa loại dụng cụ kèm cascade:
+ *  - Lấy dụng cụ thuộc loại; CHẶN nếu có cái đang/đã được thuê (ct_thuedungcu)
+ *  - Xóa dungcu của loại
+ *  - Xóa chi tiết phiếu nhập (ct_phieunhapdc) tham chiếu loại
+ *  - Xóa loại
+ */
 export async function deleteLoaiDungCu(id: string) {
+  // 1. Dụng cụ thuộc loại
+  const { data: dcRows, error: e0 } = await supabase
+    .from('dungcu')
+    .select('madc')
+    .eq('maloaidc', id);
+  if (e0) return { error: e0 };
+  const madcList = (dcRows ?? []).map(r => r.madc as string);
+
+  // 2. Chặn nếu có dụng cụ đang/đã được thuê
+  if (madcList.length > 0) {
+    const { data: used } = await supabase
+      .from('ct_thuedungcu')
+      .select('madc')
+      .in('madc', madcList)
+      .limit(1);
+    if (used && used.length > 0) {
+      return {
+        error: new Error('Không thể xóa: có dụng cụ thuộc loại này đang/đã được thuê.'),
+      };
+    }
+    // 3. Xóa dụng cụ của loại
+    const { error: e1 } = await supabase.from('dungcu').delete().eq('maloaidc', id);
+    if (e1) return { error: e1 };
+  }
+
+  // 4. Xóa chi tiết phiếu nhập tham chiếu loại
+  const { error: e2 } = await supabase.from('ct_phieunhapdc').delete().eq('maloaidc', id);
+  if (e2) return { error: e2 };
+
+  // 5. Xóa loại
   return await supabase.from('loaidungcu').delete().eq('maloaidc', id);
 }

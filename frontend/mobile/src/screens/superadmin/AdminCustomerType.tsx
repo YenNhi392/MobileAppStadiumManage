@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { hangKhachHangService, HangKhachHang } from '../../services/superadmin/hangkhachhang.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 interface CustomerType {
     id: string;
@@ -120,18 +121,11 @@ const AdminCustomerType = () => {
     );
 
     return (
-        <View style={[styles.container, { paddingTop: insets.top }]}>
+        <View style={styles.container}>
             <StatusBar barStyle="light-content" />
             
             {/* Header */}
-            <View style={styles.header}>
-                <View style={styles.headerInner}>
-                    <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                        <Icon name="arrow-left" size={24} color="white" />
-                    </TouchableOpacity>
-                    <Text style={styles.headerTitle}>QUẢN LÝ HẠNG KHÁCH HÀNG</Text>
-                </View>
-            </View>
+            <SuperAdminHeader title="QUẢN LÝ HẠNG KHÁCH HÀNG" />
 
             <View style={styles.body}>
                 {/* Thanh tìm kiếm & Lọc */}

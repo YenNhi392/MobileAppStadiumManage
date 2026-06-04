@@ -4,11 +4,11 @@ import {
     Text,
     StyleSheet,
     TouchableOpacity,
-    SafeAreaView,
     ScrollView,
     Image,
     Platform,
-    Dimensions,
+  StatusBar,
+  Dimensions,
     FlatList,
     ViewStyle,
     TextStyle,
@@ -16,13 +16,16 @@ import {
     ActivityIndicator,
     Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect, NavigationProp } from '@react-navigation/native';
 import { sanService } from '../../services/superadmin/san.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const { width } = Dimensions.get('window');
 
 const BranchCourtDetail: React.FC = () => {
+  const insets = useSafeAreaInsets();
     const navigation = useNavigation<NavigationProp<Record<string, object | undefined>>>();
     const route = useRoute<any>();
     const courtId = route.params?.courtId;
@@ -111,19 +114,9 @@ const BranchCourtDetail: React.FC = () => {
         ];
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={styles.container}>
             {/* 1. Header Bar */}
-            <View style={styles.header}>
-                <TouchableOpacity
-                    style={styles.backBtn}
-                    onPress={() => navigation.goBack()}
-                    activeOpacity={0.7}
-                >
-                    <Icon name="arrow-left" size={28} color="white" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>CHI TIẾT SÂN CON</Text>
-                <View style={{ width: 40 }} />
-            </View>
+            <SuperAdminHeader title="CHI TIẾT SÂN CON" />
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
@@ -209,7 +202,7 @@ const BranchCourtDetail: React.FC = () => {
                 )}
 
             </ScrollView>
-        </SafeAreaView>
+        </View>
     );
 };
 

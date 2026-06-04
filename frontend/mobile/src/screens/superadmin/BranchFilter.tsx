@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const { width } = Dimensions.get('window');
 
@@ -27,16 +28,11 @@ const BranchFilter: React.FC = () => {
   const statuses = ['Hoạt động', 'Bảo trì', 'Ngừng hoạt động'];
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
       {/* 1. Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="arrow-left" size={24} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>TÌM KIẾM CƠ SỞ</Text>
-      </View>
+      <SuperAdminHeader title="TÌM KIẾM CƠ SỞ" />
 
       <ScrollView
         style={styles.scrollArea}

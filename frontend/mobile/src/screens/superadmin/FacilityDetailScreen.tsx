@@ -6,7 +6,6 @@ import {
   ImageBackground,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   StatusBar,
@@ -15,13 +14,14 @@ import {
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { facilityService } from '../../services/superadmin/facility.service'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
 import { FacilityCourt, FacilityStatus, SuperAdminFacility } from '../../types/superadmin'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 type Props = NativeStackScreenProps<SuperAdminStackParamList, 'FacilityDetail'>
-const androidStatusBarInset =
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
+
 const statusLabelMap: Record<FacilityStatus, string> = {
   ACTIVE: 'Hoạt động',
   MAINTENANCE: 'Bảo trì',
@@ -35,6 +35,7 @@ function getOperatingLabel(item: SuperAdminFacility) {
 
 export function FacilityDetailScreen({ route, navigation }: Props) {
   const { facilityId } = route.params
+  const insets = useSafeAreaInsets()
   const [isLoading, setIsLoading] = React.useState(true)
   const [facility, setFacility] = React.useState<SuperAdminFacility | null>(null)
   const [courts, setCourts] = React.useState<FacilityCourt[]>([])
@@ -109,27 +110,18 @@ export function FacilityDetailScreen({ route, navigation }: Props) {
 
   if (isLoading || !facility) {
     return (
-      <SafeAreaView style={styles.loadingContainer}>
+      <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
         <ActivityIndicator color="#59A2FF" />
-      </SafeAreaView>
+      </View>
     )
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={handleBack}
-          hitSlop={12}
-          style={styles.backButton}>
-          <Icon name="arrow-left" size={22} color="white" />
-        </Pressable>
-        <Text style={styles.title}>CHI TIẾT CƠ SỞ</Text>
-        <View style={styles.placeholder} />
-      </View>
+    <View style={styles.container}>
+      <SuperAdminHeader title="CHI TIẾT CƠ SỞ" />
 
       <ScrollView
-        style={styles.scroll}
+        style={{ flex: 1, backgroundColor: '#f3f4f6' }}
         contentContainerStyle={styles.content}
         decelerationRate="normal"
       >
@@ -192,7 +184,7 @@ export function FacilityDetailScreen({ route, navigation }: Props) {
           </Text>
         </Pressable>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -210,7 +202,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 12 + androidStatusBarInset,
+    paddingTop: 12,
     paddingBottom: 12,
     borderBottomWidth: 2,
     borderBottomColor: '#dbe3ee',

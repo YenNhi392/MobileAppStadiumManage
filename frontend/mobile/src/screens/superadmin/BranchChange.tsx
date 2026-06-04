@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   TextInput,
   StatusBar,
@@ -14,14 +13,17 @@ import {
   Image,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { facilityService } from '../../services/superadmin/facility.service';
 import { pickImageFromGallery, pickImageFromCamera, uploadImage } from '../../services/upload.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const { width } = Dimensions.get('window');
 
 const BranchChange: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute<any>();
   const branchId = route.params?.branchId;
@@ -113,18 +115,11 @@ const BranchChange: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
       {/* 1. Header: CHỈNH SỬA CƠ SỞ */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="arrow-left" size={24} color="white" />
-        </TouchableOpacity>
-        <View style={styles.headerTitleWrapper}>
-          <Text style={styles.headerTitle}>CHỈNH SỬA CƠ SỞ</Text>
-        </View>
-      </View>
+      <SuperAdminHeader title="CHỈNH SỬA CƠ SỞ" />
 
       <ScrollView 
         contentContainerStyle={styles.scrollBody} 
@@ -221,7 +216,7 @@ const BranchChange: React.FC = () => {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

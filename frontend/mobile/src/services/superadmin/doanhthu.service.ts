@@ -6,6 +6,7 @@ export interface DoanhThuTongQuan {
   loiNhuan: number
   soHoaDon: number
   bieuDoTheoNgay: { ngay: string; tong: number }[]
+  bieuDoTheoThang?: { thang: number; tong: number }[]
 }
 
 export interface HoaDonItem {

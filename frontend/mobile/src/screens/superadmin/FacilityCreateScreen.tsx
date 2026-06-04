@@ -7,7 +7,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   StatusBar,
@@ -17,6 +16,8 @@ import {
   View,
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { facilityService } from '../../services/superadmin/facility.service'
 import { PROVINCE_NAMES, PROVINCES_DATA } from '../../data/vietnamLocations'
@@ -38,13 +39,11 @@ const TIME_OPTIONS = Array.from({ length: 24 * 60 }, (_, index) => {
 })
 const HOURS = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'))
 const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
-const androidStatusBarInset =
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
 
 const normalizeText = (value?: string) =>
   (value ?? '')
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[̀-ͯ]/g, '')
     .replace(/đ/g, 'd')
     .replace(/Đ/g, 'D')
     .toLowerCase()
@@ -74,6 +73,7 @@ const parseAddress = (address?: string) => {
 }
 
 export function FacilityCreateScreen({ navigation, route }: Props) {
+  const insets = useSafeAreaInsets()
   const isEditMode = route.params?.mode === 'edit'
   const facilityId = route.params?.facilityId
   const [name, setName] = React.useState(route.params?.name ?? '')
@@ -302,7 +302,7 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <Modal
         visible={isDropdownVisible}
         transparent
@@ -400,16 +400,7 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
         </Pressable>
       </Modal>
 
-      <View style={styles.header}>
-        <Pressable style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={10}>
-          <Image
-            source={require('../../assets/icon/arrow.png')}
-            style={styles.backIcon}
-          />
-        </Pressable>
-        <Text style={styles.title}>{isEditMode ? 'CHỈNH SỬA CƠ SỞ' : 'THÊM CƠ SỞ'}</Text>
-        <View style={styles.rightSpacer} />
-      </View>
+      <SuperAdminHeader title={isEditMode ? 'CHỈNH SỬA CƠ SỞ' : 'THÊM CƠ SỞ'} />
 
       <ScrollView contentContainerStyle={styles.content} decelerationRate="normal">
         <Pressable style={styles.uploadBox} onPress={handlePickImage} disabled={isUploading}>
@@ -534,7 +525,7 @@ export function FacilityCreateScreen({ navigation, route }: Props) {
           <Text style={styles.secondaryButtonText}>HỦY</Text>
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -542,10 +533,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#eef1f5' },
   header: {
     backgroundColor: '#59A2FF',
-    minHeight: 68 + androidStatusBarInset,
+    minHeight: 68 ,
     paddingHorizontal: 16,
-    paddingTop: androidStatusBarInset,
-    paddingBottom: 1,
+        paddingBottom: 1,
     borderBottomWidth: 1,
     borderBottomColor: '#f3f4f6',
     flexDirection: 'row',

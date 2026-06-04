@@ -37,6 +37,7 @@ export type SuperAdminStackParamList = {
         accountId?: string
         fullName?: string
         username?: string
+        email?: string
         phone?: string
         password?: string
         confirmPassword?: string

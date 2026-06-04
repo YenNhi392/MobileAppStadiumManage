@@ -43,22 +43,39 @@ export const getHoatDong = asyncHandler(async (req: Request, res: Response) => {
   res.json({ message: 'OK', data: items, tongKhach: items.length });
 });
 
-/** POST /admin/hoatdong/:id/cho-thue-dungcu */
+/** GET /admin/hoatdong/:id  – chi tiết phiếu thuê (khách hàng, dụng cụ, ảnh CCCD) */
+export const getChiTietPhieuThue = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = req.params.id as string;
+    if (!id) throw new HttpError(400, 'Thiếu mã phiếu thuê.');
+    const { data, error } = await hoatdongModel.getChiTietPhieuThue(id);
+    if (error) throw error;
+    if (!data) throw new HttpError(404, 'Không tìm thấy phiếu thuê.');
+    res.json({ message: 'OK', data });
+  },
+);
+
+/** POST /admin/hoatdong/:id/cho-thue-dungcu  body: { anhcccdmattruoc?, anhcccdmatsau? } */
 export const choThueDungCu = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id as string;
   if (!id) throw new HttpError(400, 'Thiếu mã phiếu thuê.');
-  const { error } = await hoatdongModel.xacNhanChoThueDungCu(id);
+  const { anhcccdmattruoc, anhcccdmatsau } = req.body ?? {};
+  const { error } = await hoatdongModel.xacNhanChoThueDungCu(id, {
+    anhcccdmattruoc,
+    anhcccdmatsau,
+  });
   if (error) throw error;
   res.json({ message: 'Đã xác nhận cho thuê dụng cụ.' });
 });
 
-/** POST /admin/hoatdong/:id/tra-dungcu */
+/** POST /admin/hoatdong/:id/tra-dungcu  body: { items: TraDungCuItem[] } */
 export const traDungCu = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id as string;
   if (!id) throw new HttpError(400, 'Thiếu mã phiếu thuê.');
-  const { error } = await hoatdongModel.xacNhanTraDungCu(id);
+  const items = Array.isArray(req.body?.items) ? req.body.items : [];
+  const { error, data } = await hoatdongModel.xacNhanTraDungCu(id, items);
   if (error) throw error;
-  res.json({ message: 'Đã xác nhận trả dụng cụ.' });
+  res.json({ message: 'Đã xác nhận trả dụng cụ.', data });
 });
 
 /** POST /admin/hoatdong/:id/thanh-toan-phat-sinh  body: { soTien } */

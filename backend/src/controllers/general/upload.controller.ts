@@ -6,6 +6,8 @@ const VALID_BUCKETS: Record<string, BucketName> = {
   san: BUCKETS.SAN,
   dungcu: BUCKETS.DUNGCU,
   profile: BUCKETS.PROFILE,
+  cccd: BUCKETS.CCCD,
+  huhong: BUCKETS.HUHONG,
 };
 
 /**
@@ -22,7 +24,7 @@ export const uploadImageController = async (req: Request, res: Response) => {
 
     if (!bucket) {
       res.status(400).json({
-        message: `Loại không hợp lệ: "${type}". Chỉ chấp nhận: coso, san, dungcu.`,
+        message: `Loại không hợp lệ: "${type}". Chỉ chấp nhận: coso, san, dungcu, profile, cccd, huhong.`,
       });
       return;
     }

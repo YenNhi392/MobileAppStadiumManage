@@ -1,19 +1,21 @@
 import React, { useState, useCallback } from 'react';
 import {
+  Platform,
+  StatusBar,
     View,
     Text,
     StyleSheet,
     TouchableOpacity,
-    SafeAreaView,
     ScrollView,
     TextInput,
-    StatusBar,
     Alert,
     ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { loaiTheThaoService, LoaiTheThao } from '../../services/superadmin/loai.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const PALETTE = [
     { color: '#FFBEB6', bgColor: '#FFE1E1' },
@@ -32,6 +34,7 @@ interface SportType {
 
 const AdminSportType = () => {
     const navigation = useNavigation<any>();
+    const insets = useSafeAreaInsets();
     const [searchQuery, setSearchQuery] = useState('');
     const [list, setList] = useState<LoaiTheThao[]>([]);
     const [loading, setLoading] = useState(true);
@@ -82,16 +85,11 @@ const AdminSportType = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={styles.container}>
             <StatusBar barStyle="light-content" />
             
             {/* Header */}
-            <View style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <Icon name="arrow-left" size={24} color="white" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>QUẢN LÝ LOẠI THỂ THAO</Text>
-            </View>
+            <SuperAdminHeader title="QUẢN LÝ LOẠI THỂ THAO" />
 
             <ScrollView contentContainerStyle={styles.scrollContent}>
                 {/* Search Bar */}
@@ -130,7 +128,7 @@ const AdminSportType = () => {
                     )}
                 </View>
             </ScrollView>
-        </SafeAreaView>
+        </View>
     );
 };
 

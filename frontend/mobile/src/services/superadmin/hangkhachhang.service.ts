@@ -8,7 +8,7 @@ export interface HangKhachHang {
 }
 
 export interface CreateHangPayload {
-  mahtv: string
+  mahtv?: string
   tenhtv: string
   tilegiamgia?: number
   dk_chitieu?: number

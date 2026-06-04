@@ -6,7 +6,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   StatusBar,
@@ -14,10 +13,12 @@ import {
   View,
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SuperAdminStackParamList } from '../../navigation/superadmin/types'
 import { PROVINCE_NAMES, PROVINCES_DATA } from '../../data/vietnamLocations'
 import { facilityService } from '../../services/superadmin/facility.service'
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 type FilterValue = 'ALL' | 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE'
 type Props = NativeStackScreenProps<SuperAdminStackParamList, 'FacilityFilter'>
@@ -28,9 +29,6 @@ type DropdownOption = {
   onPress: () => void
 }
 
-const androidStatusBarInset =
-  Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0
-
 const keywordOptions: Array<{ label: string; value: FilterValue }> = [
   { label: 'Hoạt động', value: 'ACTIVE' },
   { label: 'Bảo trì', value: 'MAINTENANCE' },
@@ -38,6 +36,7 @@ const keywordOptions: Array<{ label: string; value: FilterValue }> = [
 ]
 
 export function FacilityFilterScreen({ navigation, route }: Props) {
+  const insets = useSafeAreaInsets();
   const [selectedFilter, setSelectedFilter] = React.useState<FilterValue>(
     route.params?.selectedFilter ?? 'ALL',
   )
@@ -68,10 +67,9 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
       try {
         const sports = await facilityService.getSports()
         if (isMounted) {
+          // Bug #20: chỉ nạp danh sách môn, KHÔNG tự chọn môn đầu tiên
+          // (giữ đúng lựa chọn từ tham số lọc, tránh lệch trạng thái).
           setSportOptions(sports)
-          if (sports.length > 0) {
-            setSelectedSport(sports[0])
-          }
         }
       } finally {
         if (isMounted) {
@@ -169,7 +167,7 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <Modal
         visible={isDropdownVisible}
         transparent
@@ -197,17 +195,7 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
         </Pressable>
       </Modal>
 
-      <View style={styles.header}>
-        <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Image
-            source={require('../../assets/icon/arrow.png')}
-            style={styles.backIcon}
-            resizeMode="contain"
-          />
-        </Pressable>
-        <Text style={styles.headerTitle}>TÌM KIẾM CƠ SỞ</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <SuperAdminHeader title="TÌM KIẾM CƠ SỞ" />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -307,7 +295,7 @@ export function FacilityFilterScreen({ navigation, route }: Props) {
           <Text style={styles.applyButtonText}>LỌC</Text>
         </Pressable>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -316,8 +304,7 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: '#59A2FF',
     paddingHorizontal: 16,
-    paddingTop: androidStatusBarInset,
-    height: 64 + androidStatusBarInset,
+        height: 64 ,
     borderBottomWidth: 1,
     borderBottomColor: '#e0e2ea',
     flexDirection: 'row',

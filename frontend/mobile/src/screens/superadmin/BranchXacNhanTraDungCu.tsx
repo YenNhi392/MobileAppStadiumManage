@@ -4,17 +4,20 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   TextInput,
   Alert,
   Platform,
-} from 'react-native';
+  StatusBar,
+  } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { hoatDongService } from '../../services/superadmin/hoatdong.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const BranchXacNhanTraDungCu: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const maphieuthue = route.params?.maphieuthue ?? route.params?.invoiceId;
@@ -102,15 +105,9 @@ const BranchXacNhanTraDungCu: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={24} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>XÁC NHẬN TRẢ DỤNG CỤ</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <SuperAdminHeader title="XÁC NHẬN TRẢ DỤNG CỤ" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
@@ -282,7 +279,7 @@ const BranchXacNhanTraDungCu: React.FC = () => {
           </Text>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 

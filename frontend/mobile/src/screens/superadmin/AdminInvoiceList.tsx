@@ -1,18 +1,20 @@
 import React, { useState, useCallback } from 'react';
 import {
+  Platform,
+  StatusBar,
   View,
   Text,
   StyleSheet,
   FlatList,
   TextInput,
   TouchableOpacity,
-  SafeAreaView,
-  StatusBar,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useFocusEffect } from '@react-navigation/native';
 import { doanhThuService, HoaDonItem } from '../../services/superadmin/doanhthu.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 interface Invoice {
   id: string;
@@ -25,6 +27,7 @@ interface Invoice {
 const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VND`;
 
 const AdminInvoiceList = ({ navigation }: any) => {
+  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const [data, setData] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,17 +91,11 @@ const AdminInvoiceList = ({ navigation }: any) => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       
       {/* Custom Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.iconButton} onPress={() => navigation?.goBack()}>
-          <Icon name="arrow-left" size={24} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>DANH SÁCH HÓA ĐƠN</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <SuperAdminHeader title="DANH SÁCH HÓA ĐƠN" />
 
       <FlatList
         data={filtered}
@@ -129,7 +126,7 @@ const AdminInvoiceList = ({ navigation }: any) => {
           </View>
         }
       />
-    </SafeAreaView>
+    </View>
   );
 };
 

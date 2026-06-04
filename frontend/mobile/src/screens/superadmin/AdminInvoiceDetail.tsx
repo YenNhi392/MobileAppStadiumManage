@@ -4,15 +4,17 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   Image,
   Platform,
+  StatusBar,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { doanhThuService } from '../../services/superadmin/doanhthu.service';
+import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VNĐ`;
 const fmtGio = (g?: string) => (g ? String(g).slice(0, 5) : '');
@@ -27,9 +29,11 @@ const fmtGio = (g?: string) => (g ? String(g).slice(0, 5) : '');
 export type FlowType = 'CONFIRM_RENTAL' | 'CHECK_IN' | 'RETURN_EQUIPMENT' | 'COMPLETED';
 
 const AdminInvoiceDetail: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { flowType = 'COMPLETED' } = route.params || {};
+  const viewOnly = route.params?.viewOnly === true;
   const maphieuthue = route.params?.maphieuthue ?? route.params?.invoiceId;
 
   const [loading, setLoading] = useState(true);
@@ -56,7 +60,8 @@ const AdminInvoiceDetail: React.FC = () => {
     }, [maphieuthue]),
   );
 
-  const ctSan = hd?.ct_thuesan?.[0];
+  const ctSanList: any[] = hd?.ct_thuesan ?? [];
+  const ctSan = ctSanList[0];
   const ctDungCu: any[] = hd?.ct_thuedungcu ?? [];
   const hasEquipment = ctDungCu.length > 0;
   const hasExtraFee = Number(hd?.tongtienthechandc ?? 0) > 0;
@@ -107,28 +112,35 @@ const AdminInvoiceDetail: React.FC = () => {
 
   const config = getConfig();
 
-  const tienSan = Number(hd?.tongtienthuesan ?? ctSan?.thanhtien ?? 0);
-  const tienDC = Number(hd?.tongtienthuedc ?? 0);
+  // Bug #11: ẩn nút hành động khi đơn đã ở trạng thái kết thúc (đã xác nhận / đã hủy)
+  const trangthai = String(hd?.trangthai ?? '').toUpperCase();
+  const isStatusFinal = trangthai === 'ĐÃ XÁC NHẬN' || trangthai === 'ĐÃ HỦY';
+
+  // Bug #13: tổng tiền sân = cộng thành tiền của tất cả sân trong hóa đơn
+  const tienSan = ctSanList.reduce(
+    (sum, cs) => sum + Number(cs?.thanhtien ?? 0),
+    0,
+  );
+  // Bug #12: tổng tiền dụng cụ = cộng đơn giá cho thuê của từng dụng cụ
+  const tienDC = ctDungCu.reduce(
+    (sum, dc) => sum + Number(dc?.dongiachothue ?? 0),
+    0,
+  );
   const tienPhatSinh = Number(hd?.tongtienthechandc ?? 0);
-  const totalAmount = Number(hd?.tongtienphieuthue ?? tienSan + tienDC + tienPhatSinh);
+  // Bug #12: tổng tiền = phí sân + phí dụng cụ + phí phát sinh
+  const totalAmount = tienSan + tienDC + tienPhatSinh;
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <Icon name="arrow-left" size={24} color="white" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>CHI TIẾT HÓA ĐƠN</Text>
-          <View style={{ width: 40 }} />
-        </View>
+      <View style={styles.container}>
+        <SuperAdminHeader title="CHI TIẾT HÓA ĐƠN" />
         <ActivityIndicator size="large" color="#59A2FF" style={{ flex: 1 }} />
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -157,14 +169,16 @@ const AdminInvoiceDetail: React.FC = () => {
           <View style={styles.venueInfoPadding}>
             <View style={styles.venueNameRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.venueTitle}>{ctSan?.san?.tensan || 'Sân'}</Text>
-                <Text style={styles.venueSubTitle}>
-                  {ctSan?.san?.loaithethao?.tenloaithethao || 'Chung'}
-                  {hd?.coso?.tencs ? ` • ${hd.coso.tencs}` : ''}
-                </Text>
+                <Text style={styles.venueTitle}>{hd?.coso?.tencs || 'Cơ sở'}</Text>
                 <View style={styles.addressRow}>
                   <Icon name="map-pin" size={14} color="#5A5C5C" />
                   <Text style={styles.addressText}>{hd?.coso?.diachi || 'Chưa có địa chỉ'}</Text>
+                </View>
+                <View style={styles.addressRow}>
+                  <Icon name="calendar" size={14} color="#59A2FF" />
+                  <Text style={styles.addressText}>
+                    {String(hd?.ngaylap ?? '').slice(0, 10) || '—'}
+                  </Text>
                 </View>
               </View>
               <TouchableOpacity style={styles.blueIconCircle}>
@@ -172,24 +186,27 @@ const AdminInvoiceDetail: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.dateTimeRow}>
-              <View style={styles.dateTimeItem}>
-                <Text style={styles.dateTimeLabel}>DATE</Text>
-                <View style={styles.valIconRow}>
-                  <Icon name="calendar" size={14} color="#59A2FF" />
-                  <Text style={styles.dateTimeValue}>{String(hd?.ngaylap ?? '').slice(0, 10) || '—'}</Text>
+            {/* Bug #13: hiển thị tất cả sân trong hóa đơn */}
+            {ctSanList.length === 0 ? (
+              <Text style={[styles.venueSubTitle, { marginTop: 12 }]}>Không có sân</Text>
+            ) : (
+              ctSanList.map((cs, idx) => (
+                <View key={cs?.masan ?? cs?.san?.masan ?? idx} style={styles.courtRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.venueSubTitle}>{cs?.san?.tensan || 'Sân'}</Text>
+                    <Text style={styles.courtSubText}>
+                      {cs?.san?.loaithethao?.tenloaithethao || 'Chung'}
+                    </Text>
+                  </View>
+                  <View style={styles.valIconRow}>
+                    <Icon name="clock" size={14} color="#59A2FF" />
+                    <Text style={styles.dateTimeValue}>
+                      {`${fmtGio(cs.giobd)} - ${fmtGio(cs.giokt)}`}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-              <View style={styles.dateTimeItem}>
-                <Text style={styles.dateTimeLabel}>TIME</Text>
-                <View style={styles.valIconRow}>
-                  <Icon name="clock" size={14} color="#59A2FF" />
-                  <Text style={styles.dateTimeValue}>
-                    {ctSan ? `${fmtGio(ctSan.giobd)} - ${fmtGio(ctSan.giokt)}` : '—'}
-                  </Text>
-                </View>
-              </View>
-            </View>
+              ))
+            )}
           </View>
         </View>
 
@@ -240,29 +257,34 @@ const AdminInvoiceDetail: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* Bottom Actions */}
-      <View style={styles.bottomBtnContainer}>
-        <TouchableOpacity
-          style={[styles.confirmBtn, { backgroundColor: config.buttonColor }]}
-          activeOpacity={0.8}
-          onPress={config.buttonAction}
-        >
-          <Text style={[styles.confirmBtnText, { color: config.buttonTextColor }]}>
-            {config.buttonLabel}
-          </Text>
-        </TouchableOpacity>
-        
-        {/* Nút trở về phụ cho flow Detail3 */}
-        {flowType === 'RETURN_EQUIPMENT' && (
-          <TouchableOpacity 
-            style={[styles.confirmBtn, { backgroundColor: '#C1C6D4', marginTop: 12 }]} 
-            onPress={() => navigation.navigate('AdminMain', { screen: 'Activity' })}
-          >
-            <Text style={[styles.confirmBtnText, { color: '#2D2F2F' }]}>TRỞ VỀ</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-    </SafeAreaView>
+      {/* Bottom Actions — Bug #26: ẩn khi chỉ xem (viewOnly) */}
+      {!viewOnly && (
+        <View style={styles.bottomBtnContainer}>
+          {/* Bug #11: ẩn nút chính khi đơn đã xác nhận / đã hủy */}
+          {!isStatusFinal && (
+            <TouchableOpacity
+              style={[styles.confirmBtn, { backgroundColor: config.buttonColor }]}
+              activeOpacity={0.8}
+              onPress={config.buttonAction}
+            >
+              <Text style={[styles.confirmBtnText, { color: config.buttonTextColor }]}>
+                {config.buttonLabel}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {/* Nút trở về phụ cho flow Detail3 */}
+          {flowType === 'RETURN_EQUIPMENT' && (
+            <TouchableOpacity
+              style={[styles.confirmBtn, { backgroundColor: '#C1C6D4', marginTop: 12 }]}
+              onPress={() => navigation.navigate('AdminMain', { screen: 'Activity' })}
+            >
+              <Text style={[styles.confirmBtnText, { color: '#2D2F2F' }]}>TRỞ VỀ</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+    </View>
   );
 };
 
@@ -298,6 +320,8 @@ const styles = StyleSheet.create({
   venueSubTitle: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#5A5C5C', marginTop: 4 },
   addressRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   addressText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '400', color: '#5A5C5C' },
+  courtRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#F0F1F1' },
+  courtSubText: { fontSize: 13, fontFamily: 'Plus Jakarta Sans', fontWeight: '400', color: '#5A5C5C', marginTop: 2 },
   blueIconCircle: { padding: 12, backgroundColor: 'rgba(89, 162, 255, 0.1)', borderRadius: 9999 },
   dateTimeRow: { flexDirection: 'row', gap: 32, marginTop: 24, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#F0F1F1' },
   dateTimeItem: { flex: 1 },
