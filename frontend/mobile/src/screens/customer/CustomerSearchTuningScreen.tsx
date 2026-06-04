@@ -6,7 +6,7 @@ import {
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
-import { PROVINCE_NAMES, PROVINCES_DATA } from '../../data/vietnamLocations'
+import { PROVINCE_NAMES, getWardsByProvince, initProvincesData } from '../../data/vietnamLocations'
 import { loaiTheThaoService, LoaiTheThaoItem } from '../../services/customer/loaithethao.service';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'))
@@ -32,7 +32,8 @@ export function CustomerSearchTuningScreen() {
   const [timeFrom, setTimeFrom] = useState('')
   const [timeTo, setTimeTo] = useState('')
   const [selectedCity, setSelectedCity] = useState('')
-  const [selectedDistrict, setSelectedDistrict] = useState('')
+  const [selectedWard, setSelectedWard] = useState('')
+  const [wards, setWards] = useState<string[]>([])
 
   // Modals
   const [calendarVisible, setCalendarVisible] = useState(false)
@@ -46,7 +47,7 @@ export function CustomerSearchTuningScreen() {
   const [pickerMinute, setPickerMinute] = useState('00')
 
   const [cityPickerVisible, setCityPickerVisible] = useState(false)
-  const [districtPickerVisible, setDistrictPickerVisible] = useState(false)
+  const [wardPickerVisible, setWardPickerVisible] = useState(false)
 
   useEffect(() => {
     const fetchSports = async () => {
@@ -57,7 +58,15 @@ export function CustomerSearchTuningScreen() {
         console.error('Lỗi khi tải danh sách môn thể thao:', error);
       }
     };
+    const fetchAddressData = async () => {
+      try {
+        await initProvincesData();
+      } catch (error) {
+        console.warn('Không tải được dữ liệu địa chỉ, dùng dữ liệu tĩnh hiện tại', error);
+      }
+    }
     fetchSports();
+    fetchAddressData();
   }, []);
 
   const handleDateChange = (text: string) => {
@@ -76,7 +85,7 @@ export function CustomerSearchTuningScreen() {
     const hasSport = selectedSports.length > 0; // Nhớ dùng mảng sports mới nhé
     const hasDate = dateText.trim() !== '';
     const hasTime = timeFrom.trim() !== '' || timeTo.trim() !== '';
-    const hasLocation = selectedCity !== '' || selectedDistrict !== '';
+    const hasLocation = selectedCity !== '' || selectedWard !== '';
     
     if (!hasSport && !hasDate && !hasTime && !hasLocation) {
       Alert.alert('Thông báo', 'Vui lòng chọn ít nhất 1 tiêu chí tra cứu để tìm kiếm.');
@@ -90,7 +99,7 @@ export function CustomerSearchTuningScreen() {
       timeFrom: timeFrom,
       timeTo: timeTo,
       city: selectedCity,
-      district: selectedDistrict
+      district: selectedWard
     });
   }
 
@@ -136,13 +145,30 @@ export function CustomerSearchTuningScreen() {
 
   const selectCity = (city: string) => {
     setSelectedCity(city)
-    setSelectedDistrict('')
+    setSelectedWard('')
+    setWards(getWardsByProvince(city))
     setCityPickerVisible(false)
   }
-  const selectDistrict = (d: string) => {
-    setSelectedDistrict(d)
-    setDistrictPickerVisible(false)
+  const selectWard = (ward: string) => {
+    setSelectedWard(ward)
+    setWardPickerVisible(false)
   }
+
+  // Khi selectedCity thay đổi hoặc dữ liệu địa chỉ đã được init,
+  // đảm bảo cập nhật lại danh sách phường/xã từ PROVINCES_DATA.
+  useEffect(() => {
+    if (!selectedCity) {
+      setWards([])
+      return
+    }
+    try {
+      const list = getWardsByProvince(selectedCity)
+      setWards(list)
+    } catch (error) {
+      console.warn('Lỗi khi lấy danh sách phường/xã cho', selectedCity, error)
+      setWards([])
+    }
+  }, [selectedCity])
 
   // Calendar grid
   const renderCalendar = () => {
@@ -160,7 +186,7 @@ export function CustomerSearchTuningScreen() {
     return rows
   }
 
-  const districts = selectedCity ? (PROVINCES_DATA[selectedCity] || []) : []
+  const wardsByCity = selectedCity ? wards : []
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
@@ -268,12 +294,12 @@ export function CustomerSearchTuningScreen() {
             <Icon name="chevron-down" size={18} color="#414752" />
           </TouchableOpacity>
 
-          <Text style={[s.fieldLabel, { marginTop: 16 }]}>Quận / Huyện / Phường</Text>
+          <Text style={[s.fieldLabel, { marginTop: 16 }]}>Phường / Xã</Text>
           <TouchableOpacity style={[s.selectBtn, !selectedCity && s.selectBtnDisabled]}
             disabled={!selectedCity}
-            onPress={() => setDistrictPickerVisible(true)}>
-            <Text style={[s.selectBtnText, (!selectedDistrict || !selectedCity) && { color: '#6B7280' }]}>
-              {!selectedCity ? 'Chọn tỉnh/thành phố trước' : (selectedDistrict || 'Chọn quận / huyện / phường')}
+            onPress={() => setWardPickerVisible(true)}>
+            <Text style={[s.selectBtnText, (!selectedWard || !selectedCity) && { color: '#6B7280' }]}> 
+              {!selectedCity ? 'Chọn tỉnh/thành phố trước' : (selectedWard || 'Chọn phường / xã')}
             </Text>
             <Icon name="chevron-down" size={18} color={selectedCity ? '#414752' : '#C1C6D4'} />
           </TouchableOpacity>
@@ -425,27 +451,27 @@ export function CustomerSearchTuningScreen() {
         </View>
       </Modal>
 
-      {/* District Picker Modal */}
-      <Modal visible={districtPickerVisible} transparent animationType="slide" onRequestClose={() => setDistrictPickerVisible(false)}>
+      {/* Ward Picker Modal */}
+      <Modal visible={wardPickerVisible} transparent animationType="slide" onRequestClose={() => setWardPickerVisible(false)}>
         <View style={s.listModalOverlay}>
           <View style={s.listModal}>
             <View style={s.listModalHeader}>
-              <Text style={s.listModalTitle}>Chọn Quận / Huyện / Phường</Text>
-              <TouchableOpacity onPress={() => setDistrictPickerVisible(false)}>
+              <Text style={s.listModalTitle}>Chọn Phường / Xã</Text>
+              <TouchableOpacity onPress={() => setWardPickerVisible(false)}>
                 <Icon name="x" size={22} color="#191C21" />
               </TouchableOpacity>
             </View>
-            <FlatList data={districts} keyExtractor={i => i}
+            <FlatList data={wardsByCity} keyExtractor={i => i}
               ListEmptyComponent={
                 <View style={{ padding: 40, alignItems: 'center' }}>
                   <Icon name="info" size={24} color="#C1C6D4" />
-                  <Text style={{ color: '#717783', marginTop: 8, fontFamily: 'Lexend', fontSize: 14 }}>Chưa có dữ liệu quận/huyện cho tỉnh này</Text>
+                  <Text style={{ color: '#717783', marginTop: 8, fontFamily: 'Lexend', fontSize: 14 }}>Chưa có dữ liệu phường/xã cho tỉnh/thành phố này</Text>
                 </View>
               }
               renderItem={({ item }) => (
-                <TouchableOpacity style={s.listItem} onPress={() => selectDistrict(item)}>
-                  <Text style={[s.listItemText, selectedDistrict === item && { color: '#59A2FF', fontWeight: '700' }]}>{item}</Text>
-                  {selectedDistrict === item && <Icon name="check" size={18} color="#59A2FF" />}
+                <TouchableOpacity style={s.listItem} onPress={() => selectWard(item)}>
+                  <Text style={[s.listItemText, selectedWard === item && { color: '#59A2FF', fontWeight: '700' }]}>{item}</Text>
+                  {selectedWard === item && <Icon name="check" size={18} color="#59A2FF" />}
                 </TouchableOpacity>
               )} />
           </View>

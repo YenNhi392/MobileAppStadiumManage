@@ -25,6 +25,9 @@ export function CustomerBookingScreen() {
   const [selectedSlots, setSelectedSlots] = useState<Record<string, string[]>>(
     {},
   );
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'available' | 'booked'
+  >('all');
   const route = useRoute();
 
   // Lấy macs từ màn hình trước gửi sang
@@ -109,49 +112,16 @@ export function CustomerBookingScreen() {
       const courtSlots = prev[courtId] || [];
 
       if (courtSlots.includes(time)) {
-        // Deselect: chỉ cho bỏ slot ở đầu hoặc cuối dãy liền nhau
-        const court = courtsData.find(c => c.masan === courtId);
-        const allTimes =
-          court?.khunggio?.filter(kg => !kg.isBooked).map(kg => kg.giobatdau) ||
-          [];
-        const selectedIndices = courtSlots
-          .map(t => allTimes.indexOf(t))
-          .filter(i => i !== -1)
-          .sort((a, b) => a - b);
-        const removeIndex = allTimes.indexOf(time);
-        // Cho phép bỏ nếu là đầu hoặc cuối, hoặc chỉ có 1 slot
-        if (
-          selectedIndices.length <= 1 ||
-          removeIndex === selectedIndices[0] ||
-          removeIndex === selectedIndices[selectedIndices.length - 1]
-        ) {
-          return { ...prev, [courtId]: courtSlots.filter(t => t !== time) };
-        }
-        // Không cho bỏ slot ở giữa
-        return prev;
-      } else {
-        // Select: chỉ cho chọn slot liền kề với dãy đã chọn
-        if (courtSlots.length === 0) {
-          return { ...prev, [courtId]: [time] };
-        }
-        const court = courtsData.find(c => c.masan === courtId);
-        const allTimes = court?.khunggio?.map(kg => kg.giobatdau) || [];
-        const selectedIndices = courtSlots
-          .map(t => allTimes.indexOf(t))
-          .filter(i => i !== -1)
-          .sort((a, b) => a - b);
-        const newIndex = allTimes.indexOf(time);
-        if (newIndex === -1) return prev;
-
-        // Kiểm tra slot mới có liền kề đầu hoặc cuối dãy không
-        const minIdx = selectedIndices[0];
-        const maxIdx = selectedIndices[selectedIndices.length - 1];
-        if (newIndex === minIdx - 1 || newIndex === maxIdx + 1) {
-          return { ...prev, [courtId]: [...courtSlots, time] };
-        }
-        // Không liền kề → không cho chọn
-        return prev;
+        return {
+          ...prev,
+          [courtId]: courtSlots.filter(t => t !== time),
+        };
       }
+
+      return {
+        ...prev,
+        [courtId]: [...courtSlots, time],
+      };
     });
   };
 
@@ -161,6 +131,15 @@ export function CustomerBookingScreen() {
       count += slots.length;
     });
     return count;
+  };
+
+  const getVisibleSlots = (court: any) => {
+    if (statusFilter === 'all') {
+      return court.khunggio || [];
+    }
+    return (court.khunggio || []).filter((kg: any) =>
+      statusFilter === 'available' ? !kg.isBooked : kg.isBooked,
+    );
   };
 
   return (
@@ -236,21 +215,36 @@ export function CustomerBookingScreen() {
 
         {/* Legend */}
         <View style={styles.legendContainer}>
-          <View style={[styles.legendPill, styles.legendPillActive]}>
-            <Text style={[styles.legendText, styles.legendTextActive]}>
-              Đang chọn
-            </Text>
-          </View>
-          <View style={[styles.legendPill, styles.legendPillEmpty]}>
-            <Text style={[styles.legendText, styles.legendTextEmpty]}>
-              Đang trống
-            </Text>
-          </View>
-          <View style={[styles.legendPill, styles.legendPillBooked]}>
-            <Text style={[styles.legendText, styles.legendTextBooked]}>
-              Đã được đặt
-            </Text>
-          </View>
+          {[
+            { key: 'all', label: 'Tất cả', style: styles.legendPillEmpty },
+            { key: 'available', label: 'Đang trống', style: styles.legendPillEmpty },
+            { key: 'booked', label: 'Đã được đặt', style: styles.legendPillBooked },
+          ].map(item => {
+            const active = statusFilter === item.key;
+            return (
+              <TouchableOpacity
+                key={item.key}
+                style={[
+                  styles.legendPill,
+                  item.style,
+                  active && styles.legendPillActive,
+                ]}
+                onPress={() => setStatusFilter(item.key as any)}
+              >
+                <Text
+                  style={[
+                    styles.legendText,
+                    active ? styles.legendTextActive :
+                      item.key === 'booked'
+                      ? styles.legendTextBooked
+                      : styles.legendTextEmpty,
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Courts List */}
@@ -297,49 +291,53 @@ export function CustomerBookingScreen() {
               <Text style={styles.scheduleTitle}>Lịch đặt sân</Text>
 
               <View style={styles.gridContainer}>
-                {/* Vòng lặp lấy khung giờ thật từ Backend */}
-                {court.khunggio?.map(kg => {
-                  // Format giờ từ 18:00:00 thành 18:00
-                  const timeDisplay = kg.giobatdau.slice(0, 5);
-                  const isSelected = selectedSlots[court.masan]?.includes(
-                    kg.giobatdau,
-                  );
-                  const isBooked = kg.isBooked;
+                {getVisibleSlots(court).length === 0 ? (
+                  <Text style={styles.noSlotsText}>
+                    Không có khung giờ phù hợp với bộ lọc hiện tại.
+                  </Text>
+                ) : (
+                  getVisibleSlots(court).map(kg => {
+                    const timeDisplay = kg.giobatdau.slice(0, 5);
+                    const isSelected = selectedSlots[court.masan]?.includes(
+                      kg.giobatdau,
+                    );
+                    const isBooked = kg.isBooked;
 
-                  return (
-                    <TouchableOpacity
-                      key={kg.makhunggio}
-                      style={[
-                        styles.slotItem,
-                        isSelected && styles.slotItemActive,
-                        isBooked && styles.slotItemBooked,
-                      ]}
-                      onPress={() =>
-                        !isBooked && handleSelectSlot(court.masan, kg.giobatdau)
-                      }
-                      disabled={isBooked}
-                    >
-                      <Text
+                    return (
+                      <TouchableOpacity
+                        key={kg.makhunggio}
                         style={[
-                          styles.slotTime,
-                          isSelected && styles.slotTimeActive,
-                          isBooked && styles.slotTimeBooked,
+                          styles.slotItem,
+                          isSelected && styles.slotItemActive,
+                          isBooked && styles.slotItemBooked,
                         ]}
+                        onPress={() =>
+                          !isBooked && handleSelectSlot(court.masan, kg.giobatdau)
+                        }
+                        disabled={isBooked}
                       >
-                        {timeDisplay}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.slotPrice,
-                          isSelected && styles.slotPriceActive,
-                          isBooked && styles.slotPriceBooked,
-                        ]}
-                      >
-                        {kg.giathue.toLocaleString('vi-VN')}đ
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                        <Text
+                          style={[
+                            styles.slotTime,
+                            isSelected && styles.slotTimeActive,
+                            isBooked && styles.slotTimeBooked,
+                          ]}
+                        >
+                          {timeDisplay}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.slotPrice,
+                            isSelected && styles.slotPriceActive,
+                            isBooked && styles.slotPriceBooked,
+                          ]}
+                        >
+                          {kg.giathue.toLocaleString('vi-VN')}đ
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })
+                )}
               </View>
             </View>
           </View>
@@ -736,6 +734,14 @@ const styles = StyleSheet.create({
   },
   slotPriceBooked: {
     color: '#93000A',
+  },
+  noSlotsText: {
+    width: '100%',
+    color: '#414752',
+    fontSize: 14,
+    paddingVertical: 16,
+    textAlign: 'center',
+    fontFamily: 'Lexend',
   },
   bottomCta: {
     backgroundColor: '#FFFFFF',
