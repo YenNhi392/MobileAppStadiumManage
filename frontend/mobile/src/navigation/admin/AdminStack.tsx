@@ -30,6 +30,7 @@ import AdminInvoiceList from '../../screens/admin/AdminInvoiceList';
 import ImportSlipAdd from '../../screens/admin/ImportSlipAdd';
 import ImportSlipDetail from '../../screens/admin/ImportSlipDetail';
 import ReturnSlipDetail from '../../screens/admin/ReturnSlipDetail';
+import ReportPreviewScreen from '../../screens/common/ReportPreviewScreen';
 
 /**
  * Định nghĩa danh sách các màn hình cho TypeScript
@@ -62,6 +63,7 @@ export type AdminStackParamList = {
     customerName?: string;
     customerPhone?: string;
   };
+  ReportPreview: { macs: string; thang: number; nam: number; apiType: 'admin' | 'superadmin' };
   // Luồng tạo lịch thuê sân mới
   StaffTaoDonMoi: undefined;
   StaffBookingScreen: { phone?: string; customerName?: string; macs?: string };
@@ -99,6 +101,7 @@ const AdminStack = () => {
       <Stack.Screen name="ImportSlipDetail" component={ImportSlipDetail}/>
       <Stack.Screen name="ReturnSlipDetail" component={ReturnSlipDetail}/>
       <Stack.Screen name="ThanhToanPhatSinh" component={ThanhToanPhatSinh}/>
+      <Stack.Screen name="ReportPreview" component={ReportPreviewScreen}/>
 
       {/* Luồng tạo lịch thuê sân mới (admin có thể tạo đơn hộ khách) */}
       <Stack.Screen name="StaffTaoDonMoi" component={StaffTaoDonMoi}/>
