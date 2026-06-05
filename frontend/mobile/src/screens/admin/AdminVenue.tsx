@@ -20,7 +20,6 @@ import {
     DoanhThuTongQuan,
     HoaDonItem,
 } from '../../services/admin/doanhthu.service';
-import { getAuthSession } from '../../services/auth-session';
 
 const formatVND = (amount: number) => {
     return amount.toLocaleString('vi-VN') + ' VND';
@@ -32,9 +31,6 @@ const formatVND = (amount: number) => {
  */
 const AdminVenue: React.FC = () => {
     const navigation = useNavigation<any>();
-
-    const session = getAuthSession();
-    const isStaff = session?.role === 'staff';
 
     const now = new Date();
     const [month, setMonth] = useState(String(now.getMonth() + 1));
@@ -256,7 +252,6 @@ const AdminVenue: React.FC = () => {
                                 date={new Date(hd.ngaylap).toLocaleDateString('vi-VN')}
                                 amount={formatVND(hd.tongtienphieuthue)}
                                 status={hd.trangthai}
-                                isStaff={isStaff} 
                             />
                         ))
                     )}
