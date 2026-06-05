@@ -47,7 +47,7 @@ export type AdminStackParamList = {
   };
   CourtDetail: { courtId: string };
   CourtChange: { courtId: string };
-  AddCourt: undefined;
+  CourtAdd: undefined;
   EquipmentAdd: undefined;
   EquipmentDetail: { equipmentId: string };
   EquipmentChange: { equipmentId: string };
@@ -91,7 +91,7 @@ const AdminStack = () => {
       <Stack.Screen name="InvoiceDetail" component={InvoiceDetail}/>
       <Stack.Screen name="CourtDetail" component={CourtDetail}/>
       <Stack.Screen name="CourtChange" component={CourtChange}/>
-      <Stack.Screen name="AddCourt" component={CourtAdd}/>
+      <Stack.Screen name="CourtAdd" component={CourtAdd}/>
       <Stack.Screen name="EquipmentAdd" component={EquipmentAdd}/>
       <Stack.Screen name="EquipmentDetail" component={EquipmentDetail}/>
       <Stack.Screen name="EquipmentChange" component={EquipmentChange}/>
