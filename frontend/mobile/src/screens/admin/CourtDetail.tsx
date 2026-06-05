@@ -17,6 +17,7 @@ import {
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { adminSanService, SanRecord } from '../../services/admin/san.service';
+import { getAuthSession } from '../../services/auth-session';
 
 const fmtGio = (g?: string) => (g ? String(g).slice(0, 5) : '');
 const fmtVND = (n?: number | null) => `${Number(n ?? 0).toLocaleString('vi-VN')}đ`;
@@ -24,6 +25,8 @@ const fmtVND = (n?: number | null) => `${Number(n ?? 0).toLocaleString('vi-VN')}
 const AdminCourtDetail: React.FC = () => {
     const navigation = useNavigation<any>();
     const route = useRoute<any>();
+    const session = getAuthSession();
+    const isStaff = session?.role === 'staff';
     const courtId = route.params?.courtId as string;
     const [court, setCourt] = useState<SanRecord | null>(null);
     const [loading, setLoading] = useState(true);
@@ -56,7 +59,11 @@ const AdminCourtDetail: React.FC = () => {
         ]);
     };
 
-    const khung = court?.khunggio ?? [];
+    const khung = [...(court?.khunggio ?? [])].sort((a, b) => {
+        const timeA = String(a.giobatdau || '');
+        const timeB = String(b.giobatdau || '');
+        return timeA.localeCompare(timeB);
+    });
 
     return (
         <SafeAreaView style={styles.container}>
@@ -121,21 +128,35 @@ const AdminCourtDetail: React.FC = () => {
                     )}
 
                     {/* Nút điều khiển */}
-                    <View style={styles.buttonGroup}>
-                        <TouchableOpacity
-                            style={styles.editBtn}
-                            activeOpacity={0.8}
-                            onPress={() => navigation.navigate('CourtChange', { courtId })}
-                        >
-                            <Icon name="edit-3" size={20} color="white" />
-                            <Text style={styles.btnText}>SỬA THÔNG TIN</Text>
-                        </TouchableOpacity>
+                    {!isStaff ? (
+                        // CỤM NÚT CHO ADMIN
+                        <View style={styles.buttonGroup}>
+                            <TouchableOpacity
+                                style={styles.editBtn}
+                                activeOpacity={0.8}
+                                onPress={() => navigation.navigate('CourtChange', { courtId })}
+                            >
+                                <Icon name="edit-3" size={20} color="white" />
+                                <Text style={styles.btnText}>SỬA THÔNG TIN</Text>
+                            </TouchableOpacity>
 
-                        <TouchableOpacity style={styles.deleteBtn} activeOpacity={0.8} onPress={handleDelete}>
-                            <Icon name="trash-2" size={20} color="white" />
-                            <Text style={styles.btnText}>XÓA SÂN CON</Text>
-                        </TouchableOpacity>
-                    </View>
+                            <TouchableOpacity style={styles.deleteBtn} activeOpacity={0.8} onPress={handleDelete}>
+                                <Icon name="trash-2" size={20} color="white" />
+                                <Text style={styles.btnText}>XÓA SÂN CON</Text>
+                            </TouchableOpacity>
+                        </View>
+                    ) : (
+                        // NÚT TRỞ VỀ DÀNH RIÊNG CHO STAFF
+                        <View style={styles.buttonGroup}>
+                            <TouchableOpacity 
+                                style={styles.staffBackBtn} 
+                                activeOpacity={0.8} 
+                                onPress={() => navigation.goBack()}
+                            >
+                                <Text style={styles.staffBackBtnText}>TRỞ VỀ</Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
                 </ScrollView>
             )}
         </SafeAreaView>
@@ -224,6 +245,23 @@ const styles = StyleSheet.create({
         gap: 8,
     } as ViewStyle,
     btnText: { color: 'white', fontSize: 16, fontFamily: 'Lexend', fontWeight: '700', letterSpacing: 0.5 },
+    
+    staffBackBtn: {
+        backgroundColor: '#D2D5DC', // Màu nền xám xanh giống Figma
+        paddingVertical: 14,
+        borderRadius: 25, // Bo góc tròn
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '100%', // Nút kéo dài full ngang
+        marginTop: 10,
+    },
+    staffBackBtnText: {
+        color: '#414752', // Màu chữ xám đậm
+        fontSize: 16,
+        fontWeight: 'bold',
+        textTransform: 'uppercase', // Tự động in hoa
+        letterSpacing: 0.5,
+    },
 });
 
 export default AdminCourtDetail;

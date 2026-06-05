@@ -9,10 +9,38 @@ import {
   Image,
   Platform,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { adminDoanhThuService } from '../../services/admin/doanhthu.service';
+import { adminHoatDongService } from '../../services/admin/hoatdong.service';
+
+const getLocalDateStr = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getLocalTimeMinutes = () => {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+};
+
+const toMinutes = (time: string): number => {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+};
+
+const suyRaStatus = (trangthai?: string): string => {
+  const t = (trangthai ?? '').toLowerCase();
+  if (t.includes('đang thuê')) return 'renting';
+  if (t.includes('đã thanh toán') || t.includes('hoàn thành')) return 'completed';
+  return 'pending_checkin';
+};
+
 
 /**
  * Các loại flow tương ứng với trạng thái của đơn hàng
@@ -67,9 +95,33 @@ const InvoiceDetail: React.FC = () => {
     fetchDetail();
   }, [invoiceId]);
 
+  // Load detail and dynamically override flowType if expired
+  let activeFlowType = flowType;
+  if (detail) {
+    const status = suyRaStatus(detail.trangthai);
+    if (status === 'completed') {
+      activeFlowType = 'COMPLETED';
+    } else if (status === 'pending_checkin') {
+      const todayStr = getLocalDateStr();
+      const dateStr = String(detail.ngaylap ?? '').slice(0, 10);
+      const ct = detail.ct_thuesan?.[0];
+      if (ct) {
+        if (dateStr < todayStr) {
+          activeFlowType = 'COMPLETED';
+        } else if (dateStr === todayStr) {
+          const currentMin = getLocalTimeMinutes();
+          const endMin = toMinutes(ct.giokt);
+          if (currentMin > endMin) {
+            activeFlowType = 'COMPLETED';
+          }
+        }
+      }
+    }
+  }
+
   // Cấu hình linh hoạt dựa trên flowType
   const getConfig = () => {
-    switch (flowType as FlowType) {
+    switch (activeFlowType as FlowType) {
       case 'CONFIRM_RENTAL':
         return {
           buttonLabel: 'XÁC NHẬN CHO THUÊ',
@@ -82,7 +134,24 @@ const InvoiceDetail: React.FC = () => {
       case 'CHECK_IN':
         return {
           buttonLabel: 'CHECK IN',
-          buttonAction: () => navigation.navigate('InvoiceDetail', { invoiceId, flowType: 'COMPLETED' }),
+          buttonAction: async () => {
+            setLoading(true);
+            try {
+              const success = await adminHoatDongService.choThueDungCu(invoiceId, {});
+              if (success) {
+                Alert.alert('Thành công', 'Đã check-in thành công!', [
+                  { text: 'OK', onPress: () => navigation.navigate('InvoiceDetail', { invoiceId, flowType: 'COMPLETED' }) }
+                ]);
+              } else {
+                Alert.alert('Lỗi', 'Không thể thực hiện check-in.');
+              }
+            } catch (err: any) {
+              const msg = err.response?.data?.error || 'Đã xảy ra lỗi khi check-in.';
+              Alert.alert('Lỗi', msg);
+            } finally {
+              setLoading(false);
+            }
+          },
           statusText: 'CHỜ CHECK-IN',
           equipLabel: 'DỤNG CỤ THUÊ',
           buttonColor: '#005FAF',
@@ -99,10 +168,17 @@ const InvoiceDetail: React.FC = () => {
         };
       case 'COMPLETED':
       default:
+        let displayStatus = 'ĐÃ HOÀN THÀNH';
+        if (detail) {
+          const status = suyRaStatus(detail.trangthai);
+          if (status === 'pending_checkin') {
+            displayStatus = 'ĐÃ QUÁ HẠN';
+          }
+        }
         return {
           buttonLabel: 'TRỞ VỀ',
           buttonAction: handleBack,
-          statusText: 'ĐÃ HOÀN THÀNH',
+          statusText: displayStatus,
           equipLabel: 'DỤNG CỤ ĐÃ TRẢ',
           buttonColor: '#C1C6D4',
           buttonTextColor: '#2D2F2F'
@@ -115,8 +191,21 @@ const InvoiceDetail: React.FC = () => {
   // Dùng data thật nếu có
   const ctSan = detail?.ct_thuesan?.[0];
   const ctDungCu = detail?.ct_thuedungcu ?? [];
-  const hasEquipment = ctDungCu.length > 0 || hasEquipmentProp;
+  const groupedEquipment = Object.values(
+    ctDungCu.reduce((acc: any, curr: any) => {
+      const name = curr.dungcu?.loaidungcu?.tenloaidc || 'Dụng cụ';
+      const price = Number(curr.dongiachothue ?? 0);
 
+      if (!acc[name]) {
+        acc[name] = { name: name, qty: 1, totalPrice: price };
+      } else {
+        acc[name].qty += 1;
+        acc[name].totalPrice += price;
+      }
+      return acc;
+    }, {})
+  );
+  const hasEquipment = groupedEquipment.length > 0 || hasEquipmentProp;
   const tongtienthuesan = Number(detail?.tongtienthuesan ?? 0);
   const tongtienthuedc = Number(detail?.tongtienthuedc ?? 0);
   const tongtienthechandc = Number(detail?.tongtienthechandc ?? 0);
@@ -217,18 +306,18 @@ const InvoiceDetail: React.FC = () => {
         </View>
 
         {/* Equipment Section */}
-        {hasEquipment && ctDungCu.length > 0 && (
+        {hasEquipment && groupedEquipment.length > 0 && (
           <>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionLabel}>{config.equipLabel}</Text>
             </View>
             <View style={styles.equipmentCard}>
-              {ctDungCu.map((dc: any, i: number) => (
+              {groupedEquipment.map((item: any, i: number) => (
                 <EquipmentItem
                   key={i}
-                  name={dc.dungcu?.loaidungcu?.tenloaidc || 'Dụng cụ'}
-                  qty={1}
-                  price={formatVND(Number(dc.dongiachothue ?? 0))}
+                  name={item.name}
+                  qty={item.qty}
+                  price={formatVND(item.totalPrice)}
                   icon="target"
                   iconColor="#794E6B"
                 />
@@ -251,7 +340,7 @@ const InvoiceDetail: React.FC = () => {
           )}
           {tongtienthechandc > 0 && (
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabelText}>Thế chân / Phát sinh</Text>
+              <Text style={styles.totalLabelText}>Phát sinh</Text>
               <Text style={styles.totalValueText}>{formatVND(tongtienthechandc)}</Text>
             </View>
           )}

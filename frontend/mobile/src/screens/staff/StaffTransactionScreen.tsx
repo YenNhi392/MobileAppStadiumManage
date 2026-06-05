@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, CommonActions } from '@react-navigation/native'
 import { useBooking } from '../../context/BookingContext'
 import { staffBookingService } from '../../services/staff/booking.service'
 
@@ -226,7 +226,12 @@ export function StaffTransactionScreen() {
               })
 
               setOrderId(result.maphieuthue)
-              navigation.navigate('StaffTransactionSuccess' as never)
+              navigation.dispatch(
+                CommonActions.reset({
+                  index: 0,
+                  routes: [{ name: 'StaffTransactionSuccess' as never }],
+                })
+              )
             } catch (err: any) {
               Alert.alert(
                 'Thất bại',

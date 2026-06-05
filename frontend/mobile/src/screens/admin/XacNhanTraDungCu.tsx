@@ -209,19 +209,22 @@ const XacNhanTraDungCu: React.FC = () => {
             </View>
           ) : (
             items.map((it) => (
-              <View key={it.madc} style={styles.equipCard}>
-                {/* Equipment Header */}
-                <View style={styles.equipHeader}>
-                  <View style={styles.equipIconBg}>
-                    <Icon name="target" size={20} color="#59A2FF" />
+                <View key={it.madc} style={styles.equipCard}>
+                  {/* Equipment Header */}
+                  <View style={styles.equipHeader}>
+                    <View style={styles.equipIconBg}>
+                      <Icon name="target" size={20} color="#59A2FF" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      {/* Thêm [Số thứ tự] vào tên để dễ phân biệt các món giống nhau */}
+                      <Text style={styles.equipName}>{it.name}</Text>
+                      
+                      {/* Đổi cách hiển thị: Bỏ chữ "Số lượng", chỉ hiển thị Mã ID */}
+                      <Text style={styles.equipQty}>
+                        Mã định danh: {it.madc}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.equipName}>{it.name}</Text>
-                    <Text style={styles.equipQty}>
-                      Số lượng: {it.soluong} · Mã: {it.madc}
-                    </Text>
-                  </View>
-                </View>
 
                 {/* Status toggle */}
                 <View style={styles.subItemContainer}>

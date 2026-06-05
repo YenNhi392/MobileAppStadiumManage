@@ -20,6 +20,7 @@ import {
     DoanhThuTongQuan,
     HoaDonItem,
 } from '../../services/admin/doanhthu.service';
+import { getAuthSession } from '../../services/auth-session';
 
 const formatVND = (amount: number) => {
     return amount.toLocaleString('vi-VN') + ' VND';
@@ -31,6 +32,9 @@ const formatVND = (amount: number) => {
  */
 const AdminVenue: React.FC = () => {
     const navigation = useNavigation<any>();
+
+    const session = getAuthSession();
+    const isStaff = session?.role === 'staff';
 
     const now = new Date();
     const [month, setMonth] = useState(String(now.getMonth() + 1));
@@ -230,13 +234,16 @@ const AdminVenue: React.FC = () => {
 
                 {/* 5. Invoice List Section */}
                 <View style={styles.invoiceSection}>
-                    <View style={styles.listHeader}>
+                    {/*Header chỉ có Tiêu đề bên trái và View All bên phải */}
+                    <View style={[styles.listHeader, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
                         <Text style={styles.listTitle}>Danh sách hóa đơn</Text>
-                        <View style={styles.invoiceCountBadge}>
-                            <Text style={styles.invoiceCountText}>{tongQuan.soHoaDon}</Text>
-                        </View>
+                        
+                        <TouchableOpacity onPress={() => navigation.navigate('InvoiceList')}>
+                            <Text style={{ color: '#59A2FF', fontSize: 14, fontWeight: '600' }}>View All</Text>
+                        </TouchableOpacity>
                     </View>
 
+                    {/* slice(0, 10) để giới hạn số dòng hiển thị trên Dashboard */}
                     {hoaDonList.length === 0 ? (
                         <View style={styles.emptyContainer}>
                             <Text style={styles.emptyText}>Chưa có hóa đơn nào</Text>
@@ -249,6 +256,7 @@ const AdminVenue: React.FC = () => {
                                 date={new Date(hd.ngaylap).toLocaleDateString('vi-VN')}
                                 amount={formatVND(hd.tongtienphieuthue)}
                                 status={hd.trangthai}
+                                isStaff={isStaff} 
                             />
                         ))
                     )}
@@ -294,9 +302,8 @@ const AdminVenue: React.FC = () => {
 };
 
 /** Component con hiển thị từng dòng Hóa đơn */
-const InvoiceItem = ({ id, date, amount, status }: { id: string, date: string, amount: string, status?: string }) => {
+const InvoiceItem = ({ id, date, amount, status, isStaff }: { id: string, date: string, amount: string, status?: string, isStaff?: boolean }) => {
     const navigation = useNavigation<any>();
-
     const isCompleted = (status ?? '').includes('thanh toán') || (status ?? '').includes('hoàn thành');
 
     return (
@@ -312,17 +319,21 @@ const InvoiceItem = ({ id, date, amount, status }: { id: string, date: string, a
             </View>
             <View style={styles.invoiceRight}>
                 <Text style={styles.invoiceAmount}>{amount}</Text>
-                <TouchableOpacity 
-                    style={styles.detailsBadge} 
-                    onPress={() => navigation.navigate('InvoiceDetail', { 
-                        invoiceId: id, 
-                        flowType: isCompleted ? 'COMPLETED' : 'CHECK_IN',
-                        hasEquipment: true, 
-                        hasExtraFee: false 
-                    })}
-                >
-                    <Text style={styles.detailsText}>Chi tiết</Text>
-                </TouchableOpacity>
+                
+                {/* CHỈ HIỂN THỊ NÚT CHI TIẾT NẾU KHÔNG PHẢI LÀ STAFF */}
+                {!isStaff && (
+                    <TouchableOpacity 
+                        style={styles.detailsBadge} 
+                        onPress={() => navigation.navigate('InvoiceDetail', { 
+                            invoiceId: id, 
+                            flowType: isCompleted ? 'COMPLETED' : 'CHECK_IN',
+                            hasEquipment: true, 
+                            hasExtraFee: false 
+                        })}
+                    >
+                        <Text style={styles.detailsText}>Chi tiết</Text>
+                    </TouchableOpacity>
+                )}
             </View>
         </View>
     );

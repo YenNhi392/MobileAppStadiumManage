@@ -90,15 +90,34 @@ const XacNhanChoThueDungCu: React.FC = () => {
       } else {
         Alert.alert('Lỗi', 'Không thể xác nhận cho thuê dụng cụ.');
       }
-    } catch {
-      Alert.alert('Lỗi', 'Đã xảy ra lỗi khi xác nhận.');
+    } catch (err: any) {
+      const msg = err.response?.data?.error || 'Đã xảy ra lỗi khi xác nhận.';
+      Alert.alert('Lỗi', msg);
     } finally {
       setSubmitting(false);
     }
   };
 
   const ctSan = detail?.ct_thuesan?.[0];
-  const equipmentList = detail?.ct_thuedungcu ?? [];
+  const equipmentRaw = detail?.ct_thuedungcu ?? [];
+
+  // Gom nhóm dụng cụ cùng tên lại với nhau
+  const equipmentList = Object.values(
+    equipmentRaw.reduce((acc: any, curr: any) => {
+      const name = curr.dungcu?.loaidungcu?.tenloaidc || 'Dụng cụ';
+      const price = Number(curr.dongiachothue ?? 0);
+      
+      const qty = curr.soluong ? Number(curr.soluong) : 1; 
+
+      if (!acc[name]) {
+        acc[name] = { madc: curr.madc, name: name, qty: qty, totalPrice: price };
+      } else {
+        acc[name].qty += qty;
+        acc[name].totalPrice += price;
+      }
+      return acc;
+    }, {})
+  );
 
   if (loading) {
     return (
@@ -171,7 +190,7 @@ const XacNhanChoThueDungCu: React.FC = () => {
             {equipmentList.length === 0 ? (
               <Text style={styles.emptyText}>Không có dụng cụ trong phiếu này.</Text>
             ) : (
-              equipmentList.map((item, index) => (
+              equipmentList.map((item: any, index) => (
                 <View key={item.madc + index}>
                   {index > 0 && <View style={styles.equipDivider} />}
                   <View style={styles.equipRow}>
@@ -180,11 +199,13 @@ const XacNhanChoThueDungCu: React.FC = () => {
                         <Icon name="target" size={20} color="#59A2FF" />
                       </View>
                       <View>
-                        <Text style={styles.equipName}>{item.dungcu?.loaidungcu?.tenloaidc || 'Dụng cụ'}</Text>
-                        <Text style={styles.equipQty}>Số lượng: {item.soluong}</Text>
+                        {/* Gọi đúng tên thuộc tính item.name đã được gom ở Bước 1 */}
+                        <Text style={styles.equipName}>{item.name}</Text>
+                        <Text style={styles.equipQty}>Số lượng: {item.qty}</Text>
                       </View>
                     </View>
-                    <Text style={styles.equipPrice}>{fmtVND(Number(item.dongiachothue ?? 0))}</Text>
+                    {/* Hiển thị tổng tiền đã cộng dồn */}
+                    <Text style={styles.equipPrice}>{fmtVND(item.totalPrice)}</Text>
                   </View>
                 </View>
               ))

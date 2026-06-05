@@ -13,6 +13,7 @@ import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adminDoanhThuService, HoaDonItem } from '../../services/admin/doanhthu.service';
+import { getAuthSession } from '../../services/auth-session';
 
 const formatVND = (n: number | null | undefined) => `${Number(n ?? 0).toLocaleString('vi-VN')} VND`;
 const formatDate = (s: string | null | undefined) =>
@@ -30,6 +31,8 @@ const statusInfo = (trangthai?: string) => {
 
 const AdminInvoiceList: React.FC = () => {
   const navigation = useNavigation<any>();
+  const session = getAuthSession();
+  const isStaff = session?.role === 'staff';
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('Tất cả');
@@ -133,6 +136,10 @@ const AdminInvoiceList: React.FC = () => {
                 <TouchableOpacity
                   key={invoice.maphieuthue}
                   style={styles.invoiceCard}
+                  // 1. KHÓA TƯƠNG TÁC NẾU LÀ STAFF
+                  disabled={isStaff} 
+                  // 2. TẮT HIỆU ỨNG MỜ KHI BẤM NẾU LÀ STAFF (để họ không có cảm giác đây là nút bấm)
+                  activeOpacity={isStaff ? 1 : 0.2} 
                   onPress={() =>
                     navigation.navigate('InvoiceDetail', {
                       invoiceId: invoice.maphieuthue,

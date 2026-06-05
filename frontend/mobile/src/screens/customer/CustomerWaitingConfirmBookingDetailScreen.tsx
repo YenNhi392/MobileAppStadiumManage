@@ -8,17 +8,28 @@ import {
   TextInput,
   Image,
   Modal,
-  StatusBar
+  StatusBar,
+  ActivityIndicator
 } from 'react-native'
 import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation, CommonActions } from '@react-navigation/native'
+import { useNavigation, CommonActions, useRoute } from '@react-navigation/native'
 // 1. Nhập useBooking để lấy dữ liệu thật
 import { useBooking } from '../../context/BookingContext'
+import { bookingService } from '../../services/customer/booking.service'
+
+const STATUS_MAP: Record<string, { bg: string; textColor: string; label: string }> = {
+  'Đã xác nhận':    { bg: '#D1FAE5', textColor: '#065F46', label: 'Đã xác nhận' },
+  'Đã hủy':         { bg: '#FFD3CE', textColor: '#93000A', label: 'Đã hủy' },
+  'Hoàn thành':     { bg: '#DBEAFE', textColor: '#1E40AF', label: 'Hoàn thành' },
+  'Đang thuê':      { bg: '#FFF3CD', textColor: '#856404', label: 'Đang thuê' },
+}
 
 export function CustomerWaitingConfirmBookingDetailScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
+  const route = useRoute<any>()
+  const routeBookingId = route.params?.bookingId
   
   // 2. Lấy data từ context
   const { booking } = useBooking()
@@ -28,7 +39,26 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
   const [successModalVisible, setSuccessModalVisible] = useState(false)
   const [countdown, setCountdown] = useState(10)
 
+  const [loading, setLoading] = useState(false)
+  const [dbBooking, setDbBooking] = useState<any>(null)
+
   const formatPrice = (p?: number) => p ? p.toLocaleString('vi-VN') + 'đ' : '0đ'
+
+  useEffect(() => {
+    const fetchDetail = async () => {
+      if (!routeBookingId) return
+      setLoading(true)
+      try {
+        const data = await bookingService.getDetail(routeBookingId)
+        setDbBooking(data)
+      } catch (err) {
+        console.error('Lỗi tải chi tiết đặt lịch:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchDetail()
+  }, [routeBookingId])
 
   // Handle countdown logic for success modal
   useEffect(() => {
@@ -59,8 +89,76 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
     setCountdown(10) // Reset countdown
   }
 
+  if (loading) {
+    return (
+      <View style={[styles.mainContainer, { paddingTop: insets.top, justifyContent: 'center', alignItems: 'center' }]}>
+        <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
+        <ActivityIndicator size="large" color="#FFFFFF" />
+      </View>
+    )
+  }
+
   // Đảm bảo không bị crash nếu booking rỗng
-  if (!booking) return null;
+  if (!booking && !dbBooking) return null;
+
+  const displayData = dbBooking
+    ? {
+        customerName: dbBooking.khachhang?.hovaten || 'Khách hàng',
+        customerPhone: dbBooking.khachhang?.sdt || '---',
+        orderId: dbBooking.maphieuthue,
+        fieldName: dbBooking.coso?.tencs || 'Cơ sở thể thao',
+        fieldAddress: dbBooking.coso?.diachi || 'Đang cập nhật địa chỉ',
+        date: dbBooking.ngaylap ? dbBooking.ngaylap.split('T')[0] : '',
+        slots: (dbBooking.ct_thuesan || []).map((s: any) => ({
+          courtName: s.san?.tensan || `Sân ${s.masan}`,
+          time: `${String(s.giobd || '').slice(0, 5)} - ${String(s.giokt || '').slice(0, 5)}`,
+        })),
+        equipment: (dbBooking.ct_thuedungcu || []).reduce((acc: any[], curr: any) => {
+          const name = curr.dungcu?.loaidungcu?.tenloaidc || curr.madc || 'Dụng cụ'
+          const existing = acc.find(item => item.name === name)
+          const qty = Number(curr.soluong ?? 1)
+          const rowTotal = curr.dongiachothue * qty
+          if (existing) {
+            existing.quantity += qty
+            existing.thanhtien += rowTotal
+          } else {
+            acc.push({
+              name,
+              quantity: qty,
+              price: curr.dongiachothue,
+              thanhtien: rowTotal
+            })
+          }
+          return acc
+        }, []),
+        courtTotal: dbBooking.tongtienthuesan,
+        equipmentTotal: dbBooking.tongtienthuedc,
+        grandTotal: dbBooking.tongtienphieuthue,
+        trangthai: dbBooking.trangthai,
+      }
+    : {
+        customerName: booking.customerName || 'Khách hàng',
+        customerPhone: booking.customerPhone || '---',
+        orderId: booking.orderId || 'ĐANG TẠO',
+        fieldName: booking.fieldName || 'Cơ sở thể thao',
+        fieldAddress: booking.fieldAddress || 'Đang cập nhật địa chỉ',
+        date: booking.date,
+        slots: (booking.slots || []).map((s: any) => ({
+          courtName: s.courtName || `Sân ${s.masan}`,
+          time: s.time || `${s.giobd} - ${s.giokt}`,
+        })),
+        equipment: (booking.equipment || []).map((e: any) => ({
+          name: e.name,
+          quantity: e.quantity,
+          thanhtien: e.price * e.quantity,
+        })),
+        courtTotal: booking.courtTotal,
+        equipmentTotal: booking.equipmentTotal,
+        grandTotal: booking.grandTotal,
+        trangthai: 'Đã xác nhận',
+      }
+
+  const statusInfo = STATUS_MAP[displayData.trangthai] || { bg: '#FFDDB2', textColor: '#624000', label: displayData.trangthai }
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
@@ -85,8 +183,8 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
             </View>
             <View style={styles.customerDetails}>
               {/* Load Tên và SĐT thật */}
-              <Text style={styles.customerName}>{booking.customerName || 'Khách hàng'}</Text>
-              <Text style={styles.customerPhone}>{booking.customerPhone || '---'}</Text>
+              <Text style={styles.customerName}>{displayData.customerName}</Text>
+              <Text style={styles.customerPhone}>{displayData.customerPhone}</Text>
             </View>
           </View>
         </View>
@@ -98,11 +196,11 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
             <View style={styles.bookingIdBox}>
               <Text style={styles.bookingIdLabel}>MÃ LỊCH</Text>
               {/* Load mã đơn thật */}
-              <Text style={styles.bookingIdValue}>#{booking.orderId || 'ĐANG TẠO'}</Text>
+              <Text style={styles.bookingIdValue}>#{displayData.orderId}</Text>
             </View>
             {/* ĐỔI TRẠNG THÁI: Thành Đã xác nhận & Ép màu Xanh lá bằng inline styles */}
-            <View style={[styles.statusBadge, { backgroundColor: '#D1FAE5' }]}>
-              <Text style={[styles.statusBadgeText, { color: '#065F46' }]}>Đã xác nhận</Text>
+            <View style={[styles.statusBadge, { backgroundColor: statusInfo.bg }]}>
+              <Text style={[styles.statusBadgeText, { color: statusInfo.textColor }]}>{statusInfo.label}</Text>
             </View>
           </View>
 
@@ -110,10 +208,10 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
 
           {/* Field Details */}
           <View style={styles.fieldDetailsContainer}>
-            <Text style={styles.fieldTitle}>{booking.fieldName || 'Cơ sở thể thao'}</Text>
+            <Text style={styles.fieldTitle}>{displayData.fieldName}</Text>
             <View style={styles.addressRow}>
               <Icon name="map-pin" size={14} color="#C1C6D4" />
-              <Text style={styles.addressText}>{booking.fieldAddress || 'Đang cập nhật địa chỉ'}</Text>
+              <Text style={styles.addressText}>{displayData.fieldAddress}</Text>
             </View>
             <TouchableOpacity style={styles.callButton}>
               <Icon name="phone" size={18} color="#59A2FF" />
@@ -125,12 +223,11 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
             <View style={styles.timeRow}>
               <Icon name="calendar" size={16} color="#414752" />
               {/* Load ngày đặt sân */}
-              <Text style={styles.timeText}>{booking.date}</Text>
+              <Text style={styles.timeText}>{displayData.date}</Text>
             </View>
 
             {/* Vòng lặp render các sân đã chọn từ data thật */}
-            {/* Vòng lặp render các sân đã chọn từ data thật */}
-            {booking.slots && booking.slots.map((slot: any, index: number) => (
+            {displayData.slots && displayData.slots.map((slot: any, index: number) => (
               <View 
                 key={index} 
                 style={[
@@ -145,20 +242,20 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
                 ]}
               >
                 <View style={styles.slotCourtBadge}>
-                  <Text style={styles.slotCourtText}>{slot.courtName || `Sân ${slot.masan}`}</Text>
+                  <Text style={styles.slotCourtText}>{slot.courtName}</Text>
                 </View>
                 
                 <View style={[styles.slotTimeBox, { flexDirection: 'row', alignItems: 'center' }]}>
                   <Icon name="clock" size={14} color="#414752" />
                   <Text style={[styles.slotTimeText, { marginLeft: 6 }]}>
-                    {slot.time || `${slot.giobd} - ${slot.giokt}`}
+                    {slot.time}
                   </Text>
                 </View>
               </View>
             ))}
           </View>
           
-          {booking.equipment && booking.equipment.length > 0 && (
+          {displayData.equipment && displayData.equipment.length > 0 && (
             <>
               <View style={styles.divider} />
               <View style={{ paddingVertical: 4, paddingHorizontal: 4 }}>
@@ -166,9 +263,7 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
                   Dụng cụ thuê
                 </Text>
                 
-                {booking.equipment.map((item: any, idx: number) => {
-                  // Trong giỏ hàng, item.price là đơn giá đã nhân giờ, 
-                  // ta nhân thêm số lượng để ra tổng tiền của dòng này
+                {displayData.equipment.map((item: any, idx: number) => {
                   const itemTotal = item.thanhtien || (item.price * item.quantity);
                   
                   return (
@@ -189,18 +284,18 @@ export function CustomerWaitingConfirmBookingDetailScreen() {
           {/* Pricing Summary */}
           <View style={styles.pricingSummarySection}>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Tiền thuê sân ({booking.slots?.length || 0} sân)</Text>
-              <Text style={styles.summaryValue}>{formatPrice(booking.courtTotal)}</Text>
+              <Text style={styles.summaryLabel}>Tiền thuê sân ({displayData.slots?.length || 0} sân)</Text>
+              <Text style={styles.summaryValue}>{formatPrice(displayData.courtTotal)}</Text>
             </View>
-            {booking.equipmentTotal > 0 && (
+            {displayData.equipmentTotal > 0 && (
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Tiền dụng cụ</Text>
-                <Text style={styles.summaryValue}>{formatPrice(booking.equipmentTotal)}</Text>
+                <Text style={styles.summaryValue}>{formatPrice(displayData.equipmentTotal)}</Text>
               </View>
             )}
             <View style={[styles.summaryRow, { marginTop: 8 }]}>
               <Text style={styles.summaryTotalLabel}>Tổng thanh toán</Text>
-              <Text style={styles.summaryTotalValue}>{formatPrice(booking.grandTotal)}</Text>
+              <Text style={styles.summaryTotalValue}>{formatPrice(displayData.grandTotal)}</Text>
             </View>
           </View>
 

@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useIsFocused } from '@react-navigation/native';
+import { useNavigation, useIsFocused, CommonActions } from '@react-navigation/native';
 import { useBooking } from '../../context/BookingContext';
 import { bookingService } from '../../services/customer/booking.service';
 
@@ -274,7 +274,12 @@ export function CustomerTransactionScreen() {
               })
 
               setOrderId(result.maphieuthue)
-              navigation.navigate('CustomerTransactionSuccess' as never)
+              navigation.dispatch(
+                CommonActions.reset({
+                  index: 0,
+                  routes: [{ name: 'CustomerTransactionSuccess' as never }],
+                })
+              )
             } catch (err: any) {
               Alert.alert('Thất bại', err?.response?.data?.message || err?.message || 'Không thể đặt sân. Vui lòng thử lại.')
             } finally {
