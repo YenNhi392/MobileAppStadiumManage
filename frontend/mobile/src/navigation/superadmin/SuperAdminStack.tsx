@@ -40,6 +40,7 @@ import AdminCustomerTypeAdd from '../../screens/superadmin/AdminCustomerTypeAdd'
 import ImportSlipList from '../../screens/superadmin/ImportSlipList'
 import ImportSlipAdd from '../../screens/superadmin/ImportSlipAdd'
 import ImportSlipDetail from '../../screens/superadmin/ImportSlipDetail'
+import ReportPreviewScreen from '../../screens/common/ReportPreviewScreen'
 
 const Stack = createNativeStackNavigator<SuperAdminStackParamList>()
 
@@ -87,6 +88,7 @@ export function SuperAdminStack() {
       <Stack.Screen name="ImportSlips" component={ImportSlipList} />
       <Stack.Screen name="ImportSlipAdd" component={ImportSlipAdd} />
       <Stack.Screen name="ImportSlipDetail" component={ImportSlipDetail} />
+      <Stack.Screen name="ReportPreview" component={ReportPreviewScreen} />
     </Stack.Navigator>
   )
 }

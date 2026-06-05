@@ -26,6 +26,7 @@ import StaffDailyActivity from '../../screens/staff/StaffDailyActivity';
 import CourtAdd from '../../screens/admin/CourtAdd';
 import CourtChange from '../../screens/admin/CourtChange';
 import EquipmentChange from '../../screens/admin/EquipmentChange';
+import ReportPreviewScreen from '../../screens/common/ReportPreviewScreen';
 
 /**
  * Định nghĩa danh sách các màn hình cho TypeScript
@@ -55,6 +56,7 @@ export type StaffStackParamList = {
   StaffTransactionSuccess: undefined;
   StaffWaitingConfirmBookingDetail: { bookingId?: string } | undefined;
   StaffDailyActivity: undefined;
+  ReportPreview: { macs: string; thang: number; nam: number; apiType: 'admin' | 'superadmin' };
 };
 
 const Stack = createNativeStackNavigator<StaffStackParamList>();
@@ -88,6 +90,7 @@ const StaffStack = () => {
       <Stack.Screen name="StaffTransactionSuccess" component={StaffTransactionSuccessScreen}/>
       <Stack.Screen name="StaffWaitingConfirmBookingDetail" component={StaffWaitingConfirmBookingDetailScreen}/>
       <Stack.Screen name="StaffDailyActivity" component={StaffDailyActivity}/>
+      <Stack.Screen name="ReportPreview" component={ReportPreviewScreen}/>
     </Stack.Navigator>
     </BookingProvider>
   );

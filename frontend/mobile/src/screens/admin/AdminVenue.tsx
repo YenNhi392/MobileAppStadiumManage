@@ -12,14 +12,16 @@ import {
     Modal,
     FlatList,
     ActivityIndicator,
+    Alert,
+    Linking,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import {
     adminDoanhThuService,
     DoanhThuTongQuan,
-    HoaDonItem,
 } from '../../services/admin/doanhthu.service';
+import { adminBaoCaoService, BaoCaoItem } from '../../services/baocao.service';
 import { getAuthSession } from '../../services/auth-session';
 
 const formatVND = (amount: number) => {
@@ -29,12 +31,14 @@ const formatVND = (amount: number) => {
 /**
  * AdminVenue: Màn hình Báo cáo doanh thu
  * Hiển thị thẻ Lợi nhuận, Doanh thu, Chi phí với dữ liệu thật
+ * Phần dưới hiển thị danh sách báo cáo đã lập (thay vì hóa đơn)
  */
 const AdminVenue: React.FC = () => {
     const navigation = useNavigation<any>();
 
     const session = getAuthSession();
     const isStaff = session?.role === 'staff';
+    const macs = session?.macs ?? '';
 
     const now = new Date();
     const [month, setMonth] = useState(String(now.getMonth() + 1));
@@ -50,7 +54,7 @@ const AdminVenue: React.FC = () => {
         soHoaDon: 0,
         bieuDoTheoNgay: [],
     });
-    const [hoaDonList, setHoaDonList] = useState<HoaDonItem[]>([]);
+    const [baoCaoList, setBaoCaoList] = useState<BaoCaoItem[]>([]);
 
     const months = Array.from({ length: 12 }, (_, i) => (i + 1).toString());
     const years = ['2022', '2023', '2024', '2025', '2026'];
@@ -58,24 +62,21 @@ const AdminVenue: React.FC = () => {
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
-            const [tq, hd] = await Promise.all([
+            const [tq, bc] = await Promise.all([
                 adminDoanhThuService.getTongQuan({
                     month: Number(month),
                     year: Number(year),
                 }),
-                adminDoanhThuService.getHoaDon({
-                    month: Number(month),
-                    year: Number(year),
-                }),
+                adminBaoCaoService.getAll(macs),
             ]);
             setTongQuan(tq);
-            setHoaDonList(hd);
+            setBaoCaoList(bc);
         } catch (e) {
             console.error('Lỗi khi tải doanh thu:', e);
         } finally {
             setLoading(false);
         }
-    }, [month, year]);
+    }, [month, year, macs]);
 
     useFocusEffect(
         useCallback(() => {
@@ -101,6 +102,23 @@ const AdminVenue: React.FC = () => {
                   { label: 'SAT', value: 0, height: 10 },
                   { label: 'SUN', value: 0, height: 10 },
               ];
+
+    const handleLapBaoCao = () => {
+        navigation.navigate('ReportPreview', {
+            macs,
+            thang: Number(month),
+            nam: Number(year),
+            apiType: 'admin',
+        });
+    };
+
+    const handleDownload = (url: string | null) => {
+        if (url) {
+            Linking.openURL(url);
+        } else {
+            Alert.alert('Lỗi', 'Không tìm thấy file báo cáo.');
+        }
+    };
 
     const renderSelectItem = (item: string, type: 'month' | 'year') => (
         <TouchableOpacity
@@ -162,7 +180,7 @@ const AdminVenue: React.FC = () => {
                         {loading ? (
                             <ActivityIndicator size="small" color="white" />
                         ) : (
-                            <Text style={styles.createReportText}>Tạo báo cáo</Text>
+                            <Text style={styles.createReportText}>Xem thống kê</Text>
                         )}
                     </TouchableOpacity>
                 </View>
@@ -232,32 +250,49 @@ const AdminVenue: React.FC = () => {
                     </View>
                 </View>
 
-                {/* 5. Invoice List Section */}
+                {/* 5. Nút Lập báo cáo */}
+                <TouchableOpacity style={styles.lapBaoCaoBtn} onPress={handleLapBaoCao} activeOpacity={0.8}>
+                    <Icon name="file-plus" size={20} color="white" />
+                    <Text style={styles.lapBaoCaoBtnText}>Lập báo cáo tháng {month}/{year}</Text>
+                </TouchableOpacity>
+
+                {/* 6. Danh sách Báo cáo đã lập */}
                 <View style={styles.invoiceSection}>
-                    {/*Header chỉ có Tiêu đề bên trái và View All bên phải */}
-                    <View style={[styles.listHeader, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
-                        <Text style={styles.listTitle}>Danh sách hóa đơn</Text>
-                        
-                        <TouchableOpacity onPress={() => navigation.navigate('InvoiceList')}>
-                            <Text style={{ color: '#59A2FF', fontSize: 14, fontWeight: '600' }}>View All</Text>
-                        </TouchableOpacity>
+                    <View style={styles.listHeader}>
+                        <Text style={styles.listTitle}>Danh sách báo cáo</Text>
                     </View>
 
-                    {/* slice(0, 10) để giới hạn số dòng hiển thị trên Dashboard */}
-                    {hoaDonList.length === 0 ? (
+                    {baoCaoList.length === 0 ? (
                         <View style={styles.emptyContainer}>
-                            <Text style={styles.emptyText}>Chưa có hóa đơn nào</Text>
+                            <Text style={styles.emptyText}>Chưa có báo cáo nào được lập</Text>
                         </View>
                     ) : (
-                        hoaDonList.slice(0, 10).map((hd) => (
-                            <InvoiceItem
-                                key={hd.maphieuthue}
-                                id={hd.maphieuthue}
-                                date={new Date(hd.ngaylap).toLocaleDateString('vi-VN')}
-                                amount={formatVND(hd.tongtienphieuthue)}
-                                status={hd.trangthai}
-                                isStaff={isStaff} 
-                            />
+                        baoCaoList.map((bc) => (
+                            <View key={bc.mabaocao} style={styles.invoiceItem}>
+                                <View style={styles.invoiceLeft}>
+                                    <View style={styles.invoiceIconBg}>
+                                        <Icon name="file-text" size={20} color="#005CA9" />
+                                    </View>
+                                    <View>
+                                        <Text style={styles.invoiceId}>{bc.mabaocao}</Text>
+                                        <Text style={styles.invoiceDate}>T{bc.thang}/{bc.nam}</Text>
+                                    </View>
+                                </View>
+                                <View style={styles.invoiceRight}>
+                                    <Text style={styles.invoiceAmount}>{formatVND(bc.tong_doanh_thu)}</Text>
+                                    {bc.linkbaocao ? (
+                                        <TouchableOpacity
+                                            style={styles.downloadBadge}
+                                            onPress={() => handleDownload(bc.linkbaocao)}
+                                        >
+                                            <Icon name="download" size={12} color="#005CA9" />
+                                            <Text style={styles.downloadText}>Tải PDF</Text>
+                                        </TouchableOpacity>
+                                    ) : (
+                                        <Text style={{ fontSize: 10, color: '#94A3B8' }}>Chưa có file</Text>
+                                    )}
+                                </View>
+                            </View>
                         ))
                     )}
                 </View>
@@ -301,433 +336,115 @@ const AdminVenue: React.FC = () => {
     );
 };
 
-/** Component con hiển thị từng dòng Hóa đơn */
-const InvoiceItem = ({ id, date, amount, status, isStaff }: { id: string, date: string, amount: string, status?: string, isStaff?: boolean }) => {
-    const navigation = useNavigation<any>();
-    const isCompleted = (status ?? '').includes('thanh toán') || (status ?? '').includes('hoàn thành');
-
-    return (
-        <View style={styles.invoiceItem}>
-            <View style={styles.invoiceLeft}>
-                <View style={styles.invoiceIconBg}>
-                    <Icon name="file-text" size={20} color="#A1A1AA" />
-                </View>
-                <View>
-                    <Text style={styles.invoiceId}>{id}</Text>
-                    <Text style={styles.invoiceDate}>{date}</Text>
-                </View>
-            </View>
-            <View style={styles.invoiceRight}>
-                <Text style={styles.invoiceAmount}>{amount}</Text>
-                
-                {/* CHỈ HIỂN THỊ NÚT CHI TIẾT NẾU KHÔNG PHẢI LÀ STAFF */}
-                {!isStaff && (
-                    <TouchableOpacity 
-                        style={styles.detailsBadge} 
-                        onPress={() => navigation.navigate('InvoiceDetail', { 
-                            invoiceId: id, 
-                            flowType: isCompleted ? 'COMPLETED' : 'CHECK_IN',
-                            hasEquipment: true, 
-                            hasExtraFee: false 
-                        })}
-                    >
-                        <Text style={styles.detailsText}>Chi tiết</Text>
-                    </TouchableOpacity>
-                )}
-            </View>
-        </View>
-    );
-};
-
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#F9F9FC',
-    },
+    container: { flex: 1, backgroundColor: '#F9F9FC' },
     header: {
-        height: 64,
-        backgroundColor: '#59A2FF',
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderBottomWidth: 1,
-        borderBottomColor: '#F4F4F5',
+        height: 64, backgroundColor: '#59A2FF', justifyContent: 'center', alignItems: 'center',
+        borderBottomWidth: 1, borderBottomColor: '#F4F4F5',
     } as ViewStyle,
-    headerTitle: {
-        color: 'white',
-        fontSize: 20,
-        fontFamily: 'Plus Jakarta Sans',
-        fontWeight: '800',
-    } as TextStyle,
-    scrollContent: {
-        paddingHorizontal: 20,
-        paddingTop: 24,
-        paddingBottom: 40,
-    },
+    headerTitle: { color: 'white', fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '800' } as TextStyle,
+    scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 40 },
     filterContainer: {
-        backgroundColor: '#F0F1F1',
-        borderRadius: 48,
-        paddingVertical: 32,
-        paddingHorizontal: 32,
-        gap: 15,
-        marginBottom: 24,
+        backgroundColor: '#F0F1F1', borderRadius: 48, paddingVertical: 32, paddingHorizontal: 32,
+        gap: 15, marginBottom: 24,
     } as ViewStyle,
-    inputGroup: {
-        gap: 8,
-    },
+    inputGroup: { gap: 8 },
     inputLabel: {
-        color: '#5A5C5C',
-        fontSize: 12,
-        fontFamily: 'Be Vietnam Pro',
-        fontWeight: '700',
-        textTransform: 'uppercase',
-        letterSpacing: 1.2,
-        paddingLeft: 8,
+        color: '#5A5C5C', fontSize: 12, fontFamily: 'Be Vietnam Pro', fontWeight: '700',
+        textTransform: 'uppercase', letterSpacing: 1.2, paddingLeft: 8,
     } as TextStyle,
     selectorInput: {
-        backgroundColor: 'white',
-        borderRadius: 9999,
-        height: 40,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 24,
+        backgroundColor: 'white', borderRadius: 9999, height: 40, flexDirection: 'row',
+        alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24,
     } as ViewStyle,
-    inputText: {
-        color: '#2D2F2F',
-        fontSize: 16,
-        fontFamily: 'Be Vietnam Pro',
-    } as TextStyle,
+    inputText: { color: '#2D2F2F', fontSize: 16, fontFamily: 'Be Vietnam Pro' } as TextStyle,
     createReportBtn: {
-        backgroundColor: '#005CA9',
-        borderRadius: 9999,
-        height: 44,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginTop: 10,
+        backgroundColor: '#005CA9', borderRadius: 9999, height: 44, justifyContent: 'center',
+        alignItems: 'center', marginTop: 10,
         ...Platform.select({
             ios: { shadowColor: '#005CA9', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2 },
             android: { elevation: 4 },
         }),
     } as ViewStyle,
-    createReportText: {
-        color: '#EEF3FF',
-        fontSize: 16,
-        fontFamily: 'Be Vietnam Pro',
-        fontWeight: '700',
-    } as TextStyle,
-    statsContainer: {
-        gap: 16,
-        marginBottom: 24,
-    },
+    createReportText: { color: '#EEF3FF', fontSize: 16, fontFamily: 'Be Vietnam Pro', fontWeight: '700' } as TextStyle,
+    statsContainer: { gap: 16, marginBottom: 24 },
     profitCard: {
-        backgroundColor: 'white',
-        borderRadius: 24,
-        paddingVertical: 20,
-        alignItems: 'center',
-        borderTopWidth: 5,
-        borderTopColor: '#007DE6',
-        ...Platform.select({
-            ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05 },
-            android: { elevation: 2 },
-        }),
+        backgroundColor: 'white', borderRadius: 24, paddingVertical: 20, alignItems: 'center',
+        borderTopWidth: 5, borderTopColor: '#007DE6',
+        ...Platform.select({ android: { elevation: 2 } }),
     } as ViewStyle,
-    profitLabel: {
-        color: '#005CA9',
-        fontSize: 24,
-        fontFamily: 'Lexend',
-        fontWeight: '700',
-    } as TextStyle,
-    profitValue: {
-        color: '#2D2F2F',
-        fontSize: 24,
-        fontFamily: 'Lexend',
-        fontWeight: '700',
-        marginTop: 4,
-    } as TextStyle,
-    statsRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        gap: 12,
-    },
+    profitLabel: { color: '#005CA9', fontSize: 24, fontFamily: 'Lexend', fontWeight: '700' } as TextStyle,
+    profitValue: { color: '#2D2F2F', fontSize: 24, fontFamily: 'Lexend', fontWeight: '700', marginTop: 4 } as TextStyle,
+    statsRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
     revenueCard: {
-        flex: 1,
-        backgroundColor: 'white',
-        borderRadius: 15,
-        padding: 20,
-        borderLeftWidth: 3,
+        flex: 1, backgroundColor: 'white', borderRadius: 15, padding: 20, borderLeftWidth: 3,
         borderLeftColor: '#99FAA0',
-        ...Platform.select({
-            ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.14 },
-            android: { elevation: 3 },
-        }),
+        ...Platform.select({ android: { elevation: 3 } }),
     } as ViewStyle,
-    revenueIconBg: {
-        width: 31,
-        height: 31,
-        backgroundColor: '#C6FFCA',
-        borderRadius: 9,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginBottom: 12,
-    },
-    revenueLabel: {
-        color: '#32643C',
-        fontSize: 13,
-        fontFamily: 'PlusJakartaSans',
-        fontWeight: '700',
-    } as TextStyle,
+    revenueIconBg: { width: 31, height: 31, backgroundColor: '#C6FFCA', borderRadius: 9, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+    revenueLabel: { color: '#32643C', fontSize: 13, fontFamily: 'PlusJakartaSans', fontWeight: '700' } as TextStyle,
     costCard: {
-        flex: 1,
-        backgroundColor: 'white',
-        borderRadius: 15,
-        padding: 20,
-        borderLeftWidth: 3,
+        flex: 1, backgroundColor: 'white', borderRadius: 15, padding: 20, borderLeftWidth: 3,
         borderLeftColor: '#E75A5A',
-        ...Platform.select({
-            ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.14 },
-            android: { elevation: 3 },
-        }),
+        ...Platform.select({ android: { elevation: 3 } }),
     } as ViewStyle,
-    costIconBg: {
-        width: 31,
-        height: 31,
-        backgroundColor: 'rgba(159, 5, 25, 0.09)',
-        borderRadius: 9,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginBottom: 12,
-    },
-    costLabel: {
-        color: '#BA1A1A',
-        fontSize: 13,
-        fontFamily: 'Plus Jakarta Sans',
-        fontWeight: '700',
-    } as TextStyle,
-    statTextWrap: {
-        justifyContent: 'flex-start',
-    },
-    statSubValue: {
-        color: '#2D2F2F',
-        fontSize: 12,
-        fontFamily: 'Lexend',
-        fontWeight: '700',
-        marginTop: 4,
-    } as TextStyle,
-    chartCard: {
-        backgroundColor: 'white',
-        borderRadius: 32,
-        padding: 24,
-        borderWidth: 1,
-        borderColor: '#F4F4F5',
-        marginBottom: 24,
+    costIconBg: { width: 31, height: 31, backgroundColor: 'rgba(159, 5, 25, 0.09)', borderRadius: 9, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
+    costLabel: { color: '#BA1A1A', fontSize: 13, fontFamily: 'Plus Jakarta Sans', fontWeight: '700' } as TextStyle,
+    statTextWrap: { justifyContent: 'flex-start' },
+    statSubValue: { color: '#2D2F2F', fontSize: 12, fontFamily: 'Lexend', fontWeight: '700', marginTop: 4 } as TextStyle,
+    chartCard: { backgroundColor: 'white', borderRadius: 32, padding: 24, borderWidth: 1, borderColor: '#F4F4F5', marginBottom: 24 } as ViewStyle,
+    chartHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20 },
+    chartSubLabel: { color: '#71717A', fontSize: 12, fontFamily: 'Plus Jakarta Sans', fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1.2 } as TextStyle,
+    chartTitle: { color: '#1A1C1E', fontSize: 24, fontFamily: 'Lexend', fontWeight: '800' } as TextStyle,
+    dailyTag: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    blueDot: { width: 12, height: 12, backgroundColor: '#59A2FF', borderRadius: 6 },
+    dailyText: { color: '#A1A1AA', fontSize: 10, fontFamily: 'Nimbus Sans', fontWeight: '700' } as TextStyle,
+    barChartContainer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 200, paddingBottom: 8 } as ViewStyle,
+    bar: { width: 24, borderTopLeftRadius: 8, borderTopRightRadius: 8 },
+    dayLabelsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+    dayLabel: { width: 32, textAlign: 'center', color: '#A1A1AA', fontSize: 10, fontFamily: 'Plus Jakarta Sans' } as TextStyle,
+
+    // Nút Lập báo cáo
+    lapBaoCaoBtn: {
+        backgroundColor: '#005CA9', borderRadius: 9999, height: 52, flexDirection: 'row',
+        justifyContent: 'center', alignItems: 'center', gap: 10, marginBottom: 24,
+        ...Platform.select({ android: { elevation: 4 } }),
     } as ViewStyle,
-    chartHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-end',
-        marginBottom: 20,
-    },
-    chartSubLabel: {
-        color: '#71717A',
-        fontSize: 12,
-        fontFamily: 'Plus Jakarta Sans',
-        fontWeight: '800',
-        textTransform: 'uppercase',
-        letterSpacing: 1.2,
-    } as TextStyle,
-    chartTitle: {
-        color: '#1A1C1E',
-        fontSize: 24,
-        fontFamily: 'Lexend',
-        fontWeight: '800',
-    } as TextStyle,
-    dailyTag: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    blueDot: {
-        width: 12,
-        height: 12,
-        backgroundColor: '#59A2FF',
-        borderRadius: 6,
-    },
-    dailyText: {
-        color: '#A1A1AA',
-        fontSize: 10,
-        fontFamily: 'Nimbus Sans',
-        fontWeight: '700',
-    } as TextStyle,
-    barChartContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-end',
-        height: 200,
-        paddingBottom: 8,
-    } as ViewStyle,
-    bar: {
-        width: 24,
-        borderTopLeftRadius: 8,
-        borderTopRightRadius: 8,
-    },
-    dayLabelsRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginTop: 8,
-    },
-    dayLabel: {
-        width: 32,
-        textAlign: 'center',
-        color: '#A1A1AA',
-        fontSize: 10,
-        fontFamily: 'Plus Jakarta Sans',
-    } as TextStyle,
-    invoiceSection: {
-        gap: 16,
-    },
-    listHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    listTitle: {
-        fontSize: 24,
-        fontFamily: 'Lexend',
-        fontWeight: '700',
-        color: '#1A1C1E',
-    } as TextStyle,
-    invoiceCountBadge: {
-        backgroundColor: '#E8F2FF',
-        borderRadius: 9999,
-        paddingHorizontal: 12,
-        paddingVertical: 4,
-    },
-    invoiceCountText: {
-        color: '#005CA9',
-        fontSize: 14,
-        fontFamily: 'Lexend',
-        fontWeight: '700',
-    },
+    lapBaoCaoBtnText: { color: 'white', fontSize: 16, fontFamily: 'Lexend', fontWeight: '700' } as TextStyle,
+
+    // Danh sách báo cáo
+    invoiceSection: { gap: 16 },
+    listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    listTitle: { fontSize: 24, fontFamily: 'Lexend', fontWeight: '700', color: '#1A1C1E' } as TextStyle,
     invoiceItem: {
-        backgroundColor: 'white',
-        padding: 16,
-        borderRadius: 16,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#FAFAFA',
-        ...Platform.select({
-            ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.03 },
-            android: { elevation: 1 },
-        }),
+        backgroundColor: 'white', padding: 16, borderRadius: 16, flexDirection: 'row',
+        justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderColor: '#FAFAFA',
+        ...Platform.select({ android: { elevation: 1 } }),
     } as ViewStyle,
-    invoiceLeft: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 16,
+    invoiceLeft: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+    invoiceIconBg: { width: 48, height: 48, backgroundColor: '#E8F2FF', borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+    invoiceId: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#1A1C1E' } as TextStyle,
+    invoiceDate: { fontSize: 12, fontFamily: 'Nimbus Sans', fontWeight: '500', color: '#71717A' } as TextStyle,
+    invoiceRight: { alignItems: 'flex-end', gap: 4 },
+    invoiceAmount: { fontSize: 12, fontFamily: 'Lexend', color: '#1A1C1E' } as TextStyle,
+    downloadBadge: {
+        flexDirection: 'row', alignItems: 'center', gap: 4,
+        paddingHorizontal: 12, paddingVertical: 4,
+        backgroundColor: '#E8F2FF', borderRadius: 9999,
     },
-    invoiceIconBg: {
-        width: 48,
-        height: 48,
-        backgroundColor: '#FAFAFA',
-        borderRadius: 12,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    invoiceId: {
-        fontSize: 16,
-        fontFamily: 'Plus Jakarta Sans',
-        fontWeight: '700',
-        color: '#1A1C1E',
-    } as TextStyle,
-    invoiceDate: {
-        fontSize: 12,
-        fontFamily: 'Nimbus Sans',
-        fontWeight: '500',
-        color: '#71717A',
-    } as TextStyle,
-    invoiceRight: {
-        alignItems: 'flex-end',
-        gap: 4,
-    },
-    invoiceAmount: {
-        fontSize: 12,
-        fontFamily: 'Lexend',
-        color: '#1A1C1E',
-    } as TextStyle,
-    detailsBadge: {
-        paddingHorizontal: 12,
-        paddingVertical: 4,
-        backgroundColor: 'rgba(89, 162, 255, 0.2)',
-        borderRadius: 9999,
-    },
-    detailsText: {
-        color: '#59A2FF',
-        fontSize: 11,
-        fontFamily: 'Plus Jakarta Sans',
-        fontWeight: '700',
-    } as TextStyle,
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'flex-end',
-    },
-    modalContent: {
-        backgroundColor: 'white',
-        borderTopLeftRadius: 32,
-        borderTopRightRadius: 32,
-        padding: 24,
-        maxHeight: '50%',
-    },
-    modalTitle: {
-        fontSize: 18,
-        fontFamily: 'Lexend',
-        fontWeight: '700',
-        marginBottom: 16,
-        textAlign: 'center',
-        color: '#1A1C1E',
-    },
-    modalItem: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        paddingVertical: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: '#F4F4F5',
-    },
-    modalItemText: {
-        fontSize: 16,
-        fontFamily: 'Be Vietnam Pro',
-        color: '#2D2F2F',
-    },
-    selectedText: {
-        color: '#005CA9',
-        fontWeight: '700',
-    },
-    closeBtn: {
-        marginTop: 16,
-        backgroundColor: '#F0F1F1',
-        padding: 15,
-        borderRadius: 999,
-        alignItems: 'center',
-    },
-    closeBtnText: {
-        fontFamily: 'Be Vietnam Pro',
-        fontWeight: '700',
-        color: '#5A5C5C',
-        textTransform: 'uppercase',
-    },
-    emptyContainer: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 30,
-    },
-    emptyText: {
-        fontSize: 14,
-        fontFamily: 'Plus Jakarta Sans',
-        fontWeight: '500',
-        color: '#94A3B8',
-    },
+    downloadText: { color: '#005CA9', fontSize: 11, fontFamily: 'Plus Jakarta Sans', fontWeight: '700' } as TextStyle,
+
+    // Modals
+    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+    modalContent: { backgroundColor: 'white', borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 24, maxHeight: '50%' },
+    modalTitle: { fontSize: 18, fontFamily: 'Lexend', fontWeight: '700', marginBottom: 16, textAlign: 'center', color: '#1A1C1E' },
+    modalItem: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: '#F4F4F5' },
+    modalItemText: { fontSize: 16, fontFamily: 'Be Vietnam Pro', color: '#2D2F2F' },
+    selectedText: { color: '#005CA9', fontWeight: '700' },
+    closeBtn: { marginTop: 16, backgroundColor: '#F0F1F1', padding: 15, borderRadius: 999, alignItems: 'center' },
+    closeBtnText: { fontFamily: 'Be Vietnam Pro', fontWeight: '700', color: '#5A5C5C', textTransform: 'uppercase' },
+    emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 30 },
+    emptyText: { fontSize: 14, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#94A3B8' },
 });
 
 export default AdminVenue;

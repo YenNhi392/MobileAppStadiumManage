@@ -117,4 +117,5 @@ export type SuperAdminStackParamList = {
   ImportSlips: undefined
   ImportSlipAdd: undefined
   ImportSlipDetail: { maphieunhap: string }
+  ReportPreview: { macs: string; thang: number; nam: number; apiType: 'admin' | 'superadmin' }
 }
