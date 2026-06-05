@@ -90,8 +90,9 @@ const XacNhanChoThueDungCu: React.FC = () => {
       } else {
         Alert.alert('Lỗi', 'Không thể xác nhận cho thuê dụng cụ.');
       }
-    } catch {
-      Alert.alert('Lỗi', 'Đã xảy ra lỗi khi xác nhận.');
+    } catch (err: any) {
+      const msg = err.response?.data?.error || 'Đã xảy ra lỗi khi xác nhận.';
+      Alert.alert('Lỗi', msg);
     } finally {
       setSubmitting(false);
     }

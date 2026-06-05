@@ -69,7 +69,7 @@ export type AdminStackParamList = {
   StaffEquipmentAdding: undefined;
   StaffTransaction: undefined;
   StaffTransactionSuccess: undefined;
-  StaffWaitingConfirmBookingDetail: undefined;
+  StaffWaitingConfirmBookingDetail: { bookingId?: string } | undefined;
 };
 
 const Stack = createNativeStackNavigator<AdminStackParamList>();

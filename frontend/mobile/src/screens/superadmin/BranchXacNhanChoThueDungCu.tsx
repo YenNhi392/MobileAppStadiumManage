@@ -29,14 +29,20 @@ const BranchXacNhanChoThueDungCu: React.FC = () => {
       return;
     }
     setSaving(true);
-    const ok = await hoatDongService.choThueDungCu(maphieuthue);
-    setSaving(false);
-    if (ok) {
-      Alert.alert('Thành công', 'Đã xác nhận cho thuê dụng cụ.', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
-    } else {
-      Alert.alert('Lỗi', 'Không thể xác nhận. Vui lòng thử lại.');
+    try {
+      const ok = await hoatDongService.choThueDungCu(maphieuthue);
+      if (ok) {
+        Alert.alert('Thành công', 'Đã xác nhận cho thuê dụng cụ.', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+      } else {
+        Alert.alert('Lỗi', 'Không thể xác nhận. Vui lòng thử lại.');
+      }
+    } catch (err: any) {
+      const msg = err.response?.data?.error || 'Không thể xác nhận. Vui lòng thử lại.';
+      Alert.alert('Lỗi', msg);
+    } finally {
+      setSaving(false);
     }
   };
 

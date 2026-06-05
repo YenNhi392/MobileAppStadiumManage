@@ -28,7 +28,17 @@ export function CustomerTransactionSuccessScreen() {
   };
 
   const handleViewSchedule = () => {
-    navigation.navigate('CustomerWaitingConfirmBookingDetail' as never);
+    const bookingId = booking.orderId;
+    resetBooking();
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 1,
+        routes: [
+          { name: 'CustomerHome' },
+          { name: 'CustomerWaitingConfirmBookingDetail', params: { bookingId } },
+        ],
+      })
+    );
   };
 
   return (

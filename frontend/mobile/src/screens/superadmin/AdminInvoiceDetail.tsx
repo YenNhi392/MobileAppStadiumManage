@@ -9,11 +9,39 @@ import {
   Platform,
   StatusBar,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { doanhThuService } from '../../services/superadmin/doanhthu.service';
+import { hoatDongService } from '../../services/superadmin/hoatdong.service';
+
+const getLocalDateStr = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getLocalTimeMinutes = () => {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+};
+
+const toMinutes = (time: string): number => {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+};
+
+const suyRaStatus = (trangthai?: string): string => {
+  const t = (trangthai ?? '').toLowerCase();
+  if (t.includes('đang thuê')) return 'renting';
+  if (t.includes('đã thanh toán') || t.includes('hoàn thành')) return 'completed';
+  return 'pending_checkin';
+};
+
 import { SuperAdminHeader } from '../../components/SuperAdminHeader'
 
 const fmtVND = (n: number) => `${Number(n || 0).toLocaleString('vi-VN')} VNĐ`;
@@ -67,9 +95,33 @@ const AdminInvoiceDetail: React.FC = () => {
   const hasExtraFee = Number(hd?.tongtienthechandc ?? 0) > 0;
   const invoiceId = maphieuthue;
 
+  // Load detail and dynamically override flowType if expired
+  let activeFlowType = flowType;
+  if (hd) {
+    const status = suyRaStatus(hd.trangthai);
+    if (status === 'completed') {
+      activeFlowType = 'COMPLETED';
+    } else if (status === 'pending_checkin') {
+      const todayStr = getLocalDateStr();
+      const dateStr = String(hd.ngaylap ?? '').slice(0, 10);
+      const ct = hd.ct_thuesan?.[0];
+      if (ct) {
+        if (dateStr < todayStr) {
+          activeFlowType = 'COMPLETED';
+        } else if (dateStr === todayStr) {
+          const currentMin = getLocalTimeMinutes();
+          const endMin = toMinutes(ct.giokt);
+          if (currentMin > endMin) {
+            activeFlowType = 'COMPLETED';
+          }
+        }
+      }
+    }
+  }
+
   // Cấu hình linh hoạt dựa trên flowType
   const getConfig = () => {
-    switch (flowType as FlowType) {
+    switch (activeFlowType as FlowType) {
       case 'CONFIRM_RENTAL':
         return {
           buttonLabel: 'XÁC NHẬN CHO THUÊ',
@@ -82,7 +134,24 @@ const AdminInvoiceDetail: React.FC = () => {
       case 'CHECK_IN':
         return {
           buttonLabel: 'CHECK IN',
-          buttonAction: () => navigation.navigate('AdminInvoiceDetail', { maphieuthue, flowType: 'COMPLETED' }),
+          buttonAction: async () => {
+            setLoading(true);
+            try {
+              const success = await hoatDongService.choThueDungCu(maphieuthue);
+              if (success) {
+                Alert.alert('Thành công', 'Đã check-in thành công!', [
+                  { text: 'OK', onPress: () => navigation.navigate('AdminInvoiceDetail', { maphieuthue, flowType: 'COMPLETED' }) }
+                ]);
+              } else {
+                Alert.alert('Lỗi', 'Không thể thực hiện check-in.');
+              }
+            } catch (err: any) {
+              const msg = err.response?.data?.error || 'Đã xảy ra lỗi khi check-in.';
+              Alert.alert('Lỗi', msg);
+            } finally {
+              setLoading(false);
+            }
+          },
           statusText: 'CHỜ CHECK-IN',
           equipLabel: 'DỤNG CỤ THUÊ',
           buttonColor: '#005FAF',
@@ -99,10 +168,17 @@ const AdminInvoiceDetail: React.FC = () => {
         };
       case 'COMPLETED':
       default:
+        let displayStatus = 'ĐÃ HOÀN THÀNH';
+        if (hd) {
+          const status = suyRaStatus(hd.trangthai);
+          if (status === 'pending_checkin') {
+            displayStatus = 'ĐÃ QUÁ HẠN';
+          }
+        }
         return {
           buttonLabel: 'TRỞ VỀ',
           buttonAction: () => navigation.navigate('AdminMain', { screen: 'Activity' }),
-          statusText: 'ĐÃ HOÀN THÀNH',
+          statusText: displayStatus,
           equipLabel: 'DỤNG CỤ ĐÃ TRẢ',
           buttonColor: '#C1C6D4',
           buttonTextColor: '#2D2F2F'

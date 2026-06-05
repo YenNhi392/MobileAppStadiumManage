@@ -1,4 +1,4 @@
-import { http } from '../http'
+import { http } from "../http"
 import { getAuthSession } from '../auth-session'
 
 export interface HoatDongItem {
@@ -92,12 +92,8 @@ export const adminHoatDongService = {
     maphieuthue: string,
     cccd?: { anhcccdmattruoc?: string; anhcccdmatsau?: string },
   ): Promise<boolean> {
-    try {
-      await http.post(`/admin/hoatdong/${maphieuthue}/cho-thue-dungcu`, cccd ?? {})
-      return true
-    } catch {
-      return false
-    }
+    await http.post(`/admin/hoatdong/${maphieuthue}/cho-thue-dungcu`, cccd ?? {})
+    return true
   },
 
   /** Xác nhận trả dụng cụ (tạo phiếu trả + ghi nhận hư hỏng/phát sinh) */

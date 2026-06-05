@@ -296,7 +296,7 @@ export function CustomerBookingScreen() {
                     Không có khung giờ phù hợp với bộ lọc hiện tại.
                   </Text>
                 ) : (
-                  getVisibleSlots(court).map(kg => {
+                  getVisibleSlots(court).map((kg: any) => {
                     const timeDisplay = kg.giobatdau.slice(0, 5);
                     const isSelected = selectedSlots[court.masan]?.includes(
                       kg.giobatdau,
