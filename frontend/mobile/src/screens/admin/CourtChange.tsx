@@ -93,8 +93,14 @@ const CourtChange: React.FC = () => {
                     setTensan(c.tensan ?? '');
                     setSport(c.tenloaithethao ?? '');
                     setTrangthai(c.trangthai ?? 'Hoạt động');
+                    const sortedKhung = [...(c.khunggio ?? [])].sort((a, b) => {
+                        const timeA = String(a.giobatdau || '');
+                        const timeB = String(b.giobatdau || '');
+                        return timeA.localeCompare(timeB);
+                    });
+
                     setKhungList(
-                        (c.khunggio ?? []).map((kg) => ({
+                        sortedKhung.map((kg) => ({
                             giobatdau: kg.giobatdau ? String(kg.giobatdau).slice(0, 5) : '',
                             gioketthuc: kg.gioketthuc ? String(kg.gioketthuc).slice(0, 5) : '',
                             giathue: kg.giathue != null ? String(kg.giathue) : '',
@@ -116,7 +122,8 @@ const CourtChange: React.FC = () => {
             .filter((k) => k.giobatdau.trim() && k.gioketthuc.trim())
             .flatMap((k) =>
                 expandHourlySlots(k.giobatdau.trim(), k.gioketthuc.trim(), Number(k.giathue) || 0),
-            );
+            )
+            .sort((a, b) => a.giobatdau.localeCompare(b.giobatdau));
         setSaving(true);
         const ok = await adminSanService.update(
             courtId,
