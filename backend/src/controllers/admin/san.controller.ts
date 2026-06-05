@@ -6,7 +6,17 @@ const flattenLoaiTheThao = (row: any) => {
   if (!row) return row;
   const ten = row.loaithethao?.tenloaithethao ?? row.tenloaithethao ?? null;
   const { loaithethao, ...rest } = row;
-  return { ...rest, tenloaithethao: ten };
+
+  // Đơn giá hiển thị: ưu tiên dongiathuesan; nếu chưa có thì lấy giá thấp nhất
+  // trong các khung giờ (giúp sân tạo qua admin vẫn hiện được giá).
+  let dongia = rest.dongiathuesan;
+  if (dongia == null || Number(dongia) === 0) {
+    const kg = Array.isArray(rest.khunggio) ? rest.khunggio : [];
+    const gia = kg.map((k: any) => Number(k?.giathue)).filter((g: number) => g > 0);
+    if (gia.length) dongia = Math.min(...gia);
+  }
+
+  return { ...rest, tenloaithethao: ten, dongiathuesan: dongia ?? null };
 };
 
 // API GET (Lấy thống kê thông tin về các sân)
