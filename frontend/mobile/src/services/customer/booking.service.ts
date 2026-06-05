@@ -1,98 +1,156 @@
-import { http } from '../http';
+import { http } from '../http'
 
-export interface BookingEquipmentInput {
-  maloaidc: string;
-  soluong: number;
-  dongiachothue: number;
-  thanhtien: number;
+export interface BookingPayment {
+  provider: string
+  orderCode: number
+  paymentLinkId: string | null
+  checkoutUrl: string
+  qrCode: string
+  amount: number
+  status: string
+  accountNumber: string | null
+  accountName: string | null
+  bin: string | null
+  expiresAt: string | null
+  paidAt: string | null
+  canceledAt: string | null
+  cancelReason: string | null
 }
 
-// Định nghĩa cấu trúc 1 slot (1 sân)
+export interface BookingEquipmentInput {
+  maloaidc: string
+  soluong: number
+  dongiachothue: number
+  thanhtien: number
+}
+
 export interface SlotInput {
-  masan: string;
-  giobd: string;
-  giokt: string;
-  thanhtien: number;
+  masan: string
+  giobd: string
+  giokt: string
+  thanhtien: number
 }
 
 export interface CreateBookingInput {
-  macs: string;
-  ngaylap: string;        // 'YYYY-MM-DD'
-  slots: SlotInput[];
-  equipment?: BookingEquipmentInput[];
-  ghichu?: string;
+  macs: string
+  ngaylap: string
+  slots: SlotInput[]
+  equipment?: BookingEquipmentInput[]
+  ghichu?: string
 }
 
 export interface BookingHistoryItem {
-  maphieuthue: string;
-  ngaylap: string;
-  tongtienphieuthue: number;
-  trangthai: string;
-  macs: string;
-  coso: { tencs: string; diachi: string } | null;
+  maphieuthue: string
+  ngaylap: string
+  tongtienphieuthue: number
+  trangthai: string
+  macs: string
+  coso: { tencs: string; diachi: string } | null
   ct_thuesan: {
-    masan: string;
-    giobd: string;
-    giokt: string;
-    thanhtien: number;
-    san: { tensan: string } | null;
-  }[];
+    masan: string
+    giobd: string
+    giokt: string
+    thanhtien: number
+    san: { tensan: string } | null
+  }[]
+  payments?: Array<{
+    order_code: number
+    payment_link_id: string | null
+    status: string
+    expires_at: string | null
+  }>
 }
 
 export interface BookingDetail {
-  maphieuthue: string;
-  ngaylap: string;
-  tongtienthuesan: number;
-  tongtienthuedc: number;
-  tongtienphieuthue: number;
-  phuongthuctt: string;
-  trangthai: string;
-  macs: string;
-  coso: { tencs: string; diachi: string; hotline: string } | null;
+  maphieuthue: string
+  ngaylap: string
+  tongtienthuesan: number
+  tongtienthuedc: number
+  tongtienphieuthue: number
+  phuongthuctt: string
+  trangthai: string
+  macs: string
+  coso: { tencs: string; diachi: string; hotline: string } | null
   ct_thuesan: {
-    masan: string;
-    giobd: string;
-    giokt: string;
-    thanhtien: number;
+    masan: string
+    giobd: string
+    giokt: string
+    thanhtien: number
     san: {
-      tensan: string;
-      dongiathuesan: number;
-      loaithethao: { tenloaithethao: string } | null;
-    } | null;
-  }[];
+      tensan: string
+      dongiathuesan: number
+      loaithethao: { tenloaithethao: string } | null
+    } | null
+  }[]
   ct_thuedungcu: {
-    madc: string;
-    dongiachothue: number;
-    dungcu: { loaidungcu: { tenloaidc: string } | null } | null;
-  }[];
+    madc: string
+    dongiachothue: number
+    dungcu: { loaidungcu: { tenloaidc: string } | null } | null
+  }[]
+  payments?: Array<{
+    order_code: number
+    payment_link_id: string | null
+    status: string
+    expires_at: string | null
+    paid_at?: string | null
+    canceled_at?: string | null
+  }>
 }
 
 export const bookingService = {
-  // POST /customer/booking — Tạo phiếu thuê
-  createBooking: async (input: CreateBookingInput): Promise<{
-    maphieuthue: string;
-    tongtienphieuthue: number;
-    trangthai: string;
+  createBooking: async (
+    input: CreateBookingInput,
+  ): Promise<{
+    maphieuthue: string
+    paymentRef?: string
+    bookingId?: string | null
+    tongtienphieuthue: number
+    trangthai: string
+    payment: BookingPayment | null
   }> => {
-    const response = await http.post('/customer/booking', input);
-    return response.data;
+    const response = await http.post('/customer/booking', input)
+    return response.data
   },
 
-  // GET /customer/booking/history — Lịch sử đặt sân
+  getPaymentStatus: async (
+    maphieuthue: string,
+    force = false,
+  ): Promise<{
+    paymentRef: string
+    bookingId: string | null
+    bookingStatus: string
+    payment: BookingPayment | null
+  }> => {
+    const response = await http.get(`/customer/booking/${maphieuthue}/payment-status`, {
+      params: { force },
+    })
+    return response.data
+  },
+
+  recreatePayment: async (
+    maphieuthue: string,
+  ): Promise<{
+    paymentRef: string
+    bookingId: string | null
+    bookingStatus: string
+    payment: BookingPayment | null
+  }> => {
+    const response = await http.post(`/customer/booking/${maphieuthue}/payment/recreate`)
+    return response.data
+  },
+
   getHistory: async (): Promise<BookingHistoryItem[]> => {
-    const response = await http.get('/customer/booking/history');
-    return response.data;
+    const response = await http.get('/customer/booking/history')
+    return response.data
   },
 
-  // GET /customer/booking/:id — Chi tiết 1 phiếu
   getDetail: async (maphieuthue: string): Promise<BookingDetail> => {
-    const response = await http.get(`/customer/booking/${maphieuthue}`);
-    return response.data;
+    const response = await http.get(`/customer/booking/${maphieuthue}`)
+    return response.data
   },
 
-  // PUT /customer/booking/:id/cancel — Hủy đặt sân
   cancelBooking: async (maphieuthue: string): Promise<{ message: string }> => {
-    const response = await http.put(`/customer/booking/${maphieuthue}/cancel`);
-    return response.data;
+    const response = await http.put(`/customer/booking/${maphieuthue}/cancel`)
+    return response.data
   },
-};
+}

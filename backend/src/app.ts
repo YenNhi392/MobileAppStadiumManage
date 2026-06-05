@@ -27,6 +27,7 @@ import staffBookingRoute from "./routes/staff/booking.route.js";
 import dungcuCustomerRoute from "./routes/customer/dungcu.route.js";
 import profileCustomerRoute from "./routes/customer/profile.route.js";
 import loaithethaoRoute from "./routes/superadmin/loaithethao.route.js";
+import paymentRoute from "./routes/general/payment.route.js";
 
 /** Application factory for HTTP server */
 export function createApp() {
@@ -69,6 +70,7 @@ export function createApp() {
   app.use("/staff/booking", staffBookingRoute);
   app.use("/customer/dungcu", dungcuCustomerRoute);
   app.use("/customer/profile", profileCustomerRoute);
+  app.use("/payments", paymentRoute);
 
   // Image upload endpoint: POST /upload/:type (coso | san | dungcu)
   app.use("/upload", uploadRoute);

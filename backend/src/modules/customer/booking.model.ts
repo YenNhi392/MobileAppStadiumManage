@@ -1,7 +1,5 @@
 import { supabaseAdminClient as supabase } from '../../config/supabase.js';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
 export async function generateMaPhieuThue(): Promise<string> {
   const { data, error } = await supabase.from('phieuthue').select('maphieuthue');
   if (error) throw new Error(error.message);
@@ -9,72 +7,62 @@ export async function generateMaPhieuThue(): Promise<string> {
   return `PT${String(nextNumber).padStart(4, '0')}`;
 }
 
-/** Chuyển "HH:mm" hoặc "HH:mm:ss" → số phút từ 00:00 */
 function toMinutes(time: string): number {
-  const [h, m] = time.split(':').map(Number);
+  const [h, m] = String(time).split(':').map(Number);
   return h * 60 + m;
 }
 
-/** Tính số giờ thuê từ giobd → giokt (chuỗi HH:mm hoặc HH:mm:ss) */
+function rangesOverlap(startA: string, endA: string, startB: string, endB: string) {
+  return toMinutes(startA) < toMinutes(endB) && toMinutes(endA) > toMinutes(startB);
+}
+
 export function tinhSoGio(giobd: string, giokt: string): number {
   return (toMinutes(giokt) - toMinutes(giobd)) / 60;
 }
 
-// ─── Khách hàng ──────────────────────────────────────────────────────────────
-
-/**
- * Lazy-create: Nếu taikhoan chưa có makh thì tạo record trong bảng khachhang,
- * rồi update taikhoan.makh. Trả về makh.
- */
 export async function ensureKhachHang(userId: string): Promise<string> {
-  // 1. Lấy thông tin taikhoan
   const { data: tk, error: tkErr } = await supabase
     .from('taikhoan')
     .select('userid, makh, hovaten, sdt')
     .eq('userid', userId)
     .single();
 
-  if (tkErr || !tk) throw new Error('Không tìm thấy tài khoản.');
-
-  // 2. Đã có makh → trả về luôn
+  if (tkErr || !tk) throw new Error('Khong tim thay tai khoan.');
   if (tk.makh) return tk.makh as string;
 
-  // 3. Tạo makh mới
   const { data: khList, error: khErr } = await supabase.from('khachhang').select('makh');
-  if (khErr) throw new Error('Lỗi đếm khách hàng: ' + khErr.message);
-  const nextKh = (khList ?? []).length + 1;
-  const makh = `KH${String(nextKh).padStart(4, '0')}`;
+  if (khErr) throw new Error(`Loi dem khach hang: ${khErr.message}`);
 
-  const { error: insertErr } = await supabase
-    .from('khachhang')
-    .insert({
-      makh,
-      hovaten: tk.hovaten ?? '',
-      sdt: tk.sdt ?? '',
-      cccd: null,
-      diachi: null,
-      mahtv: null,
-    });
+  const makh = `KH${String((khList ?? []).length + 1).padStart(4, '0')}`;
+  const { error: insertErr } = await supabase.from('khachhang').insert({
+    makh,
+    hovaten: tk.hovaten ?? '',
+    sdt: tk.sdt ?? '',
+    cccd: null,
+    diachi: null,
+    mahtv: null,
+  });
 
-  if (insertErr) throw new Error('Không thể tạo thông tin khách hàng: ' + insertErr.message);
+  if (insertErr) throw new Error(`Khong the tao thong tin khach hang: ${insertErr.message}`);
 
-  // 4. Link taikhoan.makh
-  const { error: updateErr } = await supabase
-    .from('taikhoan')
-    .update({ makh })
-    .eq('userid', userId);
+  const { error: updateErr } = await supabase.from('taikhoan').update({ makh }).eq('userid', userId);
 
-  if (updateErr) throw new Error('Không thể cập nhật liên kết khách hàng: ' + updateErr.message);
-
+  if (updateErr) throw new Error(`Khong the cap nhat lien ket khach hang: ${updateErr.message}`);
   return makh;
 }
 
-/**
- * Tìm khách hàng theo SĐT HOẶC tên (cho staff/admin tra cứu khi tạo đơn).
- * Trả về danh sách khớp (tối đa 10).
- */
+export async function getKhachHangByUserId(userId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('taikhoan')
+    .select('makh')
+    .eq('userid', userId)
+    .maybeSingle();
+
+  if (error) throw new Error(`Khong the lay thong tin khach hang: ${error.message}`);
+  return (data?.makh as string | null) ?? null;
+}
+
 export async function searchKhachHang(keyword: string) {
-  // Bỏ ký tự dễ phá cú pháp filter .or() của PostgREST
   const kw = (keyword ?? '').trim().replace(/[,()*]/g, '');
   if (!kw) return { data: [], error: null };
   return await supabase
@@ -84,16 +72,9 @@ export async function searchKhachHang(keyword: string) {
     .limit(10);
 }
 
-/**
- * Staff đặt hộ khách theo SĐT: tìm khách theo sdt; nếu chưa có thì tạo mới
- * (khách vãng lai, không cần taikhoan) và trả về makh.
- */
-export async function ensureKhachHangByPhone(
-  sdt: string,
-  hovaten?: string,
-): Promise<string> {
+export async function ensureKhachHangByPhone(sdt: string, hovaten?: string): Promise<string> {
   const phone = (sdt ?? '').trim();
-  if (!phone) throw new Error('Thiếu số điện thoại khách hàng.');
+  if (!phone) throw new Error('Thieu so dien thoai khach hang.');
 
   const { data: found } = await supabase
     .from('khachhang')
@@ -103,12 +84,10 @@ export async function ensureKhachHangByPhone(
 
   if (found?.makh) return found.makh as string;
 
-  // Tạo makh mới (cùng quy ước với ensureKhachHang)
   const { data: khList, error: khErr } = await supabase.from('khachhang').select('makh');
-  if (khErr) throw new Error('Lỗi đếm khách hàng: ' + khErr.message);
-  const nextKh = (khList ?? []).length + 1;
-  const makh = `KH${String(nextKh).padStart(4, '0')}`;
+  if (khErr) throw new Error(`Loi dem khach hang: ${khErr.message}`);
 
+  const makh = `KH${String((khList ?? []).length + 1).padStart(4, '0')}`;
   const { error: insertErr } = await supabase.from('khachhang').insert({
     makh,
     hovaten: (hovaten ?? '').trim(),
@@ -118,261 +97,363 @@ export async function ensureKhachHangByPhone(
     mahtv: null,
   });
 
-  if (insertErr) throw new Error('Không thể tạo khách hàng mới: ' + insertErr.message);
-
+  if (insertErr) throw new Error(`Khong the tao khach hang moi: ${insertErr.message}`);
   return makh;
 }
-
-// ─── Tạo phiếu thuê ─────────────────────────────────────────────────────────
 
 export interface CreatePhieuThueInput {
   makh: string;
   macs: string;
-  ngaylap: string;           // 'YYYY-MM-DD'
+  ngaylap: string;
   ghichu?: string;
+  trangthai?: string;
+  phuongthuctt?: string;
+  ngaythanhtoan?: string | null;
   slots: {
     masan: string;
     giobd: string;
     giokt: string;
-    thanhtien: number; // Tiền của riêng khung giờ sân này
+    thanhtien: number;
   }[];
-  // Dụng cụ (chọn theo loại, số lượng)
   equipment: {
     maloaidc: string;
     soluong: number;
     dongiachothue: number;
-    thanhtien: number; // Tổng tiền của riêng món này (FE đã nhân giờ)
+    thanhtien: number;
   }[];
 }
 
+function computeTotals(input: CreatePhieuThueInput) {
+  const tongtienthuesan = input.slots.reduce((sum, slot) => sum + Number(slot.thanhtien ?? 0), 0);
+  const tongtienthuedc = input.equipment.reduce(
+    (sum, item) => sum + Number(item.thanhtien ?? 0),
+    0,
+  );
+
+  return {
+    tongtienthuesan,
+    tongtienthuedc,
+    tongtienphieuthue: tongtienthuesan + tongtienthuedc,
+  };
+}
+
+async function assertCourtAvailability(
+  input: CreatePhieuThueInput,
+  excludedBookingId?: string,
+): Promise<void> {
+  let query = supabase
+    .from('phieuthue')
+    .select('maphieuthue, ct_thuesan(masan, giobd, giokt)')
+    .eq('macs', input.macs)
+    .eq('ngaylap', input.ngaylap)
+    .neq('trangthai', 'Đã hủy');
+
+  if (excludedBookingId) {
+    query = query.neq('maphieuthue', excludedBookingId);
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(`Khong the kiem tra lich san: ${error.message}`);
+
+  for (const requestedSlot of input.slots) {
+    for (const booking of data ?? []) {
+      for (const occupiedSlot of (booking as any).ct_thuesan ?? []) {
+        if (String(occupiedSlot.masan) !== String(requestedSlot.masan)) continue;
+        if (
+          rangesOverlap(
+            String(requestedSlot.giobd),
+            String(requestedSlot.giokt),
+            String(occupiedSlot.giobd),
+            String(occupiedSlot.giokt),
+          )
+        ) {
+          throw new Error(
+            `San ${requestedSlot.masan} da co lich trong khung ${requestedSlot.giobd} - ${requestedSlot.giokt}.`,
+          );
+        }
+      }
+    }
+  }
+}
+
+async function buildEquipmentPlan(
+  input: CreatePhieuThueInput,
+  excludedBookingId?: string,
+): Promise<
+  Array<{
+    madc: string;
+    dongiachothue: number;
+    soluong: number;
+  }>
+> {
+  if (!input.equipment.length) return [];
+
+  const newStart = Math.min(...input.slots.map((slot) => toMinutes(slot.giobd)));
+  const newEnd = Math.max(...input.slots.map((slot) => toMinutes(slot.giokt)));
+  const maloaidcs = Array.from(new Set(input.equipment.map((item) => item.maloaidc)));
+
+  const { data: loaiRows, error: loaiErr } = await supabase
+    .from('loaidungcu')
+    .select('maloaidc, phanbiet')
+    .in('maloaidc', maloaidcs);
+
+  if (loaiErr) throw new Error(`Khong the tai danh sach loai dung cu: ${loaiErr.message}`);
+
+  const phanbietMap = new Map<string, boolean>(
+    (loaiRows ?? []).map((row: any) => [row.maloaidc, Boolean(row.phanbiet ?? true)]),
+  );
+
+  let overlapQuery = supabase
+    .from('phieuthue')
+    .select('maphieuthue, ct_thuesan(giobd, giokt)')
+    .eq('macs', input.macs)
+    .eq('ngaylap', input.ngaylap)
+    .neq('trangthai', 'Đã hủy');
+
+  if (excludedBookingId) {
+    overlapQuery = overlapQuery.neq('maphieuthue', excludedBookingId);
+  }
+
+  const { data: otherBookings, error: otherErr } = await overlapQuery;
+  if (otherErr) throw new Error(`Khong the kiem tra dung cu dang duoc thue: ${otherErr.message}`);
+
+  const overlapIds: string[] = [];
+  for (const booking of otherBookings ?? []) {
+    const bookedSlots = (booking as any).ct_thuesan ?? [];
+    if (!bookedSlots.length) continue;
+
+    const bookedStart = Math.min(...bookedSlots.map((slot: any) => toMinutes(slot.giobd)));
+    const bookedEnd = Math.max(...bookedSlots.map((slot: any) => toMinutes(slot.giokt)));
+
+    if (bookedStart < newEnd && bookedEnd > newStart) {
+      overlapIds.push((booking as any).maphieuthue);
+    }
+  }
+
+  const busyMadc = new Set<string>();
+  const busyQtyByLoai = new Map<string, number>();
+
+  if (overlapIds.length > 0) {
+    const { data: busyRows, error: busyErr } = await supabase
+      .from('ct_thuedungcu')
+      .select('madc, soluong, dungcu(maloaidc)')
+      .in('maphieuthue', overlapIds);
+
+    if (busyErr) throw new Error(`Khong the kiem tra dung cu bi trung lich: ${busyErr.message}`);
+
+    for (const row of busyRows ?? []) {
+      busyMadc.add((row as any).madc);
+      const maloaidc = (row as any).dungcu?.maloaidc;
+      if (maloaidc) {
+        busyQtyByLoai.set(
+          maloaidc,
+          (busyQtyByLoai.get(maloaidc) ?? 0) + Number((row as any).soluong ?? 0),
+        );
+      }
+    }
+  }
+
+  const plan: Array<{ madc: string; dongiachothue: number; soluong: number }> = [];
+
+  for (const item of input.equipment) {
+    const phanbiet = phanbietMap.get(item.maloaidc) ?? true;
+
+    const { data: instances, error: instErr } = await supabase
+      .from('dungcu')
+      .select('madc, soluong')
+      .eq('maloaidc', item.maloaidc)
+      .eq('macs', input.macs)
+      .neq('trangthai', 'Bảo trì');
+
+    if (instErr) throw new Error(`Loi khi tim dung cu: ${instErr.message}`);
+
+    const rows = instances ?? [];
+    if (!rows.length) {
+      throw new Error(`Loai dung cu ${item.maloaidc} chua co tai co so nay.`);
+    }
+
+    if (phanbiet) {
+      const freeInstances = rows.map((row) => row.madc).filter((madc) => !busyMadc.has(madc));
+      if (freeInstances.length < item.soluong) {
+        throw new Error(
+          `Dung cu ${item.maloaidc} khong du trong khung gio (can ${item.soluong}, con ${freeInstances.length}).`,
+        );
+      }
+
+      const chosen = freeInstances.slice(0, item.soluong);
+      for (const madc of chosen) {
+        plan.push({
+          madc,
+          dongiachothue: Number(item.dongiachothue),
+          soluong: 1,
+        });
+        busyMadc.add(madc);
+      }
+    } else {
+      const totalQty = rows.reduce((sum, row) => sum + Number(row.soluong ?? 0), 0);
+      const busyQty = busyQtyByLoai.get(item.maloaidc) ?? 0;
+      const availableQty = totalQty - busyQty;
+
+      if (availableQty < item.soluong) {
+        throw new Error(
+          `Dung cu ${item.maloaidc} khong du trong khung gio (can ${item.soluong}, con ${availableQty}).`,
+        );
+      }
+
+      plan.push({
+        madc: rows[0].madc,
+        dongiachothue: Number(item.dongiachothue),
+        soluong: Number(item.soluong),
+      });
+
+      busyQtyByLoai.set(item.maloaidc, busyQty + Number(item.soluong));
+    }
+  }
+
+  return plan;
+}
+
+export async function assertBookingAvailability(
+  input: CreatePhieuThueInput,
+  excludedBookingId?: string,
+): Promise<void> {
+  await assertCourtAvailability(input, excludedBookingId);
+  await buildEquipmentPlan(input, excludedBookingId);
+}
+
 export async function createPhieuThue(input: CreatePhieuThueInput) {
+  await assertBookingAvailability(input);
+
   const maphieuthue = await generateMaPhieuThue();
-  const ngaylap = input.ngaylap || new Date().toISOString();
+  const { tongtienthuesan, tongtienthuedc, tongtienphieuthue } = computeTotals(input);
 
-  // Tính tổng tiền dụng cụ
-  const tongtienthuesan = input.slots.reduce((sum, s) => sum + s.thanhtien, 0);
-  const tongtienthuedc = input.equipment.reduce((sum, e) => sum + e.thanhtien, 0);
-  const tongtienphieuthue = tongtienthuesan + tongtienthuedc;
-
-  // 1. Insert phieuthue
-  const { error: ptErr } = await supabase.from('phieuthue').insert({
+  const { error: phieuErr } = await supabase.from('phieuthue').insert({
     maphieuthue,
-    ngaylap,
+    ngaylap: input.ngaylap,
     tongtienthuesan,
     tongtienthuedc,
     tongtienthechandc: 0,
     tongtienphieuthue,
-    phuongthuctt: 'Chuyển khoản',
-    trangthai: 'Đã xác nhận',
+    phuongthuctt: input.phuongthuctt ?? 'PayOS',
+    trangthai: input.trangthai ?? 'Chưa thanh toán',
+    ngaythanhtoan: input.ngaythanhtoan ?? null,
     makh: input.makh,
     macs: input.macs,
   });
 
-  if (ptErr) throw new Error('Không thể tạo phiếu thuê: ' + ptErr.message);
+  if (phieuErr) throw new Error(`Khong the tao phieu thue: ${phieuErr.message}`);
 
-  // 2. Insert ct_thuesan (nhiều dòng)
-  const ctSanRows = input.slots.map(s => ({
-    maphieuthue,
-    masan: s.masan,
-    giobd: s.giobd,
-    giokt: s.giokt,
-    phuthu: 0,
-    giamgia: 0,
-    thanhtien: s.thanhtien,
-  }));
+  const { error: ctSanErr } = await supabase.from('ct_thuesan').insert(
+    input.slots.map((slot) => ({
+      maphieuthue,
+      masan: slot.masan,
+      giobd: slot.giobd,
+      giokt: slot.giokt,
+      phuthu: 0,
+      giamgia: 0,
+      thanhtien: Number(slot.thanhtien),
+    })),
+  );
 
-  const { error: ctErr } = await supabase.from('ct_thuesan').insert(ctSanRows);
-
-  if (ctErr) {
-    // Rollback phieuthue
+  if (ctSanErr) {
     await supabase.from('phieuthue').delete().eq('maphieuthue', maphieuthue);
-    throw new Error('Không thể tạo chi tiết thuê sân: ' + ctErr.message);
+    throw new Error(`Khong the tao chi tiet thue san: ${ctSanErr.message}`);
   }
 
-  // 3. Dụng cụ: gán theo cờ phanbiet + theo KHUNG GIỜ (không khóa cứng trạng thái)
-  if (input.equipment.length > 0) {
-    const rollbackAll = async () => {
-      await supabase.from('ct_thuedungcu').delete().eq('maphieuthue', maphieuthue);
-      await supabase.from('ct_thuesan').delete().eq('maphieuthue', maphieuthue);
-      await supabase.from('phieuthue').delete().eq('maphieuthue', maphieuthue);
-    };
+  try {
+    const equipmentPlan = await buildEquipmentPlan(input);
+    if (equipmentPlan.length > 0) {
+      const { error: equipmentErr } = await supabase.from('ct_thuedungcu').insert(
+        equipmentPlan.map((item) => ({
+          maphieuthue,
+          madc: item.madc,
+          dongiachothue: item.dongiachothue,
+          soluong: item.soluong,
+        })),
+      );
 
-    // Khoảng giờ phiếu này = [min giobd, max giokt]
-    const newStart = Math.min(...input.slots.map(s => toMinutes(s.giobd)));
-    const newEnd = Math.max(...input.slots.map(s => toMinutes(s.giokt)));
-
-    // Cờ phanbiet của các loại
-    const maloaidcs = Array.from(new Set(input.equipment.map(e => e.maloaidc)));
-    const { data: loaiRows } = await supabase
-      .from('loaidungcu')
-      .select('maloaidc, phanbiet')
-      .in('maloaidc', maloaidcs);
-    const phanbietMap = new Map<string, boolean>(
-      (loaiRows ?? []).map((r: any) => [r.maloaidc, (r.phanbiet ?? true) as boolean]),
-    );
-
-    // Các phiếu thuê KHÁC cùng cơ sở + ngày, còn hiệu lực, giao giờ
-    const { data: otherPt } = await supabase
-      .from('phieuthue')
-      .select('maphieuthue, ct_thuesan(giobd, giokt)')
-      .eq('macs', input.macs)
-      .eq('ngaylap', ngaylap)
-      .neq('trangthai', 'Đã hủy')
-      .neq('maphieuthue', maphieuthue);
-
-    const overlapIds: string[] = [];
-    for (const pt of otherPt ?? []) {
-      const sans = (pt as any).ct_thuesan ?? [];
-      if (sans.length === 0) continue;
-      const ps = Math.min(...sans.map((c: any) => toMinutes(c.giobd)));
-      const pe = Math.max(...sans.map((c: any) => toMinutes(c.giokt)));
-      if (ps < newEnd && pe > newStart) overlapIds.push((pt as any).maphieuthue);
-    }
-
-    // Dụng cụ đang bận trong các phiếu giao giờ
-    const busyMadc = new Set<string>();
-    const busyQtyByLoai = new Map<string, number>();
-    if (overlapIds.length > 0) {
-      const { data: busyRows } = await supabase
-        .from('ct_thuedungcu')
-        .select('madc, soluong, dungcu(maloaidc)')
-        .in('maphieuthue', overlapIds);
-      for (const r of busyRows ?? []) {
-        busyMadc.add((r as any).madc);
-        const ml = (r as any).dungcu?.maloaidc;
-        if (ml) busyQtyByLoai.set(ml, (busyQtyByLoai.get(ml) ?? 0) + Number((r as any).soluong ?? 0));
+      if (equipmentErr) {
+        throw new Error(`Khong the tao chi tiet thue dung cu: ${equipmentErr.message}`);
       }
     }
-
-    for (const eq of input.equipment) {
-      const phanbiet = phanbietMap.get(eq.maloaidc) ?? true;
-
-      // Tồn của loại tại cơ sở (bỏ Bảo trì)
-      const { data: instances, error: instErr } = await supabase
-        .from('dungcu')
-        .select('madc, soluong')
-        .eq('maloaidc', eq.maloaidc)
-        .eq('macs', input.macs)
-        .neq('trangthai', 'Bảo trì');
-      if (instErr) {
-        await rollbackAll();
-        throw new Error('Lỗi khi tìm dụng cụ: ' + instErr.message);
-      }
-      const rows = instances ?? [];
-
-      if (phanbiet) {
-        // TÁCH: chọn N mã chưa bận trong khung giờ -> N dòng soluong=1
-        const freeMadc = rows.map(r => r.madc).filter(m => !busyMadc.has(m));
-        if (freeMadc.length < eq.soluong) {
-          await rollbackAll();
-          throw new Error(`Dụng cụ không đủ trong khung giờ (cần ${eq.soluong}, còn ${freeMadc.length}).`);
-        }
-        const chosen = freeMadc.slice(0, eq.soluong);
-        const { error } = await supabase.from('ct_thuedungcu').insert(
-          chosen.map(madc => ({ maphieuthue, madc, dongiachothue: eq.dongiachothue, soluong: 1 })),
-        );
-        if (error) {
-          await rollbackAll();
-          throw new Error('Không thể tạo chi tiết thuê dụng cụ: ' + error.message);
-        }
-        chosen.forEach(m => busyMadc.add(m)); // tránh trùng cho dòng sau cùng phiếu
-      } else {
-        // GỘP: 1 dòng soluong=N. con = tổng tồn - đang bận giao giờ
-        const tong = rows.reduce((s, r) => s + Number(r.soluong ?? 0), 0);
-        const dangban = busyQtyByLoai.get(eq.maloaidc) ?? 0;
-        const con = tong - dangban;
-        if (con < eq.soluong) {
-          await rollbackAll();
-          throw new Error(`Dụng cụ không đủ trong khung giờ (cần ${eq.soluong}, còn ${con}).`);
-        }
-        const madcGop = rows[0]?.madc;
-        if (!madcGop) {
-          await rollbackAll();
-          throw new Error('Loại dụng cụ chưa có trong kho cơ sở.');
-        }
-        const { error } = await supabase.from('ct_thuedungcu').insert({
-          maphieuthue, madc: madcGop, dongiachothue: eq.dongiachothue, soluong: eq.soluong,
-        });
-        if (error) {
-          await rollbackAll();
-          throw new Error('Không thể tạo chi tiết thuê dụng cụ: ' + error.message);
-        }
-        busyQtyByLoai.set(eq.maloaidc, dangban + eq.soluong);
-      }
-    }
+  } catch (error) {
+    await supabase.from('ct_thuedungcu').delete().eq('maphieuthue', maphieuthue);
+    await supabase.from('ct_thuesan').delete().eq('maphieuthue', maphieuthue);
+    await supabase.from('phieuthue').delete().eq('maphieuthue', maphieuthue);
+    throw error;
   }
 
-  return { maphieuthue, tongtienphieuthue, trangthai: 'Đã xác nhận' };
+  return {
+    maphieuthue,
+    tongtienphieuthue,
+    trangthai: input.trangthai ?? 'Chưa thanh toán',
+  };
 }
 
-// ─── Hủy phiếu cũ quá hạn (lazy cancel) ─────────────────────────────────────
-
-/** Hủy các phiếu "Chưa thanh toán" được lập > 10 phút trước mà chưa thanh toán */
 export async function expireOldBookings(): Promise<void> {
-  // Sử dụng SQL để so sánh thời gian cho chính xác (tránh lệch timezone giữa server và DB)
   const { error } = await supabase.rpc('expire_old_bookings');
-  
   if (error) {
-    // Nếu chưa có function RPC thì dùng fallback query
-    const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-    
+    const now = new Date().toISOString();
     const { data: expired } = await supabase
-      .from('phieuthue')
-      .select('maphieuthue')
-      .eq('trangthai', 'Chưa thanh toán')
-      .lt('created_at', cutoff);
+      .from('payments')
+      .select('id, maphieuthue')
+      .in('status', ['PENDING', 'PROCESSING', 'UNDERPAID'])
+      .lt('expires_at', now);
 
     if (expired?.length) {
-      const ids = expired.map(p => p.maphieuthue);
-      await supabase.from('phieuthue').update({ trangthai: 'Đã hủy' }).in('maphieuthue', ids);
+      await supabase
+        .from('payments')
+        .update({
+          status: 'EXPIRED',
+          canceled_at: now,
+          cancel_reason: 'Hết hạn thanh toán',
+        })
+        .in('id', expired.map((item) => item.id));
+
+      const bookingIds = expired.map((item) => item.maphieuthue).filter(Boolean);
+      if (bookingIds.length > 0) {
+        await supabase
+          .from('phieuthue')
+          .update({ trangthai: 'Đã hủy' })
+          .in('maphieuthue', bookingIds)
+          .eq('trangthai', 'Chưa thanh toán');
+      }
     }
   }
 }
 
-// ─── Lịch sử ─────────────────────────────────────────────────────────────────
-
 export async function getHistoryByUserId(userId: string) {
-  // Lấy makh từ taikhoan
-  const { data: tk, error: tkErr } = await supabase
-    .from('taikhoan')
-    .select('makh')
-    .eq('userid', userId)
-    .single();
-
-  if (tkErr || !tk?.makh) return { data: [], error: null };
+  const makh = await getKhachHangByUserId(userId);
+  if (!makh) return { data: [], error: null };
 
   const { data, error } = await supabase
     .from('phieuthue')
-    .select(`
+    .select(
+      `
       maphieuthue,
       ngaylap,
       tongtienphieuthue,
       trangthai,
       macs,
       coso (tencs, diachi),
-      ct_thuesan (masan, giobd, giokt, thanhtien, san (tensan))
-    `)
-    .eq('makh', tk.makh)
+      ct_thuesan (masan, giobd, giokt, thanhtien, san (tensan)),
+      payments (order_code, payment_link_id, status, expires_at)
+    `,
+    )
+    .eq('makh', makh)
     .order('maphieuthue', { ascending: false });
 
   return { data, error };
 }
 
-// ─── Chi tiết 1 phiếu ────────────────────────────────────────────────────────
-
 export async function getDetailByMaPhieu(maphieuthue: string, userId: string) {
-  // Xác thực owner
-  const { data: tk } = await supabase
-    .from('taikhoan')
-    .select('makh')
-    .eq('userid', userId)
-    .single();
-
-  if (!tk?.makh) return null;
+  const makh = await getKhachHangByUserId(userId);
+  if (!makh) return null;
 
   const { data, error } = await supabase
     .from('phieuthue')
-    .select(`
+    .select(
+      `
       maphieuthue,
       ngaylap,
       tongtienthuesan,
@@ -381,64 +462,68 @@ export async function getDetailByMaPhieu(maphieuthue: string, userId: string) {
       phuongthuctt,
       trangthai,
       macs,
+      khachhang (hovaten, sdt),
       coso (tencs, diachi, hotline),
       ct_thuesan (masan, giobd, giokt, thanhtien, san (tensan, dongiathuesan, loaithethao (tenloaithethao))),
-      ct_thuedungcu (madc, dongiachothue, dungcu (loaidungcu (tenloaidc)))
-    `)
+      ct_thuedungcu (madc, soluong, dongiachothue, dungcu (loaidungcu (tenloaidc))),
+      payments (order_code, payment_link_id, status, expires_at, paid_at, canceled_at)
+    `,
+    )
     .eq('maphieuthue', maphieuthue)
-    .eq('makh', tk.makh)
+    .eq('makh', makh)
     .single();
 
   if (error) return null;
   return data;
 }
 
-// ─── Hủy phiếu thuê ──────────────────────────────────────────────────────────
-
 export async function cancelPhieuThue(maphieuthue: string, userId: string): Promise<void> {
-  // Xác thực owner
-  const { data: tk } = await supabase
-    .from('taikhoan')
-    .select('makh')
-    .eq('userid', userId)
-    .single();
-
-  if (!tk?.makh) throw new Error('Không tìm thấy tài khoản.');
+  const makh = await getKhachHangByUserId(userId);
+  if (!makh) throw new Error('Khong tim thay tai khoan.');
 
   const { data: phieu, error: phieuErr } = await supabase
     .from('phieuthue')
     .select('maphieuthue, trangthai, ngaylap')
     .eq('maphieuthue', maphieuthue)
-    .eq('makh', tk.makh)
+    .eq('makh', makh)
     .single();
 
-  if (phieuErr || !phieu) throw new Error('Không tìm thấy phiếu thuê.');
-  if (phieu.trangthai === 'Đã hủy') throw new Error('Phiếu thuê đã bị hủy rồi.');
+  if (phieuErr || !phieu) throw new Error('Khong tim thay phieu thue.');
+  if (phieu.trangthai === 'Đã hủy') throw new Error('Phieu thue da bi huy roi.');
 
-  // Kiểm tra ngày thuê chưa tới
   const today = new Date().toISOString().slice(0, 10);
-  if (phieu.ngaylap < today) throw new Error('Không thể hủy phiếu thuê đã qua ngày.');
+  if (phieu.ngaylap < today) throw new Error('Khong the huy phieu thue da qua ngay.');
 
-  // Lấy danh sách dụng cụ để trả về "Sẵn sàng"
+  await cancelPhieuThueById(maphieuthue);
+}
+
+export async function cancelPhieuThueById(maphieuthue: string): Promise<void> {
   const { data: dcList } = await supabase
     .from('ct_thuedungcu')
     .select('madc')
     .eq('maphieuthue', maphieuthue);
 
-  // Cập nhật trạng thái phiếu
   const { error: updateErr } = await supabase
     .from('phieuthue')
     .update({ trangthai: 'Đã hủy' })
     .eq('maphieuthue', maphieuthue);
 
-  if (updateErr) throw new Error('Không thể hủy phiếu thuê: ' + updateErr.message);
+  if (updateErr) throw new Error(`Khong the huy phieu thue: ${updateErr.message}`);
 
-  // Trả dụng cụ về "Sẵn sàng"
   if (dcList?.length) {
-    const madcList = dcList.map((d: any) => d.madc);
     await supabase
       .from('dungcu')
       .update({ trangthai: 'Sẵn sàng' })
-      .in('madc', madcList);
+      .in(
+        'madc',
+        dcList.map((item: any) => item.madc),
+      );
   }
+}
+
+export async function deletePendingBooking(maphieuthue: string): Promise<void> {
+  await supabase.from('payments').delete().eq('maphieuthue', maphieuthue);
+  await supabase.from('ct_thuedungcu').delete().eq('maphieuthue', maphieuthue);
+  await supabase.from('ct_thuesan').delete().eq('maphieuthue', maphieuthue);
+  await supabase.from('phieuthue').delete().eq('maphieuthue', maphieuthue);
 }

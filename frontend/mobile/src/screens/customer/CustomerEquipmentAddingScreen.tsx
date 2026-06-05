@@ -121,7 +121,7 @@ export function CustomerEquipmentAddingScreen() {
         );
 
         // Hứng đúng 2 mảng dữ liệu
-        setDungcuList(response.equipments || []);
+        setDungcuList((response.equipments || []).filter((item: any) => Number(item.soluonghienco ?? 0) > 0));
         setCategories([
           { maloaithethao: 'ALL', tenloaithethao: 'Tất cả' },
           ...(response.categories || []),
@@ -142,7 +142,7 @@ export function CustomerEquipmentAddingScreen() {
       }
     };
     loadDungCu();
-  }, [booking.macs]);
+  }, [booking.macs, booking.date, JSON.stringify(booking.slots)]);
 
   const handleChange = (maloaidc: string, delta: number, max: number) => {
     setQuantities(prev => {
