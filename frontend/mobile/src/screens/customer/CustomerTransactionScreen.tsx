@@ -1,113 +1,233 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react'
 import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
-  View,
-  ScrollView,
   TouchableOpacity,
-  Image,
-  Alert,
-  StatusBar,
-  ActivityIndicator,
-} from 'react-native';
-import Icon from 'react-native-vector-icons/Feather';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useIsFocused, CommonActions } from '@react-navigation/native';
-import { useBooking } from '../../context/BookingContext';
-import { bookingService } from '../../services/customer/booking.service';
+  View,
+} from 'react-native'
+import Icon from 'react-native-vector-icons/Feather'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { CommonActions, useIsFocused, useNavigation } from '@react-navigation/native'
+import { bookingService } from '../../services/customer/booking.service'
+import { useBooking } from '../../context/BookingContext'
+import { PayQrCode } from '../../components/PayQrCode'
+
+const ACTIVE_PAYMENT_STATUSES = ['PENDING', 'PROCESSING', 'UNDERPAID']
+
+function getPaymentStatusLabel(status?: string) {
+  switch (status) {
+    case 'PAID':
+      return 'Đã thanh toán'
+    case 'PENDING':
+    case 'PROCESSING':
+    case 'UNDERPAID':
+      return 'Chờ thanh toán'
+    case 'CANCELLED':
+      return 'Đã hủy'
+    case 'EXPIRED':
+      return 'Hết hạn thanh toán'
+    case 'FAILED':
+      return 'Thanh toán thất bại'
+    default:
+      return status || 'Chờ thanh toán'
+  }
+}
 
 export function CustomerTransactionScreen() {
-  const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
-  const { booking, setOrderId } = useBooking();
+  const insets = useSafeAreaInsets()
+  const navigation = useNavigation()
+  const isFocused = useIsFocused()
+  const { booking, setOrderId, setPayment } = useBooking()
 
-  const isFocused = useIsFocused();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [bookingStatus, setBookingStatus] = useState(booking.payment?.status ?? (booking.orderId ? 'Chưa thanh toán' : ''))
+  const [timeLeft, setTimeLeft] = useState(0)
 
-  const formatPrice = (p: number) => p.toLocaleString('vi-VN') + 'đ';
+  const formatPrice = (value: number) => `${value.toLocaleString('vi-VN')}d`
 
-  const [hasUploaded, setHasUploaded] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(300); //300 seconds
+  const secondsUntilExpire = useMemo(() => {
+    if (!booking.payment?.expiresAt) return 0
+    return Math.max(
+      0,
+      Math.floor((new Date(booking.payment.expiresAt).getTime() - Date.now()) / 1000),
+    )
+  }, [booking.payment?.expiresAt])
 
   useEffect(() => {
-    // Nếu màn hình không được hiển thị (bị che hoặc đã chuyển đi) -> Bỏ qua không đếm nữa
-    if (!isFocused) return;
+    setTimeLeft(secondsUntilExpire)
+  }, [secondsUntilExpire])
 
-    if (timeLeft <= 0) {
-      Alert.alert(
-        'Hết thời gian giữ chỗ',
-        'Phiên giao dịch đã hết hạn. Vui lòng thực hiện đặt lại sân.',
-        [
-          {
-            text: 'Về trang chủ',
-            onPress: () => (navigation as any).navigate('CustomerHome'),
-          },
-        ],
-        { cancelable: false }, 
-      );
-      return;
+  useEffect(() => {
+    if (!isFocused || !booking.payment?.expiresAt) return
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [isFocused, booking.payment?.expiresAt])
+
+  const navigateSuccess = (bookingId?: string | null) => {
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: 'CustomerTransactionSuccess' as never, params: { bookingId } as never }],
+      }),
+    )
+  }
+
+  const applyStatus = (status: {
+    paymentRef?: string
+    bookingId?: string | null
+    bookingStatus: string
+    payment: any
+  }) => {
+    if (status.bookingId) {
+      setOrderId(status.bookingId)
+    } else if (status.paymentRef) {
+      setOrderId(status.paymentRef)
+    }
+    if (status.payment) {
+      setPayment(status.payment)
+    }
+    setBookingStatus(status.bookingStatus)
+
+    if (status.bookingStatus === 'Đã xác nhận' || status.payment?.status === 'PAID') {
+      if (status.bookingId) {
+        setOrderId(status.bookingId)
+      }
+      navigateSuccess(status.bookingId)
+    }
+  }
+
+  const hydratePayment = async () => {
+    if (booking.orderId) {
+      const status = await bookingService.getPaymentStatus(booking.orderId, true)
+      applyStatus(status)
+      return
     }
 
-    const timerId = setInterval(() => {
-      setTimeLeft(prev => prev - 1);
-    }, 1000);
+    const created = await bookingService.createBooking({
+      macs: booking.macs,
+      ngaylap: booking.date,
+      ghichu: booking.note,
+      slots: booking.slots.map((slot: any) => ({
+        masan: slot.masan || slot.courtId,
+        giobd: slot.giobd,
+        giokt: slot.giokt,
+        thanhtien: slot.price,
+      })),
+      equipment: booking.equipment.map((item: any) => ({
+        maloaidc: item.maloaidc || '',
+        soluong: item.quantity,
+        dongiachothue: item.dongiachothue || item.price,
+        thanhtien: item.price * item.quantity,
+      })),
+    })
 
-    return () => clearInterval(timerId);
-  }, [timeLeft, isFocused, navigation]);
+    setOrderId(created.paymentRef || created.maphieuthue)
+    setPayment(created.payment)
+    setBookingStatus(created.trangthai)
+  }
+
+  useEffect(() => {
+    if (!isFocused) return
+    let cancelled = false
+
+    const run = async () => {
+      if (!booking.slots?.length) {
+        Alert.alert('Lỗi', 'Không có thông tin đặt sân.')
+        navigation.goBack()
+        return
+      }
+
+      setIsInitializing(true)
+      try {
+        await hydratePayment()
+      } catch (error: any) {
+        if (!cancelled) {
+          Alert.alert(
+            'Không thể tạo thanh toán',
+            error?.response?.data?.message || error?.message || 'Vui lòng thử lại.',
+          )
+          navigation.goBack()
+        }
+      } finally {
+        if (!cancelled) setIsInitializing(false)
+      }
+    }
+
+    run()
+    return () => {
+      cancelled = true
+    }
+  }, [isFocused])
+
+  useEffect(() => {
+    if (!isFocused || !booking.orderId || !booking.payment) return
+    if (!ACTIVE_PAYMENT_STATUSES.includes(booking.payment.status)) return
+
+    const timer = setInterval(async () => {
+      try {
+        const status = await bookingService.getPaymentStatus(booking.orderId, true)
+        applyStatus(status)
+      } catch {}
+    }, 5000)
+
+    return () => clearInterval(timer)
+  }, [isFocused, booking.orderId, booking.payment?.status])
+
+  const handleRecreatePayment = async () => {
+    if (!booking.orderId) return
+    setIsRefreshing(true)
+    try {
+      const status = await bookingService.recreatePayment(booking.orderId)
+      setOrderId(status.bookingId || booking.orderId)
+      setPayment(status.payment)
+      setBookingStatus(status.bookingStatus)
+    } catch (error: any) {
+      Alert.alert('Lỗi', error?.response?.data?.message || error?.message || 'Không thể tạo mã mới.')
+    } finally {
+      setIsRefreshing(false)
+    }
+  }
 
   const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60)
+    const minutes = Math.floor(seconds / 60)
       .toString()
-      .padStart(2, '0');
-    const s = (seconds % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
-  };
+      .padStart(2, '0')
+    const remain = (seconds % 60).toString().padStart(2, '0')
+    return `${minutes}:${remain}`
+  }
 
-  const handleCopyAccount = () => {
-    // Simulated clipboard copy
-    Alert.alert('Thành công', 'Đã copy số tài khoản: 104272');
-  };
-
-  const handleUploadProof = () => {
-    // Simulated image picker
-    setHasUploaded(true);
-  };
+  const paymentExpired = !!booking.payment && !ACTIVE_PAYMENT_STATUSES.includes(booking.payment.status)
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" backgroundColor="#59A2FF" />
 
-      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Icon name="chevron-left" size={28} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>THANH TOÁN</Text>
         <View style={styles.headerRightPlaceholder} />
       </View>
 
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Booking Summary */}
+      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Thông tin lịch đặt</Text>
-
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Khách hàng</Text>
             <Text style={styles.infoValueBold}>{booking.customerName}</Text>
           </View>
-
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Số điện thoại</Text>
             <Text style={styles.infoValueBold}>{booking.customerPhone}</Text>
           </View>
-
-          
 
           <View style={styles.divider} />
 
@@ -117,8 +237,8 @@ export function CustomerTransactionScreen() {
           </View>
 
           <View style={styles.slotList}>
-            {booking.slots.map((slot, idx) => (
-              <View key={idx} style={styles.slotItem}>
+            {booking.slots.map((slot, index) => (
+              <View key={index} style={styles.slotItem}>
                 <Text style={styles.slotText}>{slot.courtName}</Text>
                 <Text style={styles.slotText}>{slot.time}</Text>
               </View>
@@ -128,171 +248,103 @@ export function CustomerTransactionScreen() {
           <View style={styles.divider} />
 
           <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Tổng đơn</Text>
-            <Text style={styles.infoValueBold}>
-              {formatPrice(booking.courtTotal)}
-            </Text>
+            <Text style={styles.infoLabel}>Tiền sân</Text>
+            <Text style={styles.infoValueBold}>{formatPrice(booking.courtTotal)}</Text>
           </View>
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Dụng cụ</Text>
-            <Text style={styles.infoValueBold}>
-              {formatPrice(booking.equipmentTotal)}
-            </Text>
+            <Text style={styles.infoValueBold}>{formatPrice(booking.equipmentTotal)}</Text>
           </View>
-
           <View style={[styles.infoRow, { marginTop: 12 }]}>
-            <Text style={styles.totalLabel}>Cần thanh toán:</Text>
-            <Text style={styles.totalValue}>
-              {formatPrice(booking.grandTotal)} VND
-            </Text>
+            <Text style={styles.totalLabel}>Cần thanh toán</Text>
+            <Text style={styles.totalValue}>{formatPrice(booking.grandTotal)}</Text>
           </View>
         </View>
 
-        {/* Warning Banner */}
-        <View style={styles.warningBanner}>
-          <Icon
-            name="alert-circle"
-            size={20}
-            color="#BA1A1A"
-            style={styles.warningIcon}
-          />
-          <Text style={styles.warningText}>
-            Vui lòng chuyển khoản {formatPrice(booking.grandTotal)} và tải ảnh
-            để hoàn tất
-          </Text>
-        </View>
-
-        {/* Bank Transfer Info */}
         <View style={styles.sectionCard}>
-          <View style={styles.bankTransferContainerColumn}>
-            <View style={styles.qrContainerLarge}>
-              {/* Tự động render QR Code thật bằng API của VietQR */}
-              <Image
-                source={{
-                  uri: `https://img.vietqr.io/image/VIB-104272-compact2.png?amount=${
-                    booking.grandTotal
-                  }&addInfo=${encodeURIComponent(
-                    booking.customerPhone || 'ThanhToanSan',
-                  )}&accountName=DO%20THU%20HUONG`,
-                }}
-                style={{ width: 270, height: 270, borderRadius: 8 }}
-                resizeMode="contain"
-              />
-            </View>
-
-            <View style={styles.bankDetailsContainerCentered}>
-              <Text style={styles.timerText}>
-                Giữ chỗ trong: {formatTime(timeLeft)}
+          <View style={styles.paymentHeaderRow}>
+            <Text style={styles.sectionTitle}>Mã QR thanh toán</Text>
+            <View
+              style={[
+                styles.statusBadge,
+                paymentExpired ? styles.statusBadgeExpired : styles.statusBadgePending,
+              ]}>
+              <Text
+                style={[
+                  styles.statusBadgeText,
+                  paymentExpired ? styles.statusTextExpired : styles.statusTextPending,
+                ]}>
+                {getPaymentStatusLabel(booking.payment?.status || bookingStatus)}
               </Text>
+            </View>
+          </View>
+
+          {isInitializing ? (
+            <View style={styles.loadingBox}>
+              <ActivityIndicator size="large" color="#59A2FF" />
+              <Text style={styles.loadingText}>Đang tạo mã thanh toán...</Text>
+            </View>
+          ) : booking.payment ? (
+            <>
+              <View style={styles.qrCard}>
+                <PayQrCode value={booking.payment.qrCode} size={240} />
+              </View>
+
+              <Text style={styles.timerText}>
+                {paymentExpired ? 'Mã thanh toán đã hết hạn hoặc đã đóng.' : `Giữ chỗ trong: ${formatTime(timeLeft)}`}
+              </Text>
+              <Text style={styles.pollingText}>Tự động cập nhật trạng thái mỗi 5 giây.</Text>
 
               <View style={styles.bankInfoBox}>
-                <View style={styles.bankInfoItemCentered}>
+                <View style={styles.bankInfoItem}>
                   <Text style={styles.bankInfoLabel}>Chủ tài khoản</Text>
-                  <Text style={styles.bankInfoValueBoldCentered}>
-                    ĐỖ THU HƯƠNG
-                  </Text>
+                  <Text style={styles.bankInfoValue}>CAO DANG KHOI</Text>
                 </View>
-
-                <View style={styles.bankInfoItemCentered}>
+                <View style={styles.bankInfoItem}>
                   <Text style={styles.bankInfoLabel}>Số tài khoản</Text>
-                  <View style={styles.accountNumberRowCentered}>
-                    <Text style={styles.bankInfoValueBoldCentered}>104272</Text>
-                    <TouchableOpacity
-                      onPress={handleCopyAccount}
-                      style={styles.copyButton}
-                    >
-                      <Icon name="copy" size={16} color="#59A2FF" />
-                    </TouchableOpacity>
-                  </View>
+                  <Text style={styles.bankInfoValue}>2042 5621</Text>
                 </View>
-
-                <View style={styles.bankInfoItemCentered}>
+                <View style={styles.bankInfoItem}>
                   <Text style={styles.bankInfoLabel}>Ngân hàng</Text>
-                  <Text style={styles.bankInfoValueBoldCentered}>VIB</Text>
+                  <Text style={styles.bankInfoValue}>ACB</Text>
                 </View>
               </View>
-            </View>
-          </View>
+            </>
+          ) : (
+            <Text style={styles.helperText}>Chưa tạo được mã thanh toán.</Text>
+          )}
         </View>
-
-        {/* Upload Proof Button */}
-        {!hasUploaded ? (
-          <TouchableOpacity style={styles.uploadButton} onPress={handleUploadProof}>
-            <Icon name="upload-cloud" size={24} color="#414752" />
-            <Text style={styles.uploadText}>Nhấn để tải ảnh thanh toán</Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.uploadedContainer}>
-            <View style={styles.uploadedImagePlaceholder}>
-              <Icon name="check-circle" size={40} color="#59A2FF" />
-              <Text style={styles.uploadedText}>Đã tải ảnh lên thành công!</Text>
-            </View>
-            <TouchableOpacity style={styles.reuploadButton} onPress={() => setHasUploaded(false)}>
-              <Text style={styles.reuploadText}>Tải lại ảnh khác</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
       </ScrollView>
 
-      {/* Sticky Bottom CTA */}
-      {/* Sticky Bottom CTA */}
       <View style={[styles.bottomCta, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <TouchableOpacity 
-          style={[styles.confirmButton, isSubmitting && { opacity: 0.7 }]}
-          disabled={isSubmitting}
-          onPress={async () => {
-            try {
-              setIsSubmitting(true)
-              
-              // Kiểm tra xem giỏ hàng có sân nào không 
-              if (!booking.slots || booking.slots.length === 0) {
-                Alert.alert('Lỗi', 'Không có thông tin đặt sân.')
-                return
-              }
-
-              const result = await bookingService.createBooking({
-                macs: booking.macs,
-                ngaylap: booking.date,
-                ghichu: booking.note,
-                
-                // Gửi mảng sân: Map toàn bộ sân trong giỏ hàng lên Backend
-                slots: booking.slots.map((s: any) => ({
-                  masan: s.masan || s.courtId,
-                  giobd: s.giobd,
-                  giokt: s.giokt,
-                  thanhtien: s.price, // Tiền của riêng khung giờ sân này
-                })),
-                
-                // Dụng cụ: Truyền thêm thanhtien đã được Frontend tính sẵn
-                equipment: booking.equipment.map(e => ({
-                  maloaidc: (e as any).maloaidc || '',
-                  soluong: e.quantity,
-                  dongiachothue: (e as any).dongiachothue || e.price,
-                  thanhtien: e.price * e.quantity, // = (đơn giá * số giờ) * số lượng
-                }))
-              })
-
-              setOrderId(result.maphieuthue)
-              navigation.dispatch(
-                CommonActions.reset({
-                  index: 0,
-                  routes: [{ name: 'CustomerTransactionSuccess' as never }],
-                })
-              )
-            } catch (err: any) {
-              Alert.alert('Thất bại', err?.response?.data?.message || err?.message || 'Không thể đặt sân. Vui lòng thử lại.')
-            } finally {
-              setIsSubmitting(false)
-            }
-          }}
-        >
-          {isSubmitting ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.confirmButtonText}>XÁC NHẬN ĐẶT</Text>
-          )}
-        </TouchableOpacity>
+        {booking.payment && ACTIVE_PAYMENT_STATUSES.includes(booking.payment.status) ? (
+          <View />
+        ) : (
+          <>
+            <TouchableOpacity
+              style={[styles.primaryButton, isRefreshing && { opacity: 0.7 }]}
+              onPress={handleRecreatePayment}
+              disabled={isRefreshing}>
+              {isRefreshing ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.primaryButtonText}>TẠO MÃ MỚI</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={() =>
+                navigation.dispatch(
+                  CommonActions.reset({
+                    index: 0,
+                    routes: [{ name: 'CustomerHome' as never }],
+                  }),
+                )
+              }>
+              <Text style={styles.secondaryButtonText}>VỀ TRANG CHỦ</Text>
+            </TouchableOpacity>
+          </>
+        )}
       </View>
     </View>
   )
@@ -318,11 +370,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
   },
   backButton: {
     width: 40,
@@ -410,136 +457,95 @@ const styles = StyleSheet.create({
     color: '#59A2FF',
     fontFamily: 'Lexend',
   },
-  warningBanner: {
+  paymentHeaderRow: {
     flexDirection: 'row',
-    backgroundColor: '#FFEBEE', // Matches rgba(255, 211, 205, 1.00) feel
-    padding: 16,
-    borderRadius: 12,
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: 16,
   },
-  warningIcon: {
-    marginTop: 2,
-    marginRight: 12,
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
-  warningText: {
-    flex: 1,
-    fontSize: 14,
-    color: '#7A5955', // Match design
+  statusBadgePending: {
+    backgroundColor: '#FFF3CD',
+  },
+  statusBadgeExpired: {
+    backgroundColor: '#FFE3E3',
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
     fontFamily: 'Lexend',
-    lineHeight: 20,
   },
-  bankTransferContainer: {
-    flexDirection: 'row',
+  statusTextPending: {
+    color: '#8A5A00',
   },
-  qrContainer: {
-    width: 120,
-    marginRight: 16,
+  statusTextExpired: {
+    color: '#B42318',
   },
-  qrPlaceholder: {
-    width: 120,
-    height: 120,
-    backgroundColor: '#F5F7FA',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E0E2EA',
-    borderStyle: 'dashed',
+  loadingBox: {
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 24,
+    gap: 12,
   },
-  qrText: {
-    marginTop: 8,
-    fontSize: 12,
-    color: '#A1A1AA',
-    fontWeight: '600',
+  loadingText: {
+    fontSize: 14,
+    color: '#414752',
     fontFamily: 'Lexend',
   },
-  bankDetailsContainer: {
-    flex: 1,
+  qrCard: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E0E2EA',
   },
   timerText: {
     fontSize: 14,
     fontFamily: 'Lexend',
     fontWeight: '700',
     color: '#59A2FF',
-    marginBottom: 16,
+    marginTop: 16,
     textAlign: 'center',
+  },
+  pollingText: {
+    marginTop: 8,
+    textAlign: 'center',
+    fontSize: 13,
+    color: '#717783',
+    fontFamily: 'Lexend',
   },
   bankInfoBox: {
     backgroundColor: '#F2F3FB',
     borderRadius: 16,
     padding: 16,
-    width: '100%',
+    marginTop: 16,
+    gap: 12,
   },
   bankInfoItem: {
-    marginBottom: 10,
+    gap: 4,
   },
   bankInfoLabel: {
     fontSize: 13,
-    fontFamily: 'Lexend',
     color: '#414752',
-    marginBottom: 4,
+    fontFamily: 'Lexend',
   },
-
   bankInfoValue: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
     color: '#191C21',
     fontFamily: 'Lexend',
   },
-  accountNumberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  copyButton: {
-    marginLeft: 8,
-    padding: 4,
-  },
-  uploadButton: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#A1A1AA',
-    borderStyle: 'dashed',
-    borderRadius: 16,
-    padding: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
-  uploadText: {
-    marginTop: 12,
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#414752',
-    fontFamily: 'Lexend',
-  },
-  uploadedContainer: {
-    marginBottom: 20,
-  },
-  uploadedImagePlaceholder: {
-    backgroundColor: '#EBF4FF',
-    borderRadius: 16,
-    padding: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#59A2FF',
-  },
-  uploadedText: {
-    marginTop: 12,
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#59A2FF',
-    fontFamily: 'Lexend',
-  },
-  reuploadButton: {
-    marginTop: 12,
-    alignItems: 'center',
-  },
-  reuploadText: {
+  helperText: {
+    marginTop: 16,
     fontSize: 14,
-    color: '#A1A1AA',
-    textDecorationLine: 'underline',
+    color: '#414752',
+    lineHeight: 20,
     fontFamily: 'Lexend',
   },
   bottomCta: {
@@ -548,57 +554,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderTopWidth: 1,
     borderTopColor: '#F0F0F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 8,
+    gap: 12,
   },
-  confirmButton: {
+  primaryButton: {
     backgroundColor: '#005FAF',
     borderRadius: 16,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  confirmButtonText: {
+  primaryButtonText: {
     color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '600',
-    fontFamily: 'Lexend',
-  },
-
-  bankTransferContainerColumn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '100%',
-  },
-  qrContainerLarge: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-    backgroundColor: '#FFF',
-    padding: 10,
-    borderRadius: 12,
-  },
-  bankDetailsContainerCentered: {
-    width: '100%',
-    alignItems: 'center',
-  },
-  bankInfoItemCentered: {
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  bankInfoValueBoldCentered: {
-    fontSize: 16,
-    fontFamily: 'Lexend',
+    fontSize: 18,
     fontWeight: '700',
-    color: '#191C21',
-    textAlign: 'center',
+    fontFamily: 'Lexend',
   },
-  accountNumberRowCentered: {
-    flexDirection: 'row',
+  secondaryButton: {
+    backgroundColor: '#EAF2FF',
+    borderRadius: 16,
+    height: 54,
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+  secondaryButtonText: {
+    color: '#005FAF',
+    fontSize: 16,
+    fontWeight: '700',
+    fontFamily: 'Lexend',
+  },
+})

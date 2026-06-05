@@ -9,26 +9,38 @@ export type BookingSlot = {
   giobd?: string
   giokt?: string
   maloaithethao?: string
+  masan?: string
+}
+
+export type BookingPayment = {
+  provider: string
+  orderCode: number
+  paymentLinkId: string | null
+  checkoutUrl: string
+  qrCode: string
+  amount: number
+  status: string
+  accountNumber: string | null
+  accountName: string | null
+  bin: string | null
+  expiresAt: string | null
+  paidAt: string | null
+  canceledAt: string | null
+  cancelReason: string | null
 }
 
 export type BookingData = {
-  // Cơ sở
   macs: string
   fieldName: string
   fieldAddress: string
-  // Ngày & slots
   date: string
   slots: BookingSlot[]
-  // Dụng cụ
   equipment: EquipmentItem[]
-  // Thông tin khách hàng thật (load từ profile API)
   customerName: string
   customerPhone: string
-  // Ghi chú
   note: string
-  // Mã phiếu thuê (sau khi tạo thành công)
   orderId: string
-  // Tổng tiền
+  payment: BookingPayment | null
   courtTotal: number
   equipmentTotal: number
   grandTotal: number
@@ -43,8 +55,8 @@ type BookingContextType = {
   setCustomer: (name: string, phone: string) => void
   setNote: (note: string) => void
   setOrderId: (id: string) => void
+  setPayment: (payment: BookingPayment | null) => void
   resetBooking: () => void
-  // Chuẩn hóa type của setBooking theo đúng useState của React
   setBooking: React.Dispatch<React.SetStateAction<BookingData>>
 }
 
@@ -59,6 +71,7 @@ const defaultBooking: BookingData = {
   customerPhone: '',
   note: '',
   orderId: '',
+  payment: null,
   courtTotal: 0,
   equipmentTotal: 0,
   grandTotal: 0,
@@ -73,17 +86,17 @@ const BookingContext = createContext<BookingContextType>({
   setCustomer: () => {},
   setNote: () => {},
   setOrderId: () => {},
+  setPayment: () => {},
   resetBooking: () => {},
-  // 👉 1. FIX LỖI THIẾU Ở ĐÂY (Default Value)
-  setBooking: () => {}, 
+  setBooking: () => {},
 })
 
 export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [booking, setBooking] = useState<BookingData>({ ...defaultBooking })
 
   const recalculate = (slots: BookingSlot[], equipment: EquipmentItem[]) => {
-    const courtTotal = slots.reduce((sum, s) => sum + s.price, 0)
-    const equipmentTotal = equipment.reduce((sum, e) => sum + e.price * e.quantity, 0)
+    const courtTotal = slots.reduce((sum, slot) => sum + slot.price, 0)
+    const equipmentTotal = equipment.reduce((sum, item) => sum + item.price * item.quantity, 0)
     return { courtTotal, equipmentTotal, grandTotal: courtTotal + equipmentTotal }
   }
 
@@ -121,23 +134,29 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     setBooking(prev => ({ ...prev, orderId: id }))
   }
 
+  const setPayment = (payment: BookingPayment | null) => {
+    setBooking(prev => ({ ...prev, payment }))
+  }
+
   const resetBooking = () => {
     setBooking({ ...defaultBooking })
   }
 
   return (
-    <BookingContext.Provider value={{
-      booking,
-      setField,
-      setDate,
-      setSlots,
-      setEquipment,
-      setCustomer,
-      setNote,
-      setOrderId,
-      resetBooking,
-      setBooking, 
-    }}>
+    <BookingContext.Provider
+      value={{
+        booking,
+        setField,
+        setDate,
+        setSlots,
+        setEquipment,
+        setCustomer,
+        setNote,
+        setOrderId,
+        setPayment,
+        resetBooking,
+        setBooking,
+      }}>
       {children}
     </BookingContext.Provider>
   )

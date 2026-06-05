@@ -8,13 +8,15 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, CommonActions } from '@react-navigation/native';
+import { useNavigation, CommonActions, useRoute } from '@react-navigation/native';
 import { useBooking } from '../../context/BookingContext';
 
 export function CustomerTransactionSuccessScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  const route = useRoute<any>();
   const { booking, resetBooking } = useBooking();
+  const resolvedBookingId = route.params?.bookingId || booking.orderId;
 
   const handleReturnHome = () => {
     // Reset the stack to CustomerHome so user can't "back" into success screen
@@ -28,7 +30,7 @@ export function CustomerTransactionSuccessScreen() {
   };
 
   const handleViewSchedule = () => {
-    const bookingId = booking.orderId;
+    const bookingId = resolvedBookingId;
     resetBooking();
     navigation.dispatch(
       CommonActions.reset({
@@ -78,7 +80,7 @@ export function CustomerTransactionSuccessScreen() {
             <View style={styles.messageContainer}>
               <View style={styles.orderIdTag}>
                 <Text style={styles.orderIdText}>
-                  Mã đơn: #{booking.orderId}
+                  Mã đơn: #{resolvedBookingId}
                 </Text>
               </View>
               <Text style={styles.successTitle}>Đặt lịch thành công</Text>

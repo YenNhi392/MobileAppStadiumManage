@@ -121,14 +121,16 @@ export const dungCuModel = {
       }
     }
 
+    const visibleArray = finalArray.filter((item: any) => Number(item.soluonghienco ?? 0) > 0);
+
     // Sắp xếp theo tên (A-Z)
-    finalArray.sort((a: any, b: any) => {
+    visibleArray.sort((a: any, b: any) => {
       const nameA = a.tenloaidc || '';
       const nameB = b.tenloaidc || '';
       return nameA.localeCompare(nameB, 'vi');
     });
 
-    return { data: finalArray, error: null }
+    return { data: visibleArray, error: null }
   },
 
   // Lấy danh sách phân loại (Bóng đá, Pickleball...)
