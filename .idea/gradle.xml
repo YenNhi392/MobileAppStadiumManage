@@ -4,6 +4,8 @@
   <component name="GradleSettings">
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
+<<<<<<< HEAD
+=======
         <compositeConfiguration>
           <compositeBuild compositeDefinitionSource="SCRIPT">
             <builds>
@@ -19,6 +21,7 @@
             </builds>
           </compositeBuild>
         </compositeConfiguration>
+>>>>>>> 69569d2a39af624232fc8babb76a007d22affd74
         <option name="testRunner" value="CHOOSE_PER_TEST" />
         <option name="externalProjectPath" value="$PROJECT_DIR$/frontend/mobile/android" />
         <option name="gradleJvm" value="#JAVA_HOME" />

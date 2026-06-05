@@ -1,39 +1,125 @@
-// Vietnam administrative data (34 provinces/cities after 2025 merger)
-export const PROVINCES_DATA: Record<string, string[]> = {
-  'An Giang': ['TP. Long Xuyên', 'TP. Châu Đốc', 'H. An Phú', 'H. Châu Phú', 'H. Châu Thành', 'H. Chợ Mới', 'H. Phú Tân', 'H. Thoại Sơn', 'H. Tịnh Biên', 'H. Tri Tôn', 'TX. Tân Châu', 'TP. Rạch Giá', 'TP. Hà Tiên', 'TX. Kiên Lương', 'H. An Biên', 'H. An Minh', 'H. Giang Thành', 'H. Giồng Riềng', 'H. Gò Quao', 'H. Hòn Đất', 'H. Kiên Hải', 'H. Phú Quốc', 'H. Tân Hiệp', 'H. U Minh Thượng', 'H. Vĩnh Thuận', 'TP. Tuy Hòa', 'TX. Sông Cầu', 'H. Đông Hòa', 'H. Đồng Xuân', 'H. Phú Hòa', 'H. Sơn Hòa', 'H. Sông Hinh', 'H. Tây Hòa', 'H. Tuy An'].sort(),
-  'Bắc Ninh': ['TP. Bắc Ninh', 'TX. Từ Sơn', 'H. Gia Bình', 'H. Lương Tài', 'H. Quế Võ', 'H. Thuận Thành', 'H. Tiên Du', 'H. Yên Phong', 'TP. Bắc Giang', 'H. Hiệp Hòa', 'H. Lạng Giang', 'H. Lục Nam', 'H. Lục Ngạn', 'H. Sơn Động', 'H. Tân Yên', 'H. Việt Yên', 'H. Yên Dũng', 'H. Yên Thế'].sort(),
-  'Cà Mau': ['TP. Cà Mau', 'H. Cái Nước', 'H. Đầm Dơi', 'H. Năm Căn', 'H. Ngọc Hiển', 'H. Phú Tân', 'H. Thới Bình', 'H. Trần Văn Thời', 'H. U Minh', 'TP. Bạc Liêu', 'TX. Giá Rai', 'H. Đông Hải', 'H. Hòa Bình', 'H. Hồng Dân', 'H. Phước Long', 'H. Vĩnh Lợi', 'TP. Sóc Trăng', 'TX. Ngã Năm', 'TX. Vĩnh Châu', 'H. Châu Thành', 'H. Cù Lao Dung', 'H. Kế Sách', 'H. Long Phú', 'H. Mỹ Tú', 'H. Mỹ Xuyên', 'H. Thạnh Trị', 'H. Trần Đề'].sort(),
-  'Cao Bằng': ['TP. Cao Bằng', 'H. Bảo Lạc', 'H. Bảo Lâm', 'H. Hạ Lang', 'H. Hà Quảng', 'H. Hòa An', 'H. Nguyên Bình', 'H. Phục Hòa', 'H. Quảng Hòa', 'H. Trùng Khánh'].sort(),
-  'Cần Thơ': ['Q. Ninh Kiều', 'Q. Bình Thủy', 'Q. Cái Răng', 'Q. Ô Môn', 'Q. Thốt Nốt', 'H. Cờ Đỏ', 'H. Phong Điền', 'H. Thới Lai', 'H. Vĩnh Thạnh', 'TP. Vị Thanh', 'TX. Ngã Bảy', 'TX. Long Mỹ', 'H. Châu Thành', 'H. Châu Thành A', 'H. Long Mỹ', 'H. Phụng Hiệp', 'H. Vị Thủy'].sort(),
-  'Đà Nẵng': ['Q. Hải Châu', 'Q. Thanh Khê', 'Q. Sơn Trà', 'Q. Ngũ Hành Sơn', 'Q. Liên Chiểu', 'Q. Cẩm Lệ', 'H. Hòa Vang', 'H. Hoàng Sa', 'TP. Tam Kỳ', 'TP. Hội An', 'TX. Điện Bàn', 'H. Bắc Trà My', 'H. Đại Lộc', 'H. Duy Xuyên', 'H. Đông Giang', 'H. Hiệp Đức', 'H. Nam Giang', 'H. Nam Trà My', 'H. Nông Sơn', 'H. Núi Thành', 'H. Phú Ninh', 'H. Phước Sơn', 'H. Quế Sơn', 'H. Tây Giang', 'H. Thăng Bình', 'H. Tiên Phước'].sort(),
-  'Đắk Lắk': ['TP. Buôn Ma Thuột', 'TX. Buôn Hồ', 'H. Buôn Đôn', 'H. Cư Kuin', 'H. Cư M\'gar', 'H. Ea H\'leo', 'H. Ea Kar', 'H. Ea Súp', 'H. Krông Ana', 'H. Krông Bông', 'H. Krông Búk', 'H. Krông Năng', 'H. Krông Pắc', 'H. Lắk', 'H. M\'Đrắk'].sort(),
-  'Điện Biên': ['TP. Điện Biên Phủ', 'TX. Mường Lay', 'H. Điện Biên', 'H. Điện Biên Đông', 'H. Mường Ảng', 'H. Mường Chà', 'H. Mường Nhé', 'H. Nậm Pồ', 'H. Tủa Chùa', 'H. Tuần Giáo'].sort(),
-  'Đồng Nai': ['TP. Biên Hòa', 'TP. Long Khánh', 'H. Cẩm Mỹ', 'H. Định Quán', 'H. Long Thành', 'H. Nhơn Trạch', 'H. Tân Phú', 'H. Thống Nhất', 'H. Trảng Bom', 'H. Vĩnh Cửu', 'H. Xuân Lộc', 'TP. Thủ Dầu Một', 'TP. Dĩ An', 'TP. Thuận An', 'TP. Tân Uyên', 'TX. Bến Cát', 'H. Bàu Bàng', 'H. Bắc Tân Uyên', 'H. Dầu Tiếng', 'H. Phú Giáo', 'TP. Đồng Xoài', 'TX. Bình Long', 'TX. Chơn Thành', 'TX. Phước Long', 'H. Bù Đăng', 'H. Bù Đốp', 'H. Bù Gia Mập', 'H. Đồng Phú', 'H. Hớn Quản', 'H. Lộc Ninh', 'H. Phú Riềng', 'TP. Vũng Tàu', 'TP. Bà Rịa', 'TX. Phú Mỹ', 'H. Châu Đức', 'H. Côn Đảo', 'H. Đất Đỏ', 'H. Long Điền', 'H. Xuyên Mộc'].sort(),
-  'Đồng Tháp': ['TP. Cao Lãnh', 'TP. Sa Đéc', 'TX. Hồng Ngự', 'H. Cao Lãnh', 'H. Châu Thành', 'H. Hồng Ngự', 'H. Lai Vung', 'H. Lấp Vò', 'H. Tam Nông', 'H. Tân Hồng', 'H. Thanh Bình', 'H. Tháp Mười'].sort(),
-  'Gia Lai': ['TP. Pleiku', 'TX. An Khê', 'TX. Ayun Pa', 'H. Chư Păh', 'H. Chư Prông', 'H. Chư Pưh', 'H. Chư Sê', 'H. Đắk Đoa', 'H. Đắk Pơ', 'H. Đức Cơ', 'H. Ia Grai', 'H. Ia Pa', 'H. Kbang', 'H. Krông Pa', 'H. Mang Yang', 'H. Phú Thiện', 'TP. Quy Nhơn', 'TX. An Nhơn', 'TX. Hoài Nhơn', 'H. An Lão', 'H. Hoài Ân', 'H. Phù Cát', 'H. Phù Mỹ', 'H. Tây Sơn', 'H. Tuy Phước', 'H. Vân Canh', 'H. Vĩnh Thạnh'].sort(),
-  'Hà Nội': ['Q. Ba Đình', 'Q. Hoàn Kiếm', 'Q. Hai Bà Trưng', 'Q. Đống Đa', 'Q. Tây Hồ', 'Q. Cầu Giấy', 'Q. Thanh Xuân', 'Q. Hoàng Mai', 'Q. Long Biên', 'Q. Nam Từ Liêm', 'Q. Bắc Từ Liêm', 'Q. Hà Đông', 'TX. Sơn Tây', 'H. Ba Vì', 'H. Chương Mỹ', 'H. Đan Phượng', 'H. Đông Anh', 'H. Gia Lâm', 'H. Hoài Đức', 'H. Mê Linh', 'H. Mỹ Đức', 'H. Phú Xuyên', 'H. Phúc Thọ', 'H. Quốc Oai', 'H. Sóc Sơn', 'H. Thạch Thất', 'H. Thanh Oai', 'H. Thanh Trì', 'H. Thường Tín', 'H. Ứng Hòa'].sort(),
-  'Hà Tĩnh': ['TP. Hà Tĩnh', 'TX. Hồng Lĩnh', 'TX. Kỳ Anh', 'H. Cẩm Xuyên', 'H. Can Lộc', 'H. Đức Thọ', 'H. Hương Khê', 'H. Hương Sơn', 'H. Kỳ Anh', 'H. Lộc Hà', 'H. Nghi Xuân', 'H. Thạch Hà', 'H. Vũ Quang'].sort(),
-  'Hải Phòng': ['Q. Hồng Bàng', 'Q. Lê Chân', 'Q. Ngô Quyền', 'Q. Kiến An', 'Q. Hải An', 'Q. Đồ Sơn', 'Q. Dương Kinh', 'H. An Dương', 'H. An Lão', 'H. Bạch Long Vĩ', 'H. Cát Hải', 'H. Kiến Thụy', 'H. Thủy Nguyên', 'H. Tiên Lãng', 'H. Vĩnh Bảo', 'TP. Hải Dương', 'TP. Chí Linh', 'H. Bình Giang', 'H. Cẩm Giàng', 'H. Gia Lộc', 'H. Kim Thành', 'H. Kinh Môn', 'H. Nam Sách', 'H. Ninh Giang', 'H. Thanh Hà', 'H. Thanh Miện', 'H. Tứ Kỳ'].sort(),
-  'Huế': ['TP. Huế', 'TX. Hương Thủy', 'TX. Hương Trà', 'H. A Lưới', 'H. Nam Đông', 'H. Phong Điền', 'H. Phú Lộc', 'H. Phú Vang', 'H. Quảng Điền'].sort(),
-  'Hưng Yên': ['TP. Hưng Yên', 'H. Ân Thi', 'H. Khoái Châu', 'H. Kim Động', 'H. Mỹ Hào', 'H. Phù Cừ', 'H. Tiên Lữ', 'H. Văn Giang', 'H. Văn Lâm', 'H. Yên Mỹ', 'TP. Thái Bình', 'H. Đông Hưng', 'H. Hưng Hà', 'H. Kiến Xương', 'H. Quỳnh Phụ', 'H. Thái Thụy', 'H. Tiên Hải', 'H. Vũ Thư'].sort(),
-  'Khánh Hòa': ['TP. Nha Trang', 'TP. Cam Ranh', 'TX. Ninh Hòa', 'H. Cam Lâm', 'H. Diên Khánh', 'H. Khánh Sơn', 'H. Khánh Vĩnh', 'H. Trường Sa', 'H. Vạn Ninh', 'TP. Phan Rang-Tháp Chàm', 'H. Bác Ái', 'H. Ninh Hải', 'H. Ninh Phước', 'H. Ninh Sơn', 'H. Thuận Bắc', 'H. Thuận Nam'].sort(),
-  'Lai Châu': ['TP. Lai Châu', 'H. Mường Tè', 'H. Nậm Nhùn', 'H. Phong Thổ', 'H. Sìn Hồ', 'H. Tam Đường', 'H. Tân Uyên', 'H. Than Uyên'].sort(),
-  'Lạng Sơn': ['TP. Lạng Sơn', 'H. Bắc Sơn', 'H. Bình Gia', 'H. Cao Lộc', 'H. Chi Lăng', 'H. Đình Lập', 'H. Hữu Lũng', 'H. Lộc Bình', 'H. Tràng Định', 'H. Văn Lãng', 'H. Văn Quan'].sort(),
-  'Lào Cai': ['TP. Lào Cai', 'TX. Sa Pa', 'H. Bắc Hà', 'H. Bảo Thắng', 'H. Bảo Yên', 'H. Bát Xát', 'H. Mường Khương', 'H. Si Ma Cai', 'H. Văn Bàn', 'TP. Yên Bái', 'TX. Nghĩa Lộ', 'H. Lục Yên', 'H. Mù Cang Chải', 'H. Trạm Tấu', 'H. Trấn Yên', 'H. Văn Chấn', 'H. Văn Yên', 'H. Yên Bình'].sort(),
-  'Lâm Đồng': ['TP. Đà Lạt', 'TP. Bảo Lộc', 'H. Bảo Lâm', 'H. Cát Tiên', 'H. Đạ Huoai', 'H. Đạ Tẻh', 'H. Đam Rông', 'H. Di Linh', 'H. Đơn Dương', 'H. Đức Trọng', 'H. Lạc Dương', 'H. Lâm Hà', 'TP. Gia Nghĩa', 'H. Cư Jút', 'H. Đắk Glong', 'H. Đắk Mil', 'H. Đắk R\'Lấp', 'H. Đắk Song', 'H. Krông Nô', 'H. Tuy Đức', 'TP. Phan Thiết', 'TX. La Gi', 'H. Bắc Bình', 'H. Đức Linh', 'H. Hàm Tân', 'H. Hàm Thuận Bắc', 'H. Hàm Thuận Nam', 'H. Phú Quý', 'H. Tánh Linh', 'H. Tuy Phong'].sort(),
-  'Nghệ An': ['TP. Vinh', 'TX. Cửa Lò', 'TX. Hoàng Mai', 'TX. Thái Hòa', 'H. Anh Sơn', 'H. Con Cuông', 'H. Diễn Châu', 'H. Đô Lương', 'H. Hưng Nguyên', 'H. Kỳ Sơn', 'H. Nam Đàn', 'H. Nghi Lộc', 'H. Nghĩa Đàn', 'H. Quế Phong', 'H. Quỳ Châu', 'H. Quỳ Hợp', 'H. Quỳnh Lưu', 'H. Tân Kỳ', 'H. Thanh Chương', 'H. Tương Dương', 'H. Yên Thành'].sort(),
-  'Ninh Bình': ['TP. Ninh Bình', 'TP. Tam Điệp', 'H. Gia Viễn', 'H. Hoa Lư', 'H. Kim Sơn', 'H. Nho Quan', 'H. Yên Khánh', 'H. Yên Mô', 'TP. Phủ Lý', 'TX. Duy Tiên', 'H. Bình Lục', 'H. Kim Bảng', 'H. Lý Nhân', 'H. Thanh Liêm', 'TP. Nam Định', 'H. Giao Thủy', 'H. Hải Hậu', 'H. Mỹ Lộc', 'H. Nam Trực', 'H. Nghĩa Hưng', 'H. Trực Ninh', 'H. Vụ Bản', 'H. Xuân Trường', 'H. Ý Yên'].sort(),
-  'Phú Thọ': ['TP. Việt Trì', 'TX. Phú Thọ', 'H. Cẩm Khê', 'H. Đoan Hùng', 'H. Hạ Hòa', 'H. Lâm Thao', 'H. Phù Ninh', 'H. Tam Nông', 'H. Tân Sơn', 'H. Thanh Ba', 'H. Thanh Sơn', 'H. Thanh Thủy', 'H. Yên Lập', 'TP. Vĩnh Yên', 'TP. Phúc Yên', 'H. Bình Xuyên', 'H. Lập Thạch', 'H. Sông Lô', 'H. Tam Đảo', 'H. Tam Dương', 'H. Vĩnh Tường', 'H. Yên Lạc', 'TP. Hòa Bình', 'H. Cao Phong', 'H. Đà Bắc', 'H. Kim Bôi', 'H. Lạc Sơn', 'H. Lạc Thủy', 'H. Lương Sơn', 'H. Mai Châu', 'H. Tân Lạc', 'H. Yên Thủy'].sort(),
-  'Quảng Ngãi': ['TP. Quảng Ngãi', 'TX. Đức Phổ', 'H. Ba Tơ', 'H. Bình Sơn', 'H. Lý Sơn', 'H. Minh Long', 'H. Mộ Đức', 'H. Nghĩa Hành', 'H. Sơn Hà', 'H. Sơn Tây', 'H. Sơn Tịnh', 'H. Tư Nghĩa', 'H. Trà Bồng', 'TP. Kon Tum', 'H. Đắk Glei', 'H. Đắk Hà', 'H. Đắk Tô', 'H. Ia H\'Drai', 'H. Kon Plông', 'H. Kon Rẫy', 'H. Ngọc Hồi', 'H. Sa Thầy', 'H. Tu Mơ Rông'].sort(),
-  'Quảng Ninh': ['TP. Hạ Long', 'TP. Cẩm Phả', 'TP. Móng Cái', 'TP. Uông Bí', 'TX. Đông Triều', 'TX. Quảng Yên', 'H. Ba Chẽ', 'H. Bình Liêu', 'H. Cô Tô', 'H. Đầm Hà', 'H. Hải Hà', 'H. Hoành Bồ', 'H. Tiên Yên', 'H. Vân Đồn'].sort(),
-  'Quảng Trị': ['TP. Đông Hà', 'TX. Quảng Trị', 'H. Cam Lộ', 'H. Đa Krông', 'H. Gio Linh', 'H. Hải Lăng', 'H. Hướng Hóa', 'H. Triệu Phong', 'H. Vĩnh Linh', 'H. Cồn Cỏ', 'TP. Đồng Hới', 'TX. Ba Đồn', 'H. Bố Trạch', 'H. Lệ Thủy', 'H. Minh Hóa', 'H. Quảng Ninh', 'H. Quảng Trạch', 'H. Tuyên Hóa'].sort(),
-  'Sơn La': ['TP. Sơn La', 'H. Bắc Yên', 'H. Mai Sơn', 'H. Mộc Châu', 'H. Mường La', 'H. Phù Yên', 'H. Quỳnh Nhai', 'H. Sông Mã', 'H. Sốp Cộp', 'H. Thuận Châu', 'H. Vân Hồ', 'H. Yên Châu'].sort(),
-  'Tây Ninh': ['TP. Tây Ninh', 'TX. Hòa Thành', 'TX. Trảng Bàng', 'H. Bến Cầu', 'H. Châu Thành', 'H. Dương Minh Châu', 'H. Gò Dầu', 'H. Tân Biên', 'H. Tân Châu', 'TP. Tân An', 'TX. Kiến Tường', 'H. Bến Lức', 'H. Cần Đước', 'H. Cần Giuộc', 'H. Châu Thành', 'H. Đức Hòa', 'H. Đức Huệ', 'H. Mộc Hóa', 'H. Tân Hưng', 'H. Tân Thạnh', 'H. Tân Trụ', 'H. Thạnh Hóa', 'H. Thủ Thừa', 'H. Vĩnh Hưng'].sort(),
-  'Thái Nguyên': ['TP. Thái Nguyên', 'TP. Sông Công', 'TX. Phổ Yên', 'H. Đại Từ', 'H. Định Hóa', 'H. Đồng Hỷ', 'H. Phú Bình', 'H. Phú Lương', 'H. Võ Nhai', 'TP. Bắc Kạn', 'H. Ba Bể', 'H. Bạch Thông', 'H. Chợ Đồn', 'H. Chợ Mới', 'H. Na Rì', 'H. Ngân Sơn', 'H. Pác Nặm'].sort(),
-  'Thanh Hóa': ['TP. Thanh Hóa', 'TP. Sầm Sơn', 'TX. Bỉm Sơn', 'TX. Nghi Sơn', 'H. Bá Thước', 'H. Cẩm Thủy', 'H. Đông Sơn', 'H. Hà Trung', 'H. Hậu Lộc', 'H. Hoằng Hóa', 'H. Lang Chánh', 'H. Mường Lát', 'H. Nga Sơn', 'H. Ngọc Lặc', 'H. Như Thanh', 'H. Như Xuân', 'H. Nông Cống', 'H. Quan Hóa', 'H. Quan Sơn', 'H. Quảng Xương', 'H. Thạch Thành', 'H. Thiệu Hóa', 'H. Thọ Xuân', 'H. Thường Xuân', 'H. Tĩnh Gia', 'H. Triệu Sơn', 'H. Vĩnh Lộc', 'H. Yên Định'].sort(),
-  'TP Hồ Chí Minh': ['Q. 1', 'Q. 3', 'Q. 4', 'Q. 5', 'Q. 6', 'Q. 7', 'Q. 8', 'Q. 10', 'Q. 11', 'Q. 12', 'Q. Bình Tân', 'Q. Bình Thạnh', 'Q. Gò Vấp', 'Q. Phú Nhuận', 'Q. Tân Bình', 'Q. Tân Phú', 'TP. Thủ Đức', 'H. Bình Chánh', 'H. Cần Giờ', 'H. Củ Chi', 'H. Hóc Môn', 'H. Nhà Bè'].sort(),
-  'Tuyên Quang': ['TP. Tuyên Quang', 'H. Chiêm Hóa', 'H. Hàm Yên', 'H. Lâm Bình', 'H. Na Hang', 'H. Sơn Dương', 'H. Yên Sơn', 'TP. Hà Giang', 'H. Bắc Mê', 'H. Bắc Quang', 'H. Đồng Văn', 'H. Hoàng Su Phì', 'H. Mèo Vạc', 'H. Quản Bạ', 'H. Quang Bình', 'H. Vị Xuyên', 'H. Xín Mần', 'H. Yên Minh'].sort(),
-  'Vĩnh Long': ['TP. Vĩnh Long', 'TX. Bình Minh', 'H. Bình Tân', 'H. Long Hồ', 'H. Mang Thít', 'H. Tam Bình', 'H. Trà Ôn', 'H. Vũng Liêm', 'TP. Mỹ Tho', 'TX. Cai Lậy', 'TX. Gò Công', 'H. Cai Lậy', 'H. Châu Thành', 'H. Chợ Gạo', 'H. Gò Công Đông', 'H. Gò Công Tây', 'H. Tân Phú Đông', 'H. Tân Phước', 'TP. Bến Tre', 'H. Ba Tri', 'H. Bình Đại', 'H. Châu Thành', 'H. Chợ Lách', 'H. Giồng Trôm', 'H. Mỏ Cày Bắc', 'H. Mỏ Cày Nam', 'H. Thạnh Phú', 'TP. Trà Vinh', 'TX. Duyên Hải', 'H. Càng Long', 'H. Cầu Kè', 'H. Cầu Ngang', 'H. Châu Thành', 'H. Duyên Hải', 'H. Tiểu Cần', 'H. Trà Cú'].sort(),
+// Vietnam administrative data exports for 34 provinces/cities after the 2025 merger.
+// Model: province/city -> ward/commune list (phường/xã/đặc khu)
+//
+// NOTE: This file keeps the same PROVINCE_NAMES and PROVINCES_DATA exports for compatibility,
+// but ward data is loaded lazily via initProvincesData().
+
+export type ProvinceWardsData = Record<string, string[]>;
+
+export type ApiWard = {
+  name: string;
+  code: number;
+  division_type: string;
+  codename: string;
+  province_code: number;
+};
+
+export type ApiProvince = {
+  name: string;
+  code: number;
+  division_type: string;
+  codename: string;
+  phone_code?: number;
+  wards?: ApiWard[] | null;
+};
+
+export const VIETNAM_ADMIN_API_V2 =
+  'https://provinces.open-api.vn/api/v2/?depth=2' as const;
+
+export const PROVINCE_NAMES_34 = [
+  'An Giang',
+  'Bắc Ninh',
+  'Cà Mau',
+  'Cao Bằng',
+  'Cần Thơ',
+  'Đà Nẵng',
+  'Đắk Lắk',
+  'Điện Biên',
+  'Đồng Nai',
+  'Đồng Tháp',
+  'Gia Lai',
+  'Hà Nội',
+  'Hà Tĩnh',
+  'Hải Phòng',
+  'Huế',
+  'Hưng Yên',
+  'Khánh Hòa',
+  'Lai Châu',
+  'Lạng Sơn',
+  'Lào Cai',
+  'Lâm Đồng',
+  'Nghệ An',
+  'Ninh Bình',
+  'Phú Thọ',
+  'Quảng Ngãi',
+  'Quảng Ninh',
+  'Quảng Trị',
+  'Sơn La',
+  'Tây Ninh',
+  'Thái Nguyên',
+  'Thanh Hóa',
+  'TP Hồ Chí Minh',
+  'Tuyên Quang',
+  'Vĩnh Long',
+].sort((a, b) => a.localeCompare(b, 'vi'));
+
+function normalizeProvinceName(name: string): string {
+  return name
+    .replace(/^Thành phố\s+/i, '')
+    .replace(/^Tỉnh\s+/i, '')
+    .replace(/^TP\.\s*/i, '')
+    .replace(/Hồ Chí Minh/i, 'TP Hồ Chí Minh')
+    .trim();
 }
 
-export const PROVINCE_NAMES = Object.keys(PROVINCES_DATA).sort()
+function normalizeWardName(name: string): string {
+  return name.trim();
+}
+
+function sortVietnamese(values: string[]): string[] {
+  return [...values].sort((a, b) => a.localeCompare(b, 'vi'));
+}
+
+export async function loadProvincesData(
+  apiUrl: string = VIETNAM_ADMIN_API_V2,
+): Promise<ProvinceWardsData> {
+  const response = await fetch(apiUrl);
+
+  if (!response.ok) {
+    throw new Error(`Không tải được dữ liệu hành chính: HTTP ${response.status}`);
+  }
+
+  const provinces = (await response.json()) as ApiProvince[];
+  const result: ProvinceWardsData = {};
+
+  for (const province of provinces) {
+    const provinceName = normalizeProvinceName(province.name);
+    const wards = province.wards ?? [];
+    result[provinceName] = sortVietnamese(
+      wards.map((ward) => normalizeWardName(ward.name)),
+    );
+  }
+
+  return Object.fromEntries(
+    Object.entries(result).sort(([a], [b]) => a.localeCompare(b, 'vi')),
+  ) as ProvinceWardsData;
+}
+
+export let PROVINCES_DATA: ProvinceWardsData = Object.fromEntries(
+  PROVINCE_NAMES_34.map((province) => [province, []]),
+) as ProvinceWardsData;
+
+export let PROVINCE_NAMES = PROVINCE_NAMES_34;
+
+export async function initProvincesData(): Promise<ProvinceWardsData> {
+  PROVINCES_DATA = await loadProvincesData();
+  PROVINCE_NAMES = Object.keys(PROVINCES_DATA).sort((a, b) =>
+    a.localeCompare(b, 'vi'),
+  );
+  return PROVINCES_DATA;
+}
+
+export function getWardsByProvince(provinceName: string): string[] {
+  const normalized = normalizeProvinceName(provinceName);
+  return PROVINCES_DATA[normalized] ?? [];
+}
