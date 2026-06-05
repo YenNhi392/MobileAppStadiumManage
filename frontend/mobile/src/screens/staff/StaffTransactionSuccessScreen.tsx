@@ -28,7 +28,17 @@ export function StaffTransactionSuccessScreen() {
   }
 
   const handleViewSchedule = () => {
-    navigation.navigate('StaffWaitingConfirmBookingDetail' as never)
+    const bookingId = booking.orderId
+    resetBooking()
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 1,
+        routes: [
+          { name: 'StaffDailyActivity' },
+          { name: 'StaffWaitingConfirmBookingDetail', params: { bookingId } },
+        ],
+      })
+    )
   }
 
   return (

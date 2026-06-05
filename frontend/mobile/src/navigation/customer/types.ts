@@ -20,7 +20,7 @@ export type CustomerHomeStackParamList = {
     CustomerBookingConfirm: { equipment?: EquipmentItem[] } | undefined;
     CustomerTransaction: undefined;
     CustomerTransactionSuccess: undefined;
-    CustomerWaitingConfirmBookingDetail: undefined;
+    CustomerWaitingConfirmBookingDetail: { bookingId?: string } | undefined;
     CustomerSearch: undefined;
     CustomerSearchTuning: undefined;
     CustomerSearchResult: undefined;

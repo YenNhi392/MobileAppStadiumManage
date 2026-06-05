@@ -1,4 +1,4 @@
-import { http } from '../http'
+import { http } from "../http";
 
 export interface HoatDongItem {
   orderId: string
@@ -35,12 +35,8 @@ export const hoatDongService = {
   },
 
   async choThueDungCu(maphieuthue: string): Promise<boolean> {
-    try {
-      await http.post(`/superadmin/hoatdong/${maphieuthue}/cho-thue-dungcu`)
-      return true
-    } catch {
-      return false
-    }
+    await http.post(`/superadmin/hoatdong/${maphieuthue}/cho-thue-dungcu`)
+    return true
   },
 
   async traDungCu(maphieuthue: string): Promise<boolean> {
