@@ -84,25 +84,6 @@ const AdminVenue: React.FC = () => {
         }, [fetchData]),
     );
 
-    // Tạo bar chart data từ bieuDoTheoNgay
-    const maxBarValue = Math.max(...tongQuan.bieuDoTheoNgay.map((d) => d.tong), 1);
-    const barData =
-        tongQuan.bieuDoTheoNgay.length > 0
-            ? tongQuan.bieuDoTheoNgay.slice(0, 7).map((d) => ({
-                  label: d.ngay.slice(8, 10),
-                  value: d.tong,
-                  height: Math.max((d.tong / maxBarValue) * 180, 10),
-              }))
-            : [
-                  { label: 'MON', value: 0, height: 10 },
-                  { label: 'TUE', value: 0, height: 10 },
-                  { label: 'WED', value: 0, height: 10 },
-                  { label: 'THU', value: 0, height: 10 },
-                  { label: 'FRI', value: 0, height: 10 },
-                  { label: 'SAT', value: 0, height: 10 },
-                  { label: 'SUN', value: 0, height: 10 },
-              ];
-
     const handleLapBaoCao = () => {
         navigation.navigate('ReportPreview', {
             macs,
@@ -224,30 +205,52 @@ const AdminVenue: React.FC = () => {
                         </View>
                         <View style={styles.dailyTag}>
                             <View style={styles.blueDot} />
-                            <Text style={styles.dailyText}>DAILY</Text>
+                            <Text style={styles.dailyText}>THEO NGÀY</Text>
                         </View>
                     </View>
 
-                    <View style={styles.barChartContainer}>
-                        {barData.map((bar, i) => (
-                            <View
-                                key={i}
-                                style={[
-                                    styles.bar,
-                                    {
-                                        height: bar.height,
-                                        backgroundColor: bar.value > 0 ? '#59A2FF' : '#F4F4F5',
-                                    },
-                                ]}
-                            />
-                        ))}
-                    </View>
+                    {(() => {
+                        const y = Number(year);
+                        const m = Number(month);
+                        const daysInMonth = new Date(y, m, 0).getDate();
+                        const dailyData = tongQuan.bieuDoTheoNgay ?? [];
 
-                    <View style={styles.dayLabelsRow}>
-                        {barData.map((bar, i) => (
-                            <Text key={i} style={styles.dayLabel}>{bar.label}</Text>
-                        ))}
-                    </View>
+                        const dayValues: number[] = [];
+                        for (let d = 1; d <= daysInMonth; d++) {
+                            const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                            const found = dailyData.find((item) => item.ngay === dateStr);
+                            dayValues.push(found?.tong ?? 0);
+                        }
+
+                        const maxVal = Math.max(1, ...dayValues);
+                        const MAX_BAR = 140;
+                        const today = new Date();
+                        const isCurrentMonth = today.getFullYear() === y && today.getMonth() + 1 === m;
+                        const currentDay = today.getDate();
+
+                        return (
+                            <ScrollView horizontal showsHorizontalScrollIndicator={true} style={{ marginTop: 8 }}>
+                                <View style={styles.barChartContainer}>
+                                    {dayValues.map((tong, i) => {
+                                        const day = i + 1;
+                                        const h = tong > 0 ? Math.max(8, (tong / maxVal) * MAX_BAR) : 4;
+                                        const isToday = isCurrentMonth && day === currentDay;
+                                        return (
+                                            <View key={day} style={{ alignItems: 'center', marginHorizontal: 4, minWidth: 28 }}>
+                                                {tong > 0 && (
+                                                    <Text style={{ fontSize: 7, color: '#717783', marginBottom: 2 }}>
+                                                        {(tong / 1000000).toFixed(1)}tr
+                                                    </Text>
+                                                )}
+                                                <View style={[styles.bar, { height: h, backgroundColor: isToday ? '#59A2FF' : tong > 0 ? '#A3CFFF' : '#F4F4F5' }]} />
+                                                <Text style={[styles.dayLabel, isToday && { color: '#005CA9', fontWeight: '700' as const }]}>{day}</Text>
+                                            </View>
+                                        );
+                                    })}
+                                </View>
+                            </ScrollView>
+                        );
+                    })()}
                 </View>
 
                 {/* 5. Nút Lập báo cáo */}

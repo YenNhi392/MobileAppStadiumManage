@@ -61,7 +61,7 @@ const AdminVenueScreen: React.FC = () => {
 
   const loadReport = useCallback(async () => {
     setLoading(true);
-    const macs = getSelectedMacs();
+    const macs = getSelectedMacs() || 'ALL';
     const params = { macs, month: Number(selectedMonth), year: Number(selectedYear) };
     const [tongQuan, bc] = await Promise.all([
       doanhThuService.getTongQuan(params),
@@ -83,10 +83,12 @@ const AdminVenueScreen: React.FC = () => {
     }, []),
   );
 
+  // Chỉ tải khi focus lần đầu hoặc khi bấm Áp dụng
   useFocusEffect(
     useCallback(() => {
       loadReport();
-    }, [loadReport]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
   );
 
   const openPicker = (type: 'year' | 'month' | 'branch') => {
@@ -102,11 +104,8 @@ const AdminVenueScreen: React.FC = () => {
   };
 
   const handleLapBaoCao = () => {
-    const macs = getSelectedMacs();
-    if (!macs) {
-      Alert.alert('Chọn cơ sở', 'Vui lòng chọn một cơ sở cụ thể để lập báo cáo.');
-      return;
-    }
+    const macs = getSelectedMacs() || 'ALL';
+    // Luôn mở màn hình xem trước cho cả 1 cơ sở lẫn tất cả chi nhánh
     navigation.navigate('ReportPreview', {
       macs,
       thang: Number(selectedMonth),
@@ -197,24 +196,46 @@ const AdminVenueScreen: React.FC = () => {
             </View>
             <View style={styles.dailyTag}>
               <View style={styles.blueDot} />
-              <Text style={styles.dailyText}>THEO THÁNG</Text>
+              <Text style={styles.dailyText}>THEO NGÀY</Text>
             </View>
           </View>
           {(() => {
-            const monthData = tq.bieuDoTheoThang ?? [];
-            const maxVal = Math.max(1, ...monthData.map((m) => m.tong));
-            const MAX_BAR = 160;
+            // Tính số ngày trong tháng đang chọn
+            const y = Number(selectedYear);
+            const m = Number(selectedMonth);
+            const daysInMonth = new Date(y, m, 0).getDate();
+            const dailyData = tq.bieuDoTheoNgay ?? [];
+
+            // Map dữ liệu theo ngày (1..daysInMonth)
+            const dayValues: number[] = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+              const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+              const found = dailyData.find((item) => item.ngay === dateStr);
+              dayValues.push(found?.tong ?? 0);
+            }
+
+            const maxVal = Math.max(1, ...dayValues);
+            const MAX_BAR = 140;
+            const today = new Date();
+            const isCurrentMonth = today.getFullYear() === y && today.getMonth() + 1 === m;
+            const currentDay = today.getDate();
+
             return (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={true} style={{ marginTop: 8 }}>
                 <View style={styles.barChartContainer}>
-                  {Array.from({ length: 12 }, (_, i) => {
-                    const tong = monthData.find((m) => m.thang === i + 1)?.tong ?? 0;
+                  {dayValues.map((tong, i) => {
+                    const day = i + 1;
                     const h = tong > 0 ? Math.max(8, (tong / maxVal) * MAX_BAR) : 4;
-                    const isSel = Number(selectedMonth) === i + 1;
+                    const isToday = isCurrentMonth && day === currentDay;
                     return (
-                      <View key={i} style={styles.monthCol}>
-                        <View style={[styles.bar, { height: h, backgroundColor: isSel ? '#59A2FF' : '#F4F4F5' }]} />
-                        <Text style={[styles.dayLabel, isSel && styles.monthLabelActive]}>T{i + 1}</Text>
+                      <View key={day} style={[styles.monthCol, { minWidth: 32 }]}>
+                        {tong > 0 && (
+                          <Text style={{ fontSize: 7, color: '#717783', marginBottom: 2, textAlign: 'center' }}>
+                            {(tong / 1000000).toFixed(1)}tr
+                          </Text>
+                        )}
+                        <View style={[styles.bar, { height: h, backgroundColor: isToday ? '#59A2FF' : tong > 0 ? '#A3CFFF' : '#F4F4F5' }]} />
+                        <Text style={[styles.dayLabel, isToday && styles.monthLabelActive]}>{day}</Text>
                       </View>
                     );
                   })}
@@ -252,7 +273,7 @@ const AdminVenueScreen: React.FC = () => {
                   <View>
                     <Text style={styles.invoiceId}>{bc.mabaocao}</Text>
                     <Text style={styles.invoiceDate}>
-                      T{bc.thang}/{bc.nam} {bc.coso?.tencs ? `• ${bc.coso.tencs}` : ''}
+                      T{bc.thang}/{bc.nam} • {bc.coso?.tencs || 'Tất cả chi nhánh'}
                     </Text>
                   </View>
                 </View>

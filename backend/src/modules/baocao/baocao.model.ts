@@ -1,11 +1,8 @@
-import { supabaseAdminClient as supabase } from '../../config/supabase.js';
+import { supabaseClient as supabase } from '../../config/supabase.js';
 import * as doanhthuModel from '../superadmin/doanhthu.model.js';
 import PDFDocument from 'pdfkit';
 import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Xóa import.meta vì dự án build CommonJS
 
 /* ── helpers ─────────────────────────────────────────────────── */
 
@@ -36,7 +33,12 @@ export async function getAll(macs?: string) {
     .select('mabaocao, macs, thang, nam, tong_doanh_thu, tong_chi_phi, ngaylap, matk, linkbaocao, coso(tencs)')
     .order('ngaylap', { ascending: false });
 
-  if (macs) q = q.eq('macs', macs);
+  if (macs === 'ALL') {
+    // Tất cả chi nhánh → chỉ lấy báo cáo tổng hợp (macs IS NULL)
+    q = q.is('macs', null);
+  } else if (macs) {
+    q = q.eq('macs', macs);
+  }
   const { data, error } = await q;
   return { data: data ?? [], error };
 }
@@ -52,35 +54,44 @@ export async function preview(macs: string, thang: number, nam: number) {
   const { data: phieuthue, error: err2 } = await doanhthuModel.listHoaDon({ macs, month: thang, year: nam });
   if (err2) return { data: null, error: err2 };
 
-  // Lấy chi tiết phiếu thuê (để hiện phí thuê sân, phí thuê dụng cụ)
-  const phieuThueDetail = [];
-  for (const pt of (phieuthue ?? []).slice(0, 200)) {
-    const { data: detail } = await doanhthuModel.getHoaDonDetail(pt.maphieuthue);
-    phieuThueDetail.push(detail ?? pt);
-  }
+  // Lấy chi tiết phiếu thuê (để hiện phí thuê sân, phí thuê dụng cụ) - Tối ưu bằng Promise.all để tránh timeout
+  const phieuThueDetail = await Promise.all(
+    (phieuthue ?? []).slice(0, 200).map(async (pt) => {
+      const { data: detail } = await doanhthuModel.getHoaDonDetail(pt.maphieuthue);
+      return detail ?? pt;
+    })
+  );
 
   // Lấy danh sách phiếu nhập
   const startDate = `${nam}-${pad2(thang)}-01`;
   const endDate = thang === 12 ? `${nam + 1}-01-01` : `${nam}-${pad2(thang + 1)}-01`;
 
-  const { data: phieunhap } = await supabase
+  let qpn = supabase
     .from('phieunhapdc')
     .select('maphieunhap, ngaynhap, tongtiennhap')
-    .eq('macs', macs)
     .gte('ngaynhap', startDate)
     .lt('ngaynhap', endDate)
     .order('ngaynhap', { ascending: false });
 
-  // Lấy tên cơ sở
-  const { data: coso } = await supabase
-    .from('coso')
-    .select('tencs')
-    .eq('macs', macs)
-    .maybeSingle();
+  if (macs !== 'ALL') {
+    qpn = qpn.eq('macs', macs);
+  }
+
+  const { data: phieunhap } = await qpn;
+
+  let tencs = macs === 'ALL' ? 'Tất cả chi nhánh' : macs;
+  if (macs !== 'ALL') {
+    const { data: coso } = await supabase
+      .from('coso')
+      .select('tencs')
+      .eq('macs', macs)
+      .maybeSingle();
+    if (coso?.tencs) tencs = coso.tencs;
+  }
 
   return {
     data: {
-      tenCoSo: coso?.tencs ?? macs,
+      tenCoSo: tencs,
       thang,
       nam,
       tongDoanhThu: tq?.doanhThu ?? 0,
@@ -103,43 +114,49 @@ export async function generatePdfBuffer(macs: string, thang: number, nam: number
     const doc = new PDFDocument({ size: 'A4', margin: 40 });
     const chunks: Buffer[] = [];
 
+    // Register fonts (trong quá trình chạy dist/, __dirname là backend/dist/modules/baocao nên cần ../../../src)
+    const fontRegular = path.join(__dirname, '../../../src/assets/fonts/Lexend-Regular.ttf');
+    const fontBold = path.join(__dirname, '../../../src/assets/fonts/Lexend-Bold.ttf');
+    doc.registerFont('Lexend', fontRegular);
+    doc.registerFont('Lexend-Bold', fontBold);
+
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
     // ── HEADER ──
-    doc.fontSize(20).text('BÁO CÁO DOANH THU VÀ CHI PHÍ', { align: 'center' });
+    doc.font('Lexend-Bold').fontSize(20).fillColor('#005CA9').text('BÁO CÁO DOANH THU VÀ CHI PHÍ', { align: 'center' });
     doc.moveDown(0.5);
-    doc.fontSize(12).text(`Cơ sở: ${data.tenCoSo}`, { align: 'center' });
+    doc.font('Lexend').fontSize(12).fillColor('#414752').text(`Cơ sở: ${data.tenCoSo}`, { align: 'center' });
     doc.text(`Kỳ báo cáo: Tháng ${pad2(data.thang)} / Năm ${data.nam}`, { align: 'center' });
     doc.text(`Ngày xuất báo cáo: ${fmtDate(new Date())}`, { align: 'center' });
     doc.moveDown(1);
 
     // ── PHẦN 1: TỔNG DOANH THU ──
-    doc.fontSize(14).text('I. TỔNG DOANH THU', { underline: true });
+    doc.font('Lexend-Bold').fontSize(14).fillColor('#1A1C1E').text('I. TỔNG DOANH THU');
     doc.moveDown(0.3);
-    doc.fontSize(12).text(`Tổng doanh thu: ${fmtVND(data.tongDoanhThu)}`);
+    doc.font('Lexend').fontSize(12).fillColor('#005CA9').text(`Tổng doanh thu: ${fmtVND(data.tongDoanhThu)}`);
     doc.moveDown(0.5);
 
     // Bảng phiếu thuê
-    doc.fontSize(11).text('Danh sách phiếu thuê:', { underline: false });
+    doc.font('Lexend-Bold').fontSize(11).fillColor('#1A1C1E').text('Danh sách phiếu thuê:');
     doc.moveDown(0.3);
 
     // Header bảng
     const tableTop = doc.y;
     const col1 = 40, col2 = 140, col3 = 260, col4 = 340, col5 = 430;
-    doc.fontSize(9)
-      .text('Mã phiếu', col1, tableTop, { width: 95 })
-      .text('Ngày lập', col2, tableTop, { width: 115 })
-      .text('Thuê sân', col3, tableTop, { width: 75 })
-      .text('Thuê DC', col4, tableTop, { width: 85 })
-      .text('Tổng', col5, tableTop, { width: 80 });
-    doc.moveDown(0.3);
-
-    // Vẽ đường kẻ
+    doc.font('Lexend-Bold').fontSize(9).fillColor('#414752');
+    doc.text('Mã phiếu', col1, tableTop, { width: 95 });
+    doc.text('Ngày lập', col2, tableTop, { width: 115 });
+    doc.text('Thuê sân', col3, tableTop, { width: 75 });
+    doc.text('Thuê DC', col4, tableTop, { width: 85 });
+    doc.text('Tổng', col5, tableTop, { width: 80, align: 'right' });
+    
+    // Khôi phục Y và vẽ đường kẻ
+    doc.y = tableTop + 15;
     const lineY = doc.y;
-    doc.moveTo(col1, lineY).lineTo(col5 + 80, lineY).stroke();
-    doc.moveDown(0.2);
+    doc.moveTo(col1, lineY).lineTo(col5 + 80, lineY).stroke('#D6E4F5');
+    doc.y = lineY + 5;
 
     for (const pt of data.phieuThue) {
       if (doc.y > 720) {
@@ -147,71 +164,85 @@ export async function generatePdfBuffer(macs: string, thang: number, nam: number
       }
       const y = doc.y;
       const ngaylap = pt.ngaylap ? fmtDate(pt.ngaylap) : '';
-      const thuesan = Number(pt.tongtienthuesan ?? 0);
-      const thuedc = Number(pt.tongtienthuedc ?? 0);
+      const thuesan = Number((pt as any).tongtienthuesan ?? 0);
+      const thuedc = Number((pt as any).tongtienthuedc ?? 0);
       const tong = Number(pt.tongtienphieuthue ?? 0);
 
-      doc.fontSize(8)
-        .text(pt.maphieuthue ?? '', col1, y, { width: 95 })
-        .text(ngaylap, col2, y, { width: 115 })
-        .text(fmtVND(thuesan), col3, y, { width: 75 })
-        .text(fmtVND(thuedc), col4, y, { width: 85 })
-        .text(fmtVND(tong), col5, y, { width: 80 });
-      doc.moveDown(0.3);
+      doc.font('Lexend').fontSize(8).fillColor('#1A1C1E');
+      doc.text(pt.maphieuthue ?? '', col1, y, { width: 95 });
+      doc.text(ngaylap, col2, y, { width: 115 });
+      doc.text(fmtVND(thuesan), col3, y, { width: 75 });
+      doc.text(fmtVND(thuedc), col4, y, { width: 85 });
+      doc.font('Lexend-Bold').fillColor('#005CA9');
+      doc.text(fmtVND(tong), col5, y, { width: 80, align: 'right' });
+      
+      doc.y = y + 15;
+      doc.moveTo(col1, doc.y).lineTo(col5 + 80, doc.y).stroke('#F0F1F1');
+      doc.y = doc.y + 5;
     }
 
     if (data.phieuThue.length === 0) {
-      doc.fontSize(9).text('(Không có phiếu thuê nào trong kỳ này)', col1);
+      doc.font('Lexend').fontSize(9).fillColor('#717783').text('(Không có phiếu thuê nào trong kỳ này)', col1);
     }
 
+    doc.x = 40; // Reset X về margin trái
     doc.moveDown(1);
 
     // ── PHẦN 2: TỔNG CHI PHÍ ──
     if (doc.y > 680) doc.addPage();
-    doc.fontSize(14).text('II. TỔNG CHI PHÍ', { underline: true });
+    doc.x = 40;
+    doc.font('Lexend-Bold').fontSize(14).fillColor('#1A1C1E').text('II. TỔNG CHI PHÍ', 40);
     doc.moveDown(0.3);
-    doc.fontSize(12).text(`Tổng chi phí: ${fmtVND(data.tongChiPhi)}`);
+    doc.font('Lexend').fontSize(12).fillColor('#BA1A1A').text(`Tổng chi phí: ${fmtVND(data.tongChiPhi)}`, 40);
     doc.moveDown(0.5);
 
-    doc.fontSize(11).text('Danh sách phiếu nhập:');
+    doc.font('Lexend-Bold').fontSize(11).fillColor('#1A1C1E').text('Danh sách phiếu nhập:', 40);
     doc.moveDown(0.3);
 
     // Header bảng phiếu nhập
     const pnTop = doc.y;
-    doc.fontSize(9)
-      .text('Mã phiếu nhập', col1, pnTop, { width: 150 })
-      .text('Ngày nhập', col2 + 60, pnTop, { width: 150 })
-      .text('Tổng tiền nhập', col4 + 20, pnTop, { width: 120 });
-    doc.moveDown(0.3);
-
+    doc.font('Lexend-Bold').fontSize(9).fillColor('#414752');
+    doc.text('Mã phiếu nhập', col1, pnTop, { width: 150 });
+    doc.text('Ngày nhập', col2 + 60, pnTop, { width: 150 });
+    doc.text('Tổng tiền nhập', col4 + 20, pnTop, { width: 120, align: 'right' });
+    
+    // Khôi phục Y và kẻ đường
+    doc.y = pnTop + 15;
     const lineY2 = doc.y;
-    doc.moveTo(col1, lineY2).lineTo(col5 + 80, lineY2).stroke();
-    doc.moveDown(0.2);
+    doc.moveTo(col1, lineY2).lineTo(col5 + 80, lineY2).stroke('#D6E4F5');
+    doc.y = lineY2 + 5;
 
     for (const pn of data.phieuNhap) {
       if (doc.y > 720) doc.addPage();
       const y = doc.y;
-      doc.fontSize(8)
-        .text(pn.maphieunhap ?? '', col1, y, { width: 150 })
-        .text(pn.ngaynhap ? fmtDate(pn.ngaynhap) : '', col2 + 60, y, { width: 150 })
-        .text(fmtVND(Number(pn.tongtiennhap ?? 0)), col4 + 20, y, { width: 120 });
-      doc.moveDown(0.3);
+      doc.font('Lexend').fontSize(8).fillColor('#1A1C1E');
+      doc.text(pn.maphieunhap ?? '', col1, y, { width: 150 });
+      doc.text(pn.ngaynhap ? fmtDate(pn.ngaynhap) : '', col2 + 60, y, { width: 150 });
+      doc.font('Lexend-Bold').fillColor('#BA1A1A');
+      doc.text(fmtVND(Number(pn.tongtiennhap ?? 0)), col4 + 20, y, { width: 120, align: 'right' });
+      
+      doc.y = y + 15;
+      doc.moveTo(col1, doc.y).lineTo(col5 + 80, doc.y).stroke('#F0F1F1');
+      doc.y = doc.y + 5;
     }
 
     if (data.phieuNhap.length === 0) {
-      doc.fontSize(9).text('(Không có phiếu nhập nào trong kỳ này)', col1);
+      doc.x = 40;
+      doc.font('Lexend').fontSize(9).fillColor('#717783').text('(Không có phiếu nhập nào trong kỳ này)', col1);
     }
 
+    doc.x = 40; // Reset X về margin trái
     doc.moveDown(1.5);
 
     // ── PHẦN 3: TỔNG KẾT ──
     if (doc.y > 680) doc.addPage();
-    doc.fontSize(14).text('III. TỔNG KẾT', { underline: true });
+    doc.x = 40;
+    doc.font('Lexend-Bold').fontSize(14).fillColor('#1A1C1E').text('III. TỔNG KẾT', 40);
     doc.moveDown(0.5);
-    doc.fontSize(12)
-      .text(`Tổng doanh thu:    ${fmtVND(data.tongDoanhThu)}`)
-      .text(`Tổng chi phí:      ${fmtVND(data.tongChiPhi)}`)
-      .text(`Lợi nhuận:         ${fmtVND(data.loiNhuan)}`);
+    doc.font('Lexend-Bold').fontSize(12);
+    doc.fillColor('#005CA9').text(`Tổng doanh thu:    ${fmtVND(data.tongDoanhThu)}`, 40);
+    doc.moveDown(0.3);
+    doc.fillColor('#BA1A1A').text(`Tổng chi phí:         ${fmtVND(data.tongChiPhi)}`, 40);
 
     doc.end();
   });
@@ -225,18 +256,11 @@ export async function lapBaoCao(
   nam: number,
   matk: string,
 ) {
-  // Kiểm tra trùng
-  const { data: existing } = await supabase
-    .from('baocaodoanhthu')
-    .select('mabaocao')
-    .eq('macs', macs)
-    .eq('thang', thang)
-    .eq('nam', nam)
-    .maybeSingle();
+  // Không còn kiểm tra trùng, luôn cho phép tạo mới báo cáo (báo cáo lần 2, lần 3...)
 
-  if (existing) {
-    return { data: null, error: new Error(`Báo cáo tháng ${thang}/${nam} của cơ sở này đã tồn tại (${existing.mabaocao}).`) };
-  }
+  // Sinh mã báo cáo trước để đưa vào tên file PDF
+  const { data: allBC } = await supabase.from('baocaodoanhthu').select('mabaocao');
+  const mabaocao = nextCode(allBC, 'mabaocao', 'BC', 4);
 
   // Lấy dữ liệu tổng quan
   const { data: previewData, error: previewErr } = await preview(macs, thang, nam);
@@ -245,15 +269,11 @@ export async function lapBaoCao(
   // Tạo PDF
   const pdfBuffer = await generatePdfBuffer(macs, thang, nam);
 
-  // Lấy tên cơ sở để đặt tên file
-  const { data: coso } = await supabase
-    .from('coso')
-    .select('tencs')
-    .eq('macs', macs)
-    .maybeSingle();
-  const tencsSlug = (coso?.tencs ?? macs).replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
-  const fileName = `baocao_${tencsSlug}_T${pad2(thang)}_${nam}.pdf`;
-  const storagePath = `${macs}/${fileName}`;
+  // Sinh tên file duy nhất có chứa mabaocao
+  let tencsSlug = (previewData.tenCoSo ?? 'Chung').replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+  const fileName = `baocao_${tencsSlug}_T${pad2(thang)}_${nam}_${mabaocao}.pdf`;
+  const folder = macs === 'ALL' ? 'CHUNG' : macs;
+  const storagePath = `${folder}/${fileName}`;
 
   // Upload lên Supabase Storage bucket "baocaopdf"
   const { error: uploadErr } = await supabase.storage
@@ -270,16 +290,12 @@ export async function lapBaoCao(
     .getPublicUrl(storagePath);
   const linkbaocao = urlData?.publicUrl ?? '';
 
-  // Sinh mã báo cáo
-  const { data: allBC } = await supabase.from('baocaodoanhthu').select('mabaocao');
-  const mabaocao = nextCode(allBC, 'mabaocao', 'BC', 4);
-
   // Insert vào DB
   const { data: inserted, error: insertErr } = await supabase
     .from('baocaodoanhthu')
     .insert({
       mabaocao,
-      macs,
+      macs: macs === 'ALL' ? null : macs,
       thang,
       nam,
       tong_doanh_thu: previewData.tongDoanhThu,

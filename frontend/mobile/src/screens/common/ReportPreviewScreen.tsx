@@ -145,11 +145,6 @@ const ReportPreviewScreen: React.FC = () => {
             <Text style={styles.summaryLabel}>Tổng chi phí</Text>
             <Text style={[styles.summaryValue, { color: '#BA1A1A' }]}>{fmtVND(preview.tongChiPhi)}</Text>
           </View>
-          <View style={styles.divider} />
-          <View style={styles.summaryRow}>
-            <Text style={[styles.summaryLabel, { fontWeight: '800' }]}>Lợi nhuận</Text>
-            <Text style={[styles.summaryValue, { color: '#005CA9', fontWeight: '800' }]}>{fmtVND(preview.loiNhuan)}</Text>
-          </View>
         </View>
 
         {/* Phần I: Phiếu thuê */}
@@ -157,26 +152,27 @@ const ReportPreviewScreen: React.FC = () => {
         {preview.phieuThue.length === 0 ? (
           <Text style={styles.emptyText}>Không có phiếu thuê nào trong kỳ này.</Text>
         ) : (
-          preview.phieuThue.map((pt: any, idx: number) => (
-            <View key={pt.maphieuthue ?? idx} style={styles.itemCard}>
-              <View style={styles.itemHeader}>
-                <Text style={styles.itemCode}>{pt.maphieuthue}</Text>
-                <Text style={styles.itemDate}>{pt.ngaylap ? fmtDate(pt.ngaylap) : ''}</Text>
-              </View>
-              <View style={styles.itemRow}>
-                <Text style={styles.itemLabel}>Phí thuê sân:</Text>
-                <Text style={styles.itemValue}>{fmtVND(Number(pt.tongtienthuesan ?? 0))}</Text>
-              </View>
-              <View style={styles.itemRow}>
-                <Text style={styles.itemLabel}>Phí thuê dụng cụ:</Text>
-                <Text style={styles.itemValue}>{fmtVND(Number(pt.tongtienthuedc ?? 0))}</Text>
-              </View>
-              <View style={[styles.itemRow, { borderTopWidth: 1, borderTopColor: '#F0F1F1', paddingTop: 6 }]}>
-                <Text style={[styles.itemLabel, { fontWeight: '700' }]}>Tổng:</Text>
-                <Text style={[styles.itemValue, { fontWeight: '700', color: '#005CA9' }]}>{fmtVND(Number(pt.tongtienphieuthue ?? 0))}</Text>
-              </View>
+          <View style={styles.tableCard}>
+            {/* Table Header */}
+            <View style={styles.tableHeaderRow}>
+              <Text style={[styles.tableHeaderCell, { flex: 2 }]}>Mã phiếu</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 2 }]}>Ngày lập</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 2, textAlign: 'right' }]}>Tổng tiền</Text>
             </View>
-          ))
+            {/* Table Body */}
+            {preview.phieuThue.map((pt: any, idx: number) => (
+              <View
+                key={pt.maphieuthue ?? idx}
+                style={[styles.tableRow, idx % 2 === 1 && styles.tableRowAlt]}
+              >
+                <Text style={[styles.tableCell, { flex: 2 }]} numberOfLines={1}>{pt.maphieuthue}</Text>
+                <Text style={[styles.tableCell, { flex: 2 }]}>{pt.ngaylap ? fmtDate(pt.ngaylap) : ''}</Text>
+                <Text style={[styles.tableCell, { flex: 2, textAlign: 'right', color: '#005CA9', fontWeight: '600' }]}>
+                  {fmtVND(Number(pt.tongtienphieuthue ?? 0))}
+                </Text>
+              </View>
+            ))}
+          </View>
         )}
 
         {/* Phần II: Phiếu nhập */}
@@ -184,18 +180,27 @@ const ReportPreviewScreen: React.FC = () => {
         {preview.phieuNhap.length === 0 ? (
           <Text style={styles.emptyText}>Không có phiếu nhập nào trong kỳ này.</Text>
         ) : (
-          preview.phieuNhap.map((pn: any, idx: number) => (
-            <View key={pn.maphieunhap ?? idx} style={styles.itemCard}>
-              <View style={styles.itemHeader}>
-                <Text style={styles.itemCode}>{pn.maphieunhap}</Text>
-                <Text style={styles.itemDate}>{pn.ngaynhap ? fmtDate(pn.ngaynhap) : ''}</Text>
-              </View>
-              <View style={styles.itemRow}>
-                <Text style={styles.itemLabel}>Tổng tiền nhập:</Text>
-                <Text style={[styles.itemValue, { color: '#BA1A1A' }]}>{fmtVND(Number(pn.tongtiennhap ?? 0))}</Text>
-              </View>
+          <View style={styles.tableCard}>
+            {/* Table Header */}
+            <View style={styles.tableHeaderRow}>
+              <Text style={[styles.tableHeaderCell, { flex: 2 }]}>Mã phiếu</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 2 }]}>Ngày nhập</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 2, textAlign: 'right' }]}>Tổng tiền</Text>
             </View>
-          ))
+            {/* Table Body */}
+            {preview.phieuNhap.map((pn: any, idx: number) => (
+              <View
+                key={pn.maphieunhap ?? idx}
+                style={[styles.tableRow, idx % 2 === 1 && styles.tableRowAlt]}
+              >
+                <Text style={[styles.tableCell, { flex: 2 }]} numberOfLines={1}>{pn.maphieunhap}</Text>
+                <Text style={[styles.tableCell, { flex: 2 }]}>{pn.ngaynhap ? fmtDate(pn.ngaynhap) : ''}</Text>
+                <Text style={[styles.tableCell, { flex: 2, textAlign: 'right', color: '#BA1A1A', fontWeight: '600' }]}>
+                  {fmtVND(Number(pn.tongtiennhap ?? 0))}
+                </Text>
+              </View>
+            ))}
+          </View>
         )}
 
         {/* Nút lập báo cáo */}
@@ -273,30 +278,44 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 16, fontFamily: 'Lexend', fontWeight: '700', color: '#1A1C1E', marginBottom: 12 },
   emptyText: { fontSize: 13, color: '#717783', fontFamily: 'Lexend', marginBottom: 16 },
 
-  itemCard: {
+  // Table styles
+  tableCard: {
     backgroundColor: 'white',
     borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    borderLeftWidth: 3,
-    borderLeftColor: '#59A2FF',
+    overflow: 'hidden',
     elevation: 1,
+    marginBottom: 10,
   },
-  itemHeader: {
+  tableHeaderRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
+    backgroundColor: '#E8F2FF',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#D6E4F5',
   },
-  itemCode: { fontSize: 14, fontFamily: 'Lexend', fontWeight: '700', color: '#1A1C1E' },
-  itemDate: { fontSize: 12, fontFamily: 'Lexend', color: '#717783' },
-  itemRow: {
+  tableHeaderCell: {
+    fontSize: 11,
+    fontFamily: 'Lexend',
+    fontWeight: '700',
+    color: '#005CA9',
+    textTransform: 'uppercase',
+  },
+  tableRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 3,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#F0F1F1',
   },
-  itemLabel: { fontSize: 12, fontFamily: 'Lexend', color: '#717783' },
-  itemValue: { fontSize: 12, fontFamily: 'Lexend', color: '#1A1C1E', fontWeight: '600' },
+  tableRowAlt: {
+    backgroundColor: '#FAFBFC',
+  },
+  tableCell: {
+    fontSize: 12,
+    fontFamily: 'Lexend',
+    color: '#1A1C1E',
+  },
 
   bottomActions: { marginTop: 32, gap: 12 },
   submitBtn: {

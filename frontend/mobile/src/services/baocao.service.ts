@@ -1,5 +1,5 @@
-import { http } from '../http'
-import { getAuthSession } from '../auth-session'
+import { http } from './http'
+import { getAuthSession } from './auth-session'
 
 export interface BaoCaoItem {
   mabaocao: string

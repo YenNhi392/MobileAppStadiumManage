@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
-import { asyncHandler } from '../../common/asynchandler.js';
-import { HttpError } from '../../common/httperror.js';
-import * as baocaoModel from '../../modules/baocao/baocao.model.js';
+import { asyncHandler } from '../common/asynchandler.js';
+import { HttpError } from '../common/httperror.js';
+import * as baocaoModel from '../modules/baocao/baocao.model.js';
 
 const num = (v: any): number | undefined => {
   if (v === undefined || v === null || v === '') return undefined;
@@ -48,7 +48,7 @@ export const xoaBaoCao = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id;
   if (!id) throw new HttpError(400, 'Thiếu mã báo cáo.');
 
-  const { error } = await baocaoModel.xoaBaoCao(id);
+  const { error } = await baocaoModel.xoaBaoCao(id as string);
   if (error) throw error;
   res.json({ message: 'OK' });
 });

@@ -31,7 +31,7 @@ export async function getTongQuan(
     .gte('ngaylap', start)
     .lt('ngaylap', end);
 
-  if (macs) query = query.eq('macs', macs);
+  if (macs && macs !== 'ALL') query = query.eq('macs', macs);
 
   const { data, error } = await query;
   if (error) return { data: null, error };
@@ -62,7 +62,7 @@ export async function getTongQuan(
     .select('ngaylap, tongtienphieuthue, trangthai, macs')
     .gte('ngaylap', `${y}-01-01`)
     .lt('ngaylap', `${y + 1}-01-01`);
-  if (macs) yearQuery = yearQuery.eq('macs', macs);
+  if (macs && macs !== 'ALL') yearQuery = yearQuery.eq('macs', macs);
 
   const { data: yearData } = await yearQuery;
   const yearRows = (yearData ?? []).filter((r) =>
@@ -108,7 +108,7 @@ export async function listHoaDon(filters: {
     .lt('ngaylap', end)
     .order('ngaylap', { ascending: false });
 
-  if (filters.macs) query = query.eq('macs', filters.macs);
+  if (filters.macs && filters.macs !== 'ALL') query = query.eq('macs', filters.macs);
   if (filters.search) query = query.ilike('maphieuthue', `%${filters.search}%`);
 
   return await query;
