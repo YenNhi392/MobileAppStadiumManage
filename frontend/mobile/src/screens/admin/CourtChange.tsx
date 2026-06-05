@@ -122,8 +122,10 @@ const CourtChange: React.FC = () => {
             .filter((k) => k.giobatdau.trim() && k.gioketthuc.trim())
             .flatMap((k) =>
                 expandHourlySlots(k.giobatdau.trim(), k.gioketthuc.trim(), Number(k.giathue) || 0),
-            )
-            .sort((a, b) => a.giobatdau.localeCompare(b.giobatdau));
+            );
+        // Đơn giá hiển thị = giá thấp nhất trong các khung giờ (để danh sách hiện được giá)
+        const giaList = danhSachKhungGio.map((k) => k.giathue).filter((g) => g > 0);
+        const dongiathuesan = giaList.length ? Math.min(...giaList) : undefined;
         setSaving(true);
         const ok = await adminSanService.update(
             courtId,
@@ -131,6 +133,7 @@ const CourtChange: React.FC = () => {
                 tensan: tensan.trim(),
                 tenloaithethao: sport.trim() || undefined,
                 trangthai,
+                dongiathuesan,
             },
             danhSachKhungGio,
         );
@@ -231,35 +234,41 @@ const CourtChange: React.FC = () => {
                         <Text style={styles.slotEmpty}>Chưa có khung giờ. Nhấn "Thêm khung giờ" để thêm.</Text>
                     ) : (
                         khungList.map((kg, idx) => (
-                            <View key={idx} style={styles.slotRow}>
-                                <View style={styles.slotTimeCol}>
-                                    <TextInput
-                                        style={styles.slotInput}
-                                        value={kg.giobatdau}
-                                        onChangeText={(t) => updateSlot(idx, 'giobatdau', t)}
-                                        placeholder="07:00"
-                                        placeholderTextColor="#9AA0AC"
-                                    />
-                                    <Text style={styles.slotSep}>-</Text>
-                                    <TextInput
-                                        style={styles.slotInput}
-                                        value={kg.gioketthuc}
-                                        onChangeText={(t) => updateSlot(idx, 'gioketthuc', t)}
-                                        placeholder="08:00"
-                                        placeholderTextColor="#9AA0AC"
-                                    />
+                            <View key={idx} style={styles.slotCard}>
+                                <View style={styles.slotRow}>
+                                    <View style={styles.slotCol}>
+                                        <Text style={styles.slotLabel}>Bắt đầu</Text>
+                                        <TextInput
+                                            style={styles.slotInput}
+                                            value={kg.giobatdau}
+                                            onChangeText={(t) => updateSlot(idx, 'giobatdau', t)}
+                                            placeholder="07:00"
+                                            placeholderTextColor="#9AA0AC"
+                                        />
+                                    </View>
+                                    <View style={styles.slotCol}>
+                                        <Text style={styles.slotLabel}>Kết thúc</Text>
+                                        <TextInput
+                                            style={styles.slotInput}
+                                            value={kg.gioketthuc}
+                                            onChangeText={(t) => updateSlot(idx, 'gioketthuc', t)}
+                                            placeholder="08:00"
+                                            placeholderTextColor="#9AA0AC"
+                                        />
+                                    </View>
+                                    <TouchableOpacity style={styles.removeBtn} onPress={() => removeSlot(idx)}>
+                                        <Icon name="trash-2" size={18} color="#BA1A1A" />
+                                    </TouchableOpacity>
                                 </View>
+                                <Text style={styles.slotLabel}>Giá thuê (VND)</Text>
                                 <TextInput
-                                    style={styles.slotPriceInput}
+                                    style={styles.slotInput}
                                     value={kg.giathue}
                                     onChangeText={(t) => updateSlot(idx, 'giathue', t.replace(/[^0-9]/g, ''))}
-                                    placeholder="Giá (đ)"
+                                    placeholder="150000"
                                     placeholderTextColor="#9AA0AC"
                                     keyboardType="numeric"
                                 />
-                                <TouchableOpacity style={styles.slotRemove} onPress={() => removeSlot(idx)}>
-                                    <Icon name="x" size={18} color="#E75A5A" />
-                                </TouchableOpacity>
                             </View>
                         ))
                     )}
@@ -353,37 +362,37 @@ const styles = StyleSheet.create({
         borderRadius: 999,
     },
     addSlotText: { color: 'white', fontWeight: '700', fontSize: 12, fontFamily: 'Lexend' },
-    slotEmpty: { fontSize: 13, color: '#717783', fontFamily: 'Lexend' },
+    slotEmpty: { fontSize: 13, color: '#717783', fontFamily: 'Lexend', textAlign: 'center', marginVertical: 16 },
     slotHint: { fontSize: 12, color: '#94A3B8', fontFamily: 'Lexend', marginBottom: 12, fontStyle: 'italic' },
-    slotRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-    slotTimeCol: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1.2 },
+    slotCard: {
+        backgroundColor: 'white',
+        borderRadius: 16,
+        padding: 16,
+        marginBottom: 12,
+        gap: 8,
+        borderWidth: 1,
+        borderColor: '#E5E7EB',
+    },
+    slotRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+    slotCol: { flex: 1, gap: 4 },
+    slotLabel: { fontSize: 11, fontFamily: 'Lexend', fontWeight: '700', color: '#6B7280' },
     slotInput: {
-        flex: 1,
-        backgroundColor: 'white',
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: '#C1C6D4',
-        paddingHorizontal: 10,
-        height: 44,
-        fontSize: 14,
-        fontFamily: 'Lexend',
-        color: '#191C21',
-        textAlign: 'center',
-    },
-    slotSep: { color: '#717783', fontWeight: '700' },
-    slotPriceInput: {
-        flex: 1,
-        backgroundColor: 'white',
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: '#C1C6D4',
-        paddingHorizontal: 10,
+        backgroundColor: '#F4F4F5',
+        borderRadius: 12,
+        paddingHorizontal: 12,
         height: 44,
         fontSize: 14,
         fontFamily: 'Lexend',
         color: '#191C21',
     },
-    slotRemove: { width: 32, height: 32, justifyContent: 'center', alignItems: 'center' },
+    removeBtn: {
+        width: 44,
+        height: 44,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#FFE1E1',
+        borderRadius: 12,
+    },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
         paddingHorizontal: 16,

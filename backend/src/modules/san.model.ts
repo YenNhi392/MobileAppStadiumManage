@@ -100,7 +100,7 @@ export const findAll = async (filters: {
 }) => {
   let query = supabase
     .from("san")
-    .select("*, loaithethao(tenloaithethao)")
+    .select("*, loaithethao(tenloaithethao), khunggio(giathue)")
     .eq("is_delete", 0);
 
   if (filters.macs) query = query.eq("macs", filters.macs);
