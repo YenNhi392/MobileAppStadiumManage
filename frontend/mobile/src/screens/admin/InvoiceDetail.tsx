@@ -115,8 +115,21 @@ const InvoiceDetail: React.FC = () => {
   // Dùng data thật nếu có
   const ctSan = detail?.ct_thuesan?.[0];
   const ctDungCu = detail?.ct_thuedungcu ?? [];
-  const hasEquipment = ctDungCu.length > 0 || hasEquipmentProp;
+  const groupedEquipment = Object.values(
+    ctDungCu.reduce((acc: any, curr: any) => {
+      const name = curr.dungcu?.loaidungcu?.tenloaidc || 'Dụng cụ';
+      const price = Number(curr.dongiachothue ?? 0);
 
+      if (!acc[name]) {
+        acc[name] = { name: name, qty: 1, totalPrice: price };
+      } else {
+        acc[name].qty += 1;
+        acc[name].totalPrice += price;
+      }
+      return acc;
+    }, {})
+  );
+  const hasEquipment = groupedEquipment.length > 0 || hasEquipmentProp;
   const tongtienthuesan = Number(detail?.tongtienthuesan ?? 0);
   const tongtienthuedc = Number(detail?.tongtienthuedc ?? 0);
   const tongtienthechandc = Number(detail?.tongtienthechandc ?? 0);
@@ -217,18 +230,18 @@ const InvoiceDetail: React.FC = () => {
         </View>
 
         {/* Equipment Section */}
-        {hasEquipment && ctDungCu.length > 0 && (
+        {hasEquipment && groupedEquipment.length > 0 && (
           <>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionLabel}>{config.equipLabel}</Text>
             </View>
             <View style={styles.equipmentCard}>
-              {ctDungCu.map((dc: any, i: number) => (
+              {groupedEquipment.map((item: any, i: number) => (
                 <EquipmentItem
                   key={i}
-                  name={dc.dungcu?.loaidungcu?.tenloaidc || 'Dụng cụ'}
-                  qty={1}
-                  price={formatVND(Number(dc.dongiachothue ?? 0))}
+                  name={item.name}
+                  qty={item.qty}
+                  price={formatVND(item.totalPrice)}
                   icon="target"
                   iconColor="#794E6B"
                 />
@@ -251,7 +264,7 @@ const InvoiceDetail: React.FC = () => {
           )}
           {tongtienthechandc > 0 && (
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabelText}>Thế chân / Phát sinh</Text>
+              <Text style={styles.totalLabelText}>Phát sinh</Text>
               <Text style={styles.totalValueText}>{formatVND(tongtienthechandc)}</Text>
             </View>
           )}

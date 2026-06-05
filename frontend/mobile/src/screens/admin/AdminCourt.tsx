@@ -17,8 +17,11 @@ import {
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { adminSanService, SanRecord, SanThongKe } from '../../services/admin/san.service';
+import { getAuthSession } from '../../services/auth-session';
 
 const AreaCourt: React.FC = () => {
+    const session = getAuthSession();
+    const isStaff = session?.role === 'staff';
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<'all' | 'Hoạt động' | 'Bảo trì'>('all');
@@ -107,10 +110,12 @@ const AreaCourt: React.FC = () => {
                 {/* 5. Danh sách Title & Nút Thêm */}
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Danh sách</Text>
-                    <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('AddCourt')}>
-                        <Icon name="plus" size={14} color="white" />
-                        <Text style={styles.addBtnText}>THÊM</Text>
-                    </TouchableOpacity>
+                    {!isStaff && (
+                        <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('CourtAdd')}>
+                            <Icon name="plus" size={16} color="white" />
+                            <Text style={styles.addBtnText}>THÊM</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
 
                 {/* 6. Court List */}

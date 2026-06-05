@@ -21,6 +21,7 @@ import {
 } from '@react-navigation/native';
 import { adminDungCuService, DungCuRecord } from '../../services/admin/dungcu.service';
 import { AdminStackParamList } from '../../navigation/admin/AdminStack';
+import { getAuthSession } from '../../services/auth-session';
 
 const getStatusStyle = (status?: string) => {
   if (status === 'Sẵn sàng' || status === 'Có sẵn') return { color: '#4D9A53', bg: '#C6FFCA' };
@@ -34,6 +35,8 @@ const EquipmentDetail: React.FC = () => {
   const route = useRoute<RouteProp<AdminStackParamList, 'EquipmentDetail'>>();
   const { equipmentId } = route.params;
 
+  const session = getAuthSession();
+  const isStaff = session?.role === 'staff'
   const [data, setData] = useState<DungCuRecord | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -171,15 +174,20 @@ const EquipmentDetail: React.FC = () => {
 
           {/* 5. Nhóm nút hành động */}
           <View style={styles.buttonGroup}>
-            <TouchableOpacity
-              style={styles.editBtn}
-              onPress={() => navigation.navigate('EquipmentChange', { equipmentId: data.madc })}
-              activeOpacity={0.8}
-            >
-              <Icon name="edit-3" size={20} color="white" />
-              <Text style={styles.btnText}>SỬA THÔNG TIN</Text>
-            </TouchableOpacity>
+            
+            {/* CHỈ ADMIN MỚI THẤY NÚT SỬA */}
+            {!isStaff && (
+              <TouchableOpacity
+                style={styles.editBtn}
+                onPress={() => navigation.navigate('EquipmentChange', { equipmentId: data.madc })}
+                activeOpacity={0.8}
+              >
+                <Icon name="edit-3" size={20} color="white" />
+                <Text style={styles.btnText}>SỬA THÔNG TIN</Text>
+              </TouchableOpacity>
+            )}
 
+            {/* AI CŨNG CÓ THỂ CHUYỂN BẢO TRÌ */}
             <TouchableOpacity
               style={isBaoTri ? styles.maintenanceDoneBtn : styles.maintenanceBtn}
               onPress={handleToggleMaintenance}
@@ -191,14 +199,18 @@ const EquipmentDetail: React.FC = () => {
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.deleteBtn}
-              onPress={handleDelete}
-              activeOpacity={0.8}
-            >
-              <Icon name="trash-2" size={20} color="white" />
-              <Text style={styles.btnText}>XÓA DỤNG CỤ</Text>
-            </TouchableOpacity>
+            {/* CHỈ ADMIN MỚI THẤY NÚT XÓA */}
+            {!isStaff && (
+              <TouchableOpacity
+                style={styles.deleteBtn}
+                onPress={handleDelete}
+                activeOpacity={0.8}
+              >
+                <Icon name="trash-2" size={20} color="white" />
+                <Text style={styles.btnText}>XÓA DỤNG CỤ</Text>
+              </TouchableOpacity>
+            )}
+            
           </View>
         </ScrollView>
       )}
