@@ -17,7 +17,6 @@ import {
 import Icon from 'react-native-vector-icons/Feather';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/types';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { http } from '../../services/http';
 
 const { width, height } = Dimensions.get('window');
@@ -49,7 +48,6 @@ const BlurredOrb: React.FC<BlurredOrbProps> = ({ color, size, opacity = 0.5, sty
 };
 
 const ForgotPasswordScreen: React.FC = () => {
-  const insets = useSafeAreaInsets();
   const [formData, setFormData] = useState({
     phone: '',
     email: '',
@@ -66,7 +64,7 @@ const ForgotPasswordScreen: React.FC = () => {
 
   const orbSize = width * 0.8;
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
-  const headerTopPadding = Math.max(0, Math.max(insets.top, StatusBar.currentHeight ?? 0) + 18 - 70);
+  const headerTopPadding = Math.max(0, (StatusBar.currentHeight ?? 0) + 18 - 70);
   const goToLogin = () => {
     const parentNavigation = navigation.getParent<NavigationProp<RootStackParamList>>();
     if (parentNavigation) {
@@ -174,7 +172,7 @@ const ForgotPasswordScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
 
       <BlurredOrb color="#FEC7EA" size={orbSize} opacity={0.3} style={{ top: -80, left: -100 }} />
@@ -340,7 +338,7 @@ const ForgotPasswordScreen: React.FC = () => {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 };
 
