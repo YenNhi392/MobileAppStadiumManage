@@ -1,6 +1,5 @@
-<<<<<<< HEAD
+
 node_modules
-=======
 # Logs
 logs
 *.log
@@ -10,7 +9,7 @@ yarn-error.log*
 lerna-debug.log*
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
-report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+report.[0-9]*.[0-9]*.`[0-9]*.[0-9]*.json
 
 # Runtime data
 pids
@@ -140,4 +139,12 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
->>>>>>> 484bf288c1b84d6f9c9f2307014a4bcb725c0176
+
+# MCP server config (chứa cấu hình kết nối, không commit)
+.mcp.json
+
+# HTTPS certificates
+https/
+
+# Local HTTP service configuration (IP changes)
+frontend/mobile/src/services/http.ts

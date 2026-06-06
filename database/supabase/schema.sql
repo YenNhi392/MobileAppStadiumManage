@@ -1,1 +1,0 @@
--- Supabase / Postgres schema — bổ sung theo ERD
