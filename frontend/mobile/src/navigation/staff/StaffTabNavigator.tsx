@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Platform, Text, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 
-// Import 5 màn hình Staff của bạn
+// Import các màn hình nhân viên
 import StaffVenue from '../../screens/staff/StaffVenue';
 import StaffCourt from '../../screens/staff/StaffCourt';
 import StaffDailyActivity from '../../screens/staff/StaffDailyActivity';
@@ -80,7 +80,7 @@ const StaffTabNavigator = () => {
       <Tab.Screen 
         name="Profile" 
         component={StaffProfileScreen} 
-        options={{ tabBarLabel: 'Profile' }} 
+        options={{ tabBarLabel: 'Tài khoản' }} 
       />
     </Tab.Navigator>
   );

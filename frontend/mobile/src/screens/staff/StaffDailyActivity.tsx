@@ -1,2 +1,2 @@
-// Staff dùng lại màn Hoạt động trong ngày của admin
-export { default } from '../admin/AdminDailyActivity';
+// Nhân viên dùng lại màn Hoạt động trong ngày của quản lý
+export { default } from '../manager/ManagerDailyActivity';

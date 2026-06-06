@@ -1,5 +1,5 @@
 import { supabaseClient as supabase } from '../../config/supabase.js';
-import * as doanhthuModel from '../superadmin/doanhthu.model.js';
+import * as doanhthuModel from '../admin/doanhthu.model.js';
 import PDFDocument from 'pdfkit';
 import path from 'path';
 // Xóa import.meta vì dự án build CommonJS

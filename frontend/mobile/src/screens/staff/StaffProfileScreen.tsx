@@ -33,9 +33,9 @@ const StaffProfileScreen: React.FC = () => {
             source={{ uri: 'https://placehold.co/100x100' }}
             style={styles.avatar}
           />
-          <Text style={styles.StaffName}>Alex Staff</Text>
+          <Text style={styles.StaffName}>Nhân viên</Text>
           <View style={styles.badgeContainer}>
-            <Text style={styles.badgeText}>Staff  •  </Text>
+            <Text style={styles.badgeText}>Nhân viên  •  </Text>
             <Text style={styles.activeText}>ACTIVE</Text>
             <View style={styles.activeDot} />
           </View>

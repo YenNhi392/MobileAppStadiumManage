@@ -82,7 +82,7 @@ export function CustomerBookingConfirmScreen() {
 
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
         
-        {/* Customer Information Section */}
+        {/* Thông tin khách hàng */}
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Thông tin khách hàng</Text>
           

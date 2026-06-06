@@ -35,7 +35,7 @@ export function StaffBookingConfirmScreen() {
 
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
         
-        {/* Staff Information Section */}
+        {/* Thông tin nhân viên */}
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Thông tin khách hàng</Text>
           

@@ -1,10 +1,9 @@
 import { http } from '../http'
-import { getAuthSession } from '../auth-session'
 
 export interface DungCuRecord {
   madc: string
   dongiachothue: number
-  sotienthechan?: number
+  soluong?: number
   trangthai: string
   hinhanh: string | null
   maloaidc: string
@@ -19,16 +18,12 @@ export interface DungCuRecord {
   }
 }
 
-function getMacs() {
-  return getAuthSession().macs ?? ''
-}
-
-export const adminDungCuService = {
-  /** Lấy danh sách dụng cụ theo cơ sở admin */
-  async getAll(): Promise<DungCuRecord[]> {
+export const dungcuService = {
+  /** Lấy danh sách dụng cụ, hỗ trợ filter theo macs */
+  async getAll(macs?: string): Promise<DungCuRecord[]> {
     const response = await http.get<{ message: string; data: DungCuRecord[] }>(
       '/admin/dungcu',
-      { params: { macs: getMacs() } },
+      { params: macs ? { macs } : undefined },
     )
     return response.data.data ?? []
   },
@@ -45,18 +40,19 @@ export const adminDungCuService = {
     }
   },
 
-  /** Thêm dụng cụ mới */
+  /** Thêm dụng cụ mới (truyền tenloaidc để backend tự tạo loại theo tên) */
   async create(payload: {
     madc?: string
     maloaidc?: string
     tenloaidc?: string
     tenloaithethao?: string
+    macs: string
     dongiachothue?: number
     trangthai?: string
     hinhanh?: string
   }): Promise<boolean> {
     try {
-      await http.post('/admin/dungcu', { ...payload, macs: getMacs() })
+      await http.post('/admin/dungcu', payload)
       return true
     } catch {
       return false

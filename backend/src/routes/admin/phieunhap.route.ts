@@ -9,6 +9,7 @@ router.use(requireAuth);
 router.get('/', phieuNhapController.getDanhSach);
 router.get('/:id', phieuNhapController.getChiTiet);
 router.post('/', phieuNhapController.themPhieuNhap);
+router.put('/:id', phieuNhapController.capNhatPhieuNhap);
 router.delete('/:id', phieuNhapController.xoaPhieuNhap);
 
 export default router;

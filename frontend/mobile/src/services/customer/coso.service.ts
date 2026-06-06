@@ -35,7 +35,7 @@ export const coSoService = {
     district?: string;
   }): Promise<CoSoItem[]> => {
     try {
-      const response = await http.post('/superadmin/coso/search-availability', params);
+      const response = await http.post('/admin/coso/search-availability', params);
       return response.data.data; // API trả về danh sách cơ sở đã được lọc ở DB
     } catch (error) {
       console.error('Lỗi khi tìm kiếm sân trống:', error);

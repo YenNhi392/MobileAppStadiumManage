@@ -1,5 +1,4 @@
 import { http } from '../http'
-import { getAuthSession } from '../auth-session'
 
 export interface ChiTietPhieuNhapInput {
   maloaidc: string
@@ -38,24 +37,22 @@ export interface PhieuNhapDetail extends PhieuNhapHeader {
 }
 
 export interface CreatePhieuNhapPayload {
+  macs: string
   ngaynhap?: string
   chitiet: ChiTietPhieuNhapInput[]
 }
 
-function getMacs() {
-  return getAuthSession().macs ?? ''
-}
-
-/**
- * Phiếu nhập của admin — luôn gắn với cơ sở của tài khoản (macs từ session),
- * không cho chọn cơ sở.
- */
-export const adminPhieuNhapService = {
-  async getAll(filters?: { fromDate?: string; toDate?: string }): Promise<PhieuNhapHeader[]> {
+export const phieuNhapService = {
+  async getAll(filters?: {
+    macs?: string
+    fromDate?: string
+    toDate?: string
+  }): Promise<PhieuNhapHeader[]> {
     try {
-      const res = await http.get<{ data: PhieuNhapHeader[] }>('/admin/phieunhap', {
-        params: { ...filters, macs: getMacs() },
-      })
+      const res = await http.get<{ data: PhieuNhapHeader[] }>(
+        '/admin/phieunhap',
+        { params: filters },
+      )
       return res.data.data ?? []
     } catch {
       return []
@@ -77,10 +74,10 @@ export const adminPhieuNhapService = {
     payload: CreatePhieuNhapPayload,
   ): Promise<{ data: PhieuNhapDetail | null; error?: string }> {
     try {
-      const res = await http.post<{ data: PhieuNhapDetail }>('/admin/phieunhap', {
-        ...payload,
-        macs: getMacs(),
-      })
+      const res = await http.post<{ data: PhieuNhapDetail }>(
+        '/admin/phieunhap',
+        payload,
+      )
       return { data: res.data.data ?? null }
     } catch (err: any) {
       return {

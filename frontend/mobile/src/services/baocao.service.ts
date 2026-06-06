@@ -30,8 +30,8 @@ function getMacs() {
 }
 
 /**
- * Service báo cáo doanh thu dùng chung cho admin và superadmin.
- * @param apiPrefix - '/admin/doanhthu' hoặc '/superadmin/doanhthu'
+ * Service báo cáo doanh thu dùng chung cho quản lý và admin.
+ * @param apiPrefix - '/manager/doanhthu' hoặc '/admin/doanhthu'
  */
 function createBaoCaoService(apiPrefix: string) {
   return {
@@ -83,7 +83,7 @@ function createBaoCaoService(apiPrefix: string) {
 }
 
 // Service cho Admin/Staff (dùng macs của chính mình)
-export const adminBaoCaoService = createBaoCaoService('/admin/doanhthu')
+export const managerBaoCaoService = createBaoCaoService('/manager/doanhthu')
 
-// Service cho SuperAdmin (có thể chọn cơ sở)
-export const superadminBaoCaoService = createBaoCaoService('/superadmin/doanhthu')
+// Service cho Admin (có thể chọn cơ sở)
+export const adminBaoCaoService = createBaoCaoService('/admin/doanhthu')

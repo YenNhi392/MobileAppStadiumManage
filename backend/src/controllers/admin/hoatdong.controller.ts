@@ -1,12 +1,8 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../../common/asynchandler.js';
 import { HttpError } from '../../common/httperror.js';
-import * as hoatdongModel from '../../modules/superadmin/hoatdong.model.js';
-
-/**
- * Admin hoạt động controller – Tái sử dụng model superadmin.
- * Admin sẽ truyền macs (cơ sở của mình) qua query params.
- */
+import * as hoatdongModel from '../../modules/admin/hoatdong.model.js';
+import * as paymentModel from '../../modules/payment/payment.model.js';
 
 const fmtGio = (g?: string) => (g ? String(g).slice(0, 5) : '');
 
@@ -43,39 +39,22 @@ export const getHoatDong = asyncHandler(async (req: Request, res: Response) => {
   res.json({ message: 'OK', data: items, tongKhach: items.length });
 });
 
-/** GET /admin/hoatdong/:id  – chi tiết phiếu thuê (khách hàng, dụng cụ, ảnh CCCD) */
-export const getChiTietPhieuThue = asyncHandler(
-  async (req: Request, res: Response) => {
-    const id = req.params.id as string;
-    if (!id) throw new HttpError(400, 'Thiếu mã phiếu thuê.');
-    const { data, error } = await hoatdongModel.getChiTietPhieuThue(id);
-    if (error) throw error;
-    if (!data) throw new HttpError(404, 'Không tìm thấy phiếu thuê.');
-    res.json({ message: 'OK', data });
-  },
-);
-
-/** POST /admin/hoatdong/:id/cho-thue-dungcu  body: { anhcccdmattruoc?, anhcccdmatsau? } */
+/** POST /admin/hoatdong/:id/cho-thue-dungcu */
 export const choThueDungCu = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id as string;
   if (!id) throw new HttpError(400, 'Thiếu mã phiếu thuê.');
-  const { anhcccdmattruoc, anhcccdmatsau } = req.body ?? {};
-  const { error } = await hoatdongModel.xacNhanChoThueDungCu(id, {
-    anhcccdmattruoc,
-    anhcccdmatsau,
-  });
+  const { error } = await hoatdongModel.xacNhanChoThueDungCu(id);
   if (error) throw error;
   res.json({ message: 'Đã xác nhận cho thuê dụng cụ.' });
 });
 
-/** POST /admin/hoatdong/:id/tra-dungcu  body: { items: TraDungCuItem[] } */
+/** POST /admin/hoatdong/:id/tra-dungcu */
 export const traDungCu = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id as string;
   if (!id) throw new HttpError(400, 'Thiếu mã phiếu thuê.');
-  const items = Array.isArray(req.body?.items) ? req.body.items : [];
-  const { error, data } = await hoatdongModel.xacNhanTraDungCu(id, items);
+  const { error } = await hoatdongModel.xacNhanTraDungCu(id);
   if (error) throw error;
-  res.json({ message: 'Đã xác nhận trả dụng cụ.', data });
+  res.json({ message: 'Đã xác nhận trả dụng cụ.' });
 });
 
 /** POST /admin/hoatdong/:id/thanh-toan-phat-sinh  body: { soTien } */
@@ -87,5 +66,38 @@ export const thanhToanPhatSinh = asyncHandler(
     const { error, data } = await hoatdongModel.thanhToanPhatSinh(id, soTien);
     if (error) throw error;
     res.json({ message: 'Đã thanh toán phát sinh.', data });
+  },
+);
+
+/** POST /admin/hoatdong/:id/thanh-toan-phat-sinh/payment  body: { soTien } */
+export const taoThanhToanPhatSinh = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = req.params.id as string;
+    if (!id) throw new HttpError(400, 'Thiếu mã phiếu thuê.');
+    const soTien = Number(req.body?.soTien ?? 0);
+    const data = await paymentModel.createExtraFeePaymentForBooking(id, soTien);
+    res.status(201).json(data);
+  },
+);
+
+/** GET /admin/hoatdong/:id/thanh-toan-phat-sinh/payment-status?force=true */
+export const getTrangThaiThanhToanPhatSinh = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = req.params.id as string;
+    if (!id) throw new HttpError(400, 'Thiếu mã phiếu thuê.');
+    const forceSync = String(req.query.force ?? '').toLowerCase() === 'true';
+    const data = await paymentModel.getExtraFeePaymentStatusForBooking(id, { forceSync });
+    res.json(data);
+  },
+);
+
+/** POST /admin/hoatdong/:id/thanh-toan-phat-sinh/payment/recreate  body: { soTien } */
+export const taoLaiThanhToanPhatSinh = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = req.params.id as string;
+    if (!id) throw new HttpError(400, 'Thiếu mã phiếu thuê.');
+    const soTien = Number(req.body?.soTien ?? 0);
+    const data = await paymentModel.recreateExtraFeePaymentForBooking(id, soTien);
+    res.json(data);
   },
 );

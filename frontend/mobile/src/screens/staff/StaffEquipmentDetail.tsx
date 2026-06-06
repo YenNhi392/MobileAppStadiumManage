@@ -1,2 +1,2 @@
-// Staff dùng lại màn Chi tiết dụng cụ của admin
-export { default } from '../admin/EquipmentDetail';
+// Nhân viên dùng lại màn Chi tiết dụng cụ của quản lý
+export { default } from '../manager/EquipmentDetail';

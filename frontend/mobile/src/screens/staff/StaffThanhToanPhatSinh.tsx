@@ -1,2 +1,2 @@
-// Staff dùng lại màn Thanh toán phát sinh của admin
-export { default } from '../admin/ThanhToanPhatSinh';
+// Nhân viên dùng lại màn Thanh toán phát sinh của quản lý
+export { default } from '../manager/ThanhToanPhatSinh';

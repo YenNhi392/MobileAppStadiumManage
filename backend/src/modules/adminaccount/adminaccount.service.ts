@@ -3,8 +3,9 @@ import { supabaseClient } from "../../config/supabase.js";
 import { createHash } from "crypto";
 
 const TABLE_NAME = "taikhoan";
-const ADMIN_ROLE = "Admin";
-const SUPER_ADMIN_ROLE = "SuperAdmin";
+const ADMIN_ROLE = "admin";
+const STAFF_ROLE = "staff";
+const SUPER_ADMIN_ROLE = "superadmin";
 
 function normalizeRole(value?: string | null) {
   return (value ?? "").trim().toLowerCase();
@@ -14,7 +15,8 @@ function hashPasswordSha256(rawPassword: string) {
   return createHash("sha256").update(rawPassword).digest("hex");
 }
 
-async function generateAdminId(prefix = "AC") {
+async function generateAccountId(role: ManagedAccountRole) {
+  const prefix = normalizeRole(role) === STAFF_ROLE ? "ST" : "AC";
   const { data, error } = await supabaseClient
     .from(TABLE_NAME)
     .select("userid, role");
@@ -25,9 +27,15 @@ async function generateAdminId(prefix = "AC") {
 
   const nextNumber =
     (data ?? []).filter(
-      (item) => normalizeRole(item.role) === normalizeRole(ADMIN_ROLE),
+      (item) => normalizeRole(item.role) === normalizeRole(role),
     ).length + 1;
   return `${prefix}${String(nextNumber).padStart(4, "0")}`;
+}
+
+function normalizeManagedRole(value?: string | null): ManagedAccountRole {
+  const role = normalizeRole(value);
+  if (role === STAFF_ROLE) return STAFF_ROLE;
+  return ADMIN_ROLE;
 }
 
 export interface CreateAdminInput {
@@ -37,6 +45,7 @@ export interface CreateAdminInput {
   hovaten: string;
   sdt: string;
   macs: string;
+  role?: ManagedAccountRole;
   hinhanh?: string;
 }
 
@@ -47,7 +56,7 @@ export interface UpdateAdminInput {
   hinhanh?: string;
 }
 
-type ManagedAccountRole = typeof ADMIN_ROLE | typeof SUPER_ADMIN_ROLE;
+type ManagedAccountRole = typeof ADMIN_ROLE | typeof STAFF_ROLE;
 
 async function assertIsSuperAdmin(actorUserId: string) {
   const { data, error } = await supabaseClient
@@ -63,7 +72,7 @@ async function assertIsSuperAdmin(actorUserId: string) {
     throw new HttpError(403, "Account has been deactivated");
   }
   if (normalizeRole(data.role) !== normalizeRole(SUPER_ADMIN_ROLE)) {
-    throw new HttpError(403, "SuperAdmin role required");
+    throw new HttpError(403, "Yêu cầu quyền Admin");
   }
 }
 
@@ -73,7 +82,8 @@ export async function createAdminAccount(
 ) {
   await assertIsSuperAdmin(actorUserId);
 
-  const userId = await generateAdminId();
+  const role = normalizeManagedRole(input.role);
+  const userId = await generateAccountId(role);
 
   const { data, error } = await supabaseClient
     .from(TABLE_NAME)
@@ -84,7 +94,7 @@ export async function createAdminAccount(
       email: input.email ?? null,
       sdt: input.sdt,
       passwordhash: hashPasswordSha256(input.password),
-      role: ADMIN_ROLE,
+      role,
       macs: input.macs,
       hinhanh: input.hinhanh ?? null,
     })
@@ -92,7 +102,7 @@ export async function createAdminAccount(
     .single();
 
   if (error || !data) {
-    throw new HttpError(400, error?.message ?? "Cannot create admin profile");
+    throw new HttpError(400, error?.message ?? "Cannot create account profile");
   }
 
   return data;
@@ -125,6 +135,7 @@ export async function searchAdminAccounts(
     const normalizedRole = normalizeRole(item.role);
     return (
       normalizedRole === normalizeRole(ADMIN_ROLE) ||
+      normalizedRole === normalizeRole(STAFF_ROLE) ||
       normalizedRole === normalizeRole(SUPER_ADMIN_ROLE)
     );
   });
@@ -143,6 +154,9 @@ export async function getAdminManagementOverview(
       ).length,
       adminCount: items.filter(
         (item) => normalizeRole(item.role) === normalizeRole(ADMIN_ROLE),
+      ).length,
+      staffCount: items.filter(
+        (item) => normalizeRole(item.role) === normalizeRole(STAFF_ROLE),
       ).length,
     },
     items,
@@ -164,6 +178,7 @@ export async function getAdminAccountById(actorUserId: string, userId: string) {
   const normalizedRole = normalizeRole(data.role);
   if (
     normalizedRole !== normalizeRole(ADMIN_ROLE) &&
+    normalizedRole !== normalizeRole(STAFF_ROLE) &&
     normalizedRole !== normalizeRole(SUPER_ADMIN_ROLE)
   ) {
     throw new HttpError(404, "Admin account not found");
@@ -202,8 +217,12 @@ export async function updateAdminAccount(
   if (error || !data) {
     throw new HttpError(400, error?.message ?? "Cannot update admin account");
   }
-  if (normalizeRole(data.role) !== normalizeRole(ADMIN_ROLE)) {
-    throw new HttpError(400, "Cannot update admin account");
+  const updatedRole = normalizeRole(data.role);
+  if (
+    updatedRole !== normalizeRole(ADMIN_ROLE) &&
+    updatedRole !== normalizeRole(STAFF_ROLE)
+  ) {
+    throw new HttpError(400, "Cannot update account");
   }
   return data;
 }

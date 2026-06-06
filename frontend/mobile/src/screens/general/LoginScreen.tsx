@@ -21,6 +21,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { http } from '../../services/http';
 import { setAuthSession } from '../../services/auth-session';
+import { getRoleDisplayName } from '../../utils/roleLabels';
 
 const { width, height } = Dimensions.get('window');
 interface BlurredOrbProps {
@@ -97,11 +98,11 @@ const LoginScreen: React.FC = () => {
       const hinhanh = String(response?.data?.profile?.hinhanh ?? '');
       setAuthSession({ userId, role, macs, hovaten, hinhanh });
       if (role === 'superadmin') {
-        navigation.navigate('MainApp');
+        navigation.navigate('AdminRoot');
         return;
       }
       if (role === 'admin') {
-        navigation.navigate('AdminProfile');
+        navigation.navigate('ManagerRoot');
         return;
       }
       if (role === 'staff') {
@@ -113,7 +114,7 @@ const LoginScreen: React.FC = () => {
         return;
       }
 
-      Alert.alert('Đăng nhập thất bại', 'Role tài khoản không hợp lệ.');
+      Alert.alert('Đăng nhập thất bại', 'Vai trò tài khoản không hợp lệ.');
     } catch (error: any) {
       const message =
         error?.response?.data?.error ?? error?.message ?? 'Không thể đăng nhập. Vui lòng thử lại.';
@@ -201,7 +202,7 @@ const LoginScreen: React.FC = () => {
                     activeOpacity={0.8}
                     onPress={() => handleQuickLogin(role)}
                     disabled={isSubmitting}>
-                    <Text style={styles.quickLoginButtonText}>{role}</Text>
+                    <Text style={styles.quickLoginButtonText}>{getRoleDisplayName(role)}</Text>
                   </TouchableOpacity>
                 ))}
               </View>

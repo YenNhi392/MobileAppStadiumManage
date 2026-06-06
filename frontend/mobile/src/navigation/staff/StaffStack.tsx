@@ -22,10 +22,10 @@ import { StaffTransactionSuccessScreen } from '../../screens/staff/StaffTransact
 import { StaffWaitingConfirmBookingDetailScreen } from '../../screens/staff/StaffWaitingConfirmBookingDetailScreen';
 import StaffInvoiceList from '../../screens/staff/StaffInvoiceList';
 import StaffDailyActivity from '../../screens/staff/StaffDailyActivity';
-// Màn quản lý dùng chung với admin (API tự scope theo cơ sở của tài khoản)
-import CourtAdd from '../../screens/admin/CourtAdd';
-import CourtChange from '../../screens/admin/CourtChange';
-import EquipmentChange from '../../screens/admin/EquipmentChange';
+// Màn quản lý dùng chung với nhân viên (API tự scope theo cơ sở của tài khoản)
+import CourtAdd from '../../screens/manager/CourtAdd';
+import CourtChange from '../../screens/manager/CourtChange';
+import EquipmentChange from '../../screens/manager/EquipmentChange';
 import ReportPreviewScreen from '../../screens/common/ReportPreviewScreen';
 
 /**
@@ -56,7 +56,7 @@ export type StaffStackParamList = {
   StaffTransactionSuccess: undefined;
   StaffWaitingConfirmBookingDetail: { bookingId?: string } | undefined;
   StaffDailyActivity: undefined;
-  ReportPreview: { macs: string; thang: number; nam: number; apiType: 'admin' | 'superadmin' };
+  ReportPreview: { macs: string; thang: number; nam: number; apiType: 'admin' | 'manager' };
 };
 
 const Stack = createNativeStackNavigator<StaffStackParamList>();

@@ -1,2 +1,2 @@
-// Staff dùng lại màn Chi tiết hóa đơn của admin
-export { default } from '../admin/InvoiceDetail';
+// Nhân viên dùng lại màn Chi tiết hóa đơn của quản lý
+export { default } from '../manager/InvoiceDetail';

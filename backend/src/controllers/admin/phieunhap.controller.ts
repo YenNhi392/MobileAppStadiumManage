@@ -1,24 +1,13 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../../common/asynchandler.js';
 import { HttpError } from '../../common/httperror.js';
-import * as phieuNhapModel from '../../modules/superadmin/phieunhap.model.js';
-
-/**
- * Admin phiếu nhập controller – Tái sử dụng model superadmin,
- * nhưng admin luôn gắn với cơ sở của chính mình (macs gửi qua query/body).
- */
+import * as phieuNhapModel from '../../modules/admin/phieunhap.model.js';
 
 /** GET /admin/phieunhap?macs=&fromDate=&toDate= */
 export const getDanhSach = asyncHandler(async (req: Request, res: Response) => {
   const macs = req.query.macs as string | undefined;
   const fromDate = req.query.fromDate as string | undefined;
   const toDate = req.query.toDate as string | undefined;
-
-  if (!macs) {
-    // Admin phải gắn với 1 cơ sở -> không có macs thì trả mảng rỗng
-    res.json({ message: 'OK', data: [] });
-    return;
-  }
 
   const { data, error } = await phieuNhapModel.getAllPhieuNhap({ macs, fromDate, toDate });
   if (error) throw error;
@@ -37,7 +26,7 @@ export const getChiTiet = asyncHandler(async (req: Request, res: Response) => {
   res.json({ message: 'OK', data });
 });
 
-/** POST /admin/phieunhap  body: { macs, ngaynhap?, chitiet[] } */
+/** POST /admin/phieunhap */
 export const themPhieuNhap = asyncHandler(async (req: Request, res: Response) => {
   const { macs, ngaynhap, chitiet } = req.body;
 
@@ -47,9 +36,21 @@ export const themPhieuNhap = asyncHandler(async (req: Request, res: Response) =>
   }
 
   const { data, error } = await phieuNhapModel.themPhieuNhap({ macs, ngaynhap, chitiet });
-  if (error) throw new HttpError(400, (error as Error).message);
+  if (error) throw error;
 
   res.status(201).json({ message: 'Thêm phiếu nhập thành công.', data });
+});
+
+/** PUT /admin/phieunhap/:id — chỉ sửa được ngaynhap (header) */
+export const capNhatPhieuNhap = asyncHandler(async (req: Request, res: Response) => {
+  const id = req.params.id as string;
+  if (!id) throw new HttpError(400, 'Thiếu mã phiếu nhập.');
+
+  const { ngaynhap } = req.body;
+  const { data, error } = await phieuNhapModel.capNhatPhieuNhap(id, { ngaynhap });
+  if (error) throw new HttpError(400, (error as Error).message);
+
+  res.json({ message: 'Cập nhật phiếu nhập thành công.', data });
 });
 
 /** DELETE /admin/phieunhap/:id */
