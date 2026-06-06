@@ -1,13 +1,7 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../../common/asynchandler.js';
 import { HttpError } from '../../common/httperror.js';
-import * as dungcuModel from '../../modules/superadmin/dungcu.model.js';
-
-/**
- * Admin dụng cụ controller – Tái sử dụng model superadmin,
- * nhưng admin sẽ tự động filter theo macs của chính mình
- * (frontend gửi macs qua query/body).
- */
+import * as dungcuModel from '../../modules/admin/dungcu.model.js';
 
 /** GET /admin/dungcu?macs=CS001 */
 export const getDanhSach = asyncHandler(async (req: Request, res: Response) => {
@@ -18,8 +12,9 @@ export const getDanhSach = asyncHandler(async (req: Request, res: Response) => {
     if (error) throw error;
     res.json({ message: 'OK', data: data ?? [] });
   } else {
-    // Admin không có macs -> trả mảng rỗng (admin phải gắn với 1 cơ sở)
-    res.json({ message: 'OK', data: [] });
+    const { data, error } = await dungcuModel.getAllDungCu();
+    if (error) throw error;
+    res.json({ message: 'OK', data: data ?? [] });
   }
 });
 

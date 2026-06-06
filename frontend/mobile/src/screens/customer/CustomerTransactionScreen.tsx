@@ -41,7 +41,7 @@ export function CustomerTransactionScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
   const isFocused = useIsFocused()
-  const { booking, setOrderId, setPayment } = useBooking()
+  const { booking, setBooking, setOrderId, setPayment } = useBooking()
 
   const [isInitializing, setIsInitializing] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -128,8 +128,20 @@ export function CustomerTransactionScreen() {
       })),
     })
 
+    const createdDiscountAmount = Number(created.tonggiamgia ?? 0)
     setOrderId(created.paymentRef || created.maphieuthue)
     setPayment(created.payment)
+    setBooking(prev => ({
+      ...prev,
+      orderId: created.paymentRef || created.maphieuthue,
+      payment: created.payment,
+      courtTotal: Number(created.tongtienthuesan ?? prev.courtTotal) + createdDiscountAmount,
+      equipmentTotal: Number(created.tongtienthuedc ?? prev.equipmentTotal),
+      grandTotal: Number(created.tongtienphieuthue ?? created.payment?.amount ?? prev.grandTotal),
+      discountAmount: createdDiscountAmount,
+      discountRate: Number(created.tilegiamgia ?? 0),
+      discountRankName: created.tenhangkhachhang ?? '',
+    }))
     setBookingStatus(created.trangthai)
   }
 
@@ -204,6 +216,11 @@ export function CustomerTransactionScreen() {
   }
 
   const paymentExpired = !!booking.payment && !ACTIVE_PAYMENT_STATUSES.includes(booking.payment.status)
+  const discountAmount = Number(booking.discountAmount ?? 0)
+  const payableAmount = Number(booking.payment?.amount ?? booking.grandTotal ?? 0)
+  const discountLabel = booking.discountRankName
+    ? `Chiết khấu ${booking.discountRankName}${booking.discountRate ? ` (${booking.discountRate}%)` : ''}`
+    : `Chiết khấu hạng${booking.discountRate ? ` (${booking.discountRate}%)` : ''}`
 
   return (
     <View style={[styles.mainContainer, { paddingTop: insets.top }]}>
@@ -255,9 +272,15 @@ export function CustomerTransactionScreen() {
             <Text style={styles.infoLabel}>Dụng cụ</Text>
             <Text style={styles.infoValueBold}>{formatPrice(booking.equipmentTotal)}</Text>
           </View>
+          {discountAmount > 0 && (
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>{discountLabel}</Text>
+              <Text style={styles.discountValue}>-{formatPrice(discountAmount)}</Text>
+            </View>
+          )}
           <View style={[styles.infoRow, { marginTop: 12 }]}>
             <Text style={styles.totalLabel}>Cần thanh toán</Text>
-            <Text style={styles.totalValue}>{formatPrice(booking.grandTotal)}</Text>
+            <Text style={styles.totalValue}>{formatPrice(payableAmount)}</Text>
           </View>
         </View>
 
@@ -455,6 +478,12 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     color: '#59A2FF',
+    fontFamily: 'Lexend',
+  },
+  discountValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#117500',
     fontFamily: 'Lexend',
   },
   paymentHeaderRow: {

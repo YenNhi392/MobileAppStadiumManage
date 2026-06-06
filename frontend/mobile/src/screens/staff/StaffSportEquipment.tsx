@@ -1,2 +1,2 @@
-// Staff dùng lại màn Quản lý dụng cụ của admin
-export { default } from '../admin/AdminSportEquipment';
+// Nhân viên dùng lại màn Quản lý dụng cụ của quản lý
+export { default } from '../manager/ManagerSportEquipment';

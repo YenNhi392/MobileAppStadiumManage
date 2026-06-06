@@ -1,38 +1,45 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState } from 'react'
 import {
+  Platform,
+  StatusBar,
   ActivityIndicator,
   Alert,
   FlatList,
-  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-} from 'react-native';
-import Icon from 'react-native-vector-icons/Feather';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { adminPhieuNhapService, PhieuNhapHeader } from '../../services/admin/phieunhap.service';
+} from 'react-native'
+import Icon from 'react-native-vector-icons/Feather'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AdminHeader } from '../../components/AdminHeader'
+import {
+  phieuNhapService,
+  PhieuNhapHeader,
+} from '../../services/admin/phieunhap.service'
 
 const formatCurrency = (n: number | null | undefined) =>
-  `${Number(n ?? 0).toLocaleString('vi-VN')} ₫`;
+  `${Number(n ?? 0).toLocaleString('vi-VN')} ₫`
 
 const ImportSlipList: React.FC = () => {
-  const navigation = useNavigation<any>();
-  const [list, setList] = useState<PhieuNhapHeader[]>([]);
-  const [loading, setLoading] = useState(true);
+  const navigation = useNavigation<any>()
+  const insets = useSafeAreaInsets()
+  const [list, setList] = useState<PhieuNhapHeader[]>([])
+  const [loading, setLoading] = useState(true)
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
-    const data = await adminPhieuNhapService.getAll();
-    setList(data);
-    setLoading(false);
-  }, []);
+    setLoading(true)
+    const data = await phieuNhapService.getAll()
+    setList(data)
+    setLoading(false)
+  }, [])
 
   useFocusEffect(
     useCallback(() => {
-      fetchData();
+      fetchData()
     }, [fetchData]),
-  );
+  )
 
   const handleDelete = (item: PhieuNhapHeader) => {
     Alert.alert('Xác nhận xóa', `Xóa phiếu nhập ${item.maphieunhap}?`, [
@@ -41,84 +48,77 @@ const ImportSlipList: React.FC = () => {
         text: 'Xóa',
         style: 'destructive',
         onPress: async () => {
-          const { ok, error } = await adminPhieuNhapService.remove(item.maphieunhap);
-          if (ok) fetchData();
-          else Alert.alert('Lỗi', error ?? 'Không thể xóa.');
+          const { ok, error } = await phieuNhapService.remove(item.maphieunhap)
+          if (ok) fetchData()
+          else Alert.alert('Lỗi', error ?? 'Không thể xóa.')
         },
       },
-    ]);
-  };
+    ])
+  }
 
   const renderItem = ({ item }: { item: PhieuNhapHeader }) => (
     <TouchableOpacity
       style={styles.card}
-      onPress={() => navigation.navigate('ImportSlipDetail', { maphieunhap: item.maphieunhap })}
-      activeOpacity={0.8}
-    >
+      onPress={() =>
+        navigation.navigate('ImportSlipDetail', { maphieunhap: item.maphieunhap })
+      }
+      activeOpacity={0.8}>
       <View style={styles.cardHeader}>
         <Text style={styles.code}>{item.maphieunhap}</Text>
-        <TouchableOpacity onPress={() => handleDelete(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity onPress={() => handleDelete(item)}>
           <Icon name="trash-2" size={18} color="#E75A5A" />
         </TouchableOpacity>
       </View>
-      <Text style={styles.cosoText}>{item.coso?.tencs ?? item.macs ?? '—'}</Text>
+      <Text style={styles.cosoText}>
+        {item.coso?.tencs ?? item.macs ?? '—'}
+      </Text>
       <View style={styles.row}>
         <Text style={styles.muted}>Ngày: {item.ngaynhap ?? '—'}</Text>
         <Text style={styles.amount}>{formatCurrency(item.tongtiennhap)}</Text>
       </View>
     </TouchableOpacity>
-  );
+  )
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={{ width: 40 }} />
-        <Text style={styles.headerTitle}>QUẢN LÝ PHIẾU NHẬP</Text>
-        <TouchableOpacity
-          style={styles.headerBtn}
-          onPress={() => navigation.navigate('ImportSlipAdd')}
-        >
-          <Icon name="plus" size={24} color="white" />
-        </TouchableOpacity>
-      </View>
+      <AdminHeader
+        title="Phiếu nhập hàng"
+        right={
+          <TouchableOpacity onPress={() => navigation.navigate('ImportSlipAdd')}>
+            <Icon name="plus" size={22} color="white" />
+          </TouchableOpacity>
+        }
+      />
 
+      
       {loading ? (
         <ActivityIndicator style={{ marginTop: 32 }} color="#59A2FF" />
       ) : (
         <FlatList
           data={list}
-          keyExtractor={(item) => item.maphieunhap}
+          keyExtractor={item => item.maphieunhap}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
-          ListEmptyComponent={<Text style={styles.empty}>Chưa có phiếu nhập nào.</Text>}
+          ListEmptyComponent={
+            <Text style={styles.empty}>Chưa có phiếu nhập nào.</Text>
+          }
         />
       )}
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F9F9FC' },
   header: {
-    height: 64,
+    height: 56,
     backgroundColor: '#59A2FF',
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    ...Platform.select({
-      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
-      android: { elevation: 3 },
-    }),
   },
-  headerTitle: {
-    color: 'white',
-    fontSize: 20,
-    fontFamily: 'Plus Jakarta Sans',
-    fontWeight: '800',
-  },
-  headerBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
+  headerTitle: { color: 'white', fontSize: 18, fontWeight: '700' },
   listContent: { padding: 16, gap: 12 },
   card: {
     backgroundColor: 'white',
@@ -144,6 +144,6 @@ const styles = StyleSheet.create({
   muted: { color: '#717783', fontSize: 13 },
   amount: { color: '#008BFF', fontWeight: '700', fontSize: 15 },
   empty: { textAlign: 'center', marginTop: 40, color: '#717783' },
-});
+})
 
-export default ImportSlipList;
+export default ImportSlipList

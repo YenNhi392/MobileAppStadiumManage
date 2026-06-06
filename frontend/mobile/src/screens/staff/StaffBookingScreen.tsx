@@ -19,7 +19,7 @@ import { SanHienThi } from '../../types/customer';
 export function StaffBookingScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const { setDate, setSlots, setField, setCustomer } = useBooking();
+  const { setDate, setSlots, setField, setCustomer, setEquipment } = useBooking();
 
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   // Store selected slots as { courtId: [time1, time2] }
@@ -131,7 +131,7 @@ export function StaffBookingScreen() {
         style={styles.container}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Customer Info Section */}
+        {/* Thông tin khách hàng */}
         <View style={styles.customerInfoSection}>
           <Text style={styles.customerInfoTitle}>THÔNG TIN KHÁCH HÀNG</Text>
 
@@ -399,6 +399,7 @@ export function StaffBookingScreen() {
             setCustomer(inputName.trim(), inputPhone.trim());
             setDate(isoDate);
             setSlots(bookingSlots as any);
+            setEquipment([]);
             navigation.navigate('StaffBookingConfirm' as never);
           }}
         >

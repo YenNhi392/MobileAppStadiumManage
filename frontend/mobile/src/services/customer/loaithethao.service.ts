@@ -8,7 +8,7 @@ export interface LoaiTheThaoItem {
 export const loaiTheThaoService = {
   layDanhSachLoaiTheThao: async (): Promise<LoaiTheThaoItem[]> => {
     try {
-      const response = await http.get('/superadmin/loaithethao');
+      const response = await http.get('/admin/loaithethao');
 
       // Tùy thuộc vào cách Backend trả về (có bọc trong data hay không)
       return response.data.data ? response.data.data : response.data;

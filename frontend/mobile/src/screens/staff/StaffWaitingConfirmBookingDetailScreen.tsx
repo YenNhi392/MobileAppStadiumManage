@@ -12,7 +12,7 @@ import Icon from 'react-native-vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { useBooking } from '../../context/BookingContext'
-import { adminDoanhThuService } from '../../services/admin/doanhthu.service'
+import { managerDoanhThuService } from '../../services/manager/doanhthu.service'
 
 const STATUS_MAP: Record<string, { bg: string; textColor: string; label: string }> = {
   'Đã xác nhận': { bg: '#D1FAE5', textColor: '#065F46', label: 'Đã xác nhận' },
@@ -59,7 +59,7 @@ export function StaffWaitingConfirmBookingDetailScreen() {
       if (!bookingId) return
       setLoading(true)
       try {
-        const data = await adminDoanhThuService.getHoaDonDetail(bookingId)
+        const data = await managerDoanhThuService.getHoaDonDetail(bookingId)
         setDbBooking(data)
       } catch (error) {
         console.error('Lỗi tải chi tiết hóa đơn phía nhân viên:', error)

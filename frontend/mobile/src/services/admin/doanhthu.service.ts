@@ -1,5 +1,4 @@
 import { http } from '../http'
-import { getAuthSession } from '../auth-session'
 
 export interface DoanhThuTongQuan {
   doanhThu: number
@@ -7,6 +6,7 @@ export interface DoanhThuTongQuan {
   loiNhuan: number
   soHoaDon: number
   bieuDoTheoNgay: { ngay: string; tong: number }[]
+  bieuDoTheoThang?: { thang: number; tong: number }[]
 }
 
 export interface HoaDonItem {
@@ -18,19 +18,16 @@ export interface HoaDonItem {
   coso?: { tencs?: string; diachi?: string } | null
 }
 
-function getMacs() {
-  return getAuthSession().macs ?? ''
-}
-
-export const adminDoanhThuService = {
+export const doanhThuService = {
   async getTongQuan(params: {
+    macs?: string
     month?: number
     year?: number
   }): Promise<DoanhThuTongQuan> {
     try {
       const res = await http.get<{ data: DoanhThuTongQuan }>(
         '/admin/doanhthu',
-        { params: { ...params, macs: getMacs() } },
+        { params },
       )
       return (
         res.data.data ?? {
@@ -47,6 +44,7 @@ export const adminDoanhThuService = {
   },
 
   async getHoaDon(params: {
+    macs?: string
     month?: number
     year?: number
     search?: string
@@ -54,7 +52,7 @@ export const adminDoanhThuService = {
     try {
       const res = await http.get<{ data: HoaDonItem[] }>(
         '/admin/doanhthu/hoadon',
-        { params: { ...params, macs: getMacs() } },
+        { params },
       )
       return res.data.data ?? []
     } catch {

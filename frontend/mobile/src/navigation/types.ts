@@ -2,8 +2,8 @@ export type RootStackParamList = {
   Login: undefined
   Register: undefined
   ForgotPassword: undefined
-  MainApp: undefined
-  AdminProfile: undefined
+  AdminRoot: undefined
+  ManagerRoot: undefined
   StaffProfile: undefined
   CustomerHome: undefined
   AdminHome: undefined

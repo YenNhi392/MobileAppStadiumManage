@@ -1,12 +1,7 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../../common/asynchandler.js';
 import { HttpError } from '../../common/httperror.js';
-import * as doanhthuModel from '../../modules/superadmin/doanhthu.model.js';
-
-/**
- * Admin doanh thu controller – Tái sử dụng model superadmin.
- * Admin sẽ truyền macs của mình qua query params.
- */
+import * as doanhthuModel from '../../modules/admin/doanhthu.model.js';
 
 const num = (v: any): number | undefined => {
   if (v === undefined || v === null || v === '') return undefined;

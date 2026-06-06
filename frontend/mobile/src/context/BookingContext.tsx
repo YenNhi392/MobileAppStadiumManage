@@ -44,6 +44,9 @@ export type BookingData = {
   courtTotal: number
   equipmentTotal: number
   grandTotal: number
+  discountAmount: number
+  discountRate: number
+  discountRankName: string
 }
 
 type BookingContextType = {
@@ -75,6 +78,9 @@ const defaultBooking: BookingData = {
   courtTotal: 0,
   equipmentTotal: 0,
   grandTotal: 0,
+  discountAmount: 0,
+  discountRate: 0,
+  discountRankName: '',
 }
 
 const BookingContext = createContext<BookingContextType>({
@@ -100,34 +106,43 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     return { courtTotal, equipmentTotal, grandTotal: courtTotal + equipmentTotal }
   }
 
+  const clearPaymentDraft = (draft: BookingData) => ({
+    ...draft,
+    orderId: '',
+    payment: null,
+    discountAmount: 0,
+    discountRate: 0,
+    discountRankName: '',
+  })
+
   const setField = (macs: string, name: string, address: string) => {
-    setBooking(prev => ({ ...prev, macs, fieldName: name, fieldAddress: address }))
+    setBooking(prev => clearPaymentDraft({ ...prev, macs, fieldName: name, fieldAddress: address }))
   }
 
   const setDate = (date: string) => {
-    setBooking(prev => ({ ...prev, date }))
+    setBooking(prev => clearPaymentDraft({ ...prev, date }))
   }
 
   const setSlots = (slots: BookingSlot[]) => {
     setBooking(prev => {
       const totals = recalculate(slots, prev.equipment)
-      return { ...prev, slots, ...totals }
+      return clearPaymentDraft({ ...prev, slots, ...totals })
     })
   }
 
   const setEquipment = (items: EquipmentItem[]) => {
     setBooking(prev => {
       const totals = recalculate(prev.slots, items)
-      return { ...prev, equipment: items, ...totals }
+      return clearPaymentDraft({ ...prev, equipment: items, ...totals })
     })
   }
 
   const setCustomer = (name: string, phone: string) => {
-    setBooking(prev => ({ ...prev, customerName: name, customerPhone: phone }))
+    setBooking(prev => clearPaymentDraft({ ...prev, customerName: name, customerPhone: phone }))
   }
 
   const setNote = (note: string) => {
-    setBooking(prev => ({ ...prev, note }))
+    setBooking(prev => clearPaymentDraft({ ...prev, note }))
   }
 
   const setOrderId = (id: string) => {

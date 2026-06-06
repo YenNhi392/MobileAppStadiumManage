@@ -1,2 +1,2 @@
-// Staff dùng lại màn Chi tiết sân con của admin
-export { default } from '../admin/CourtDetail';
+// Nhân viên dùng lại màn Chi tiết sân con của quản lý
+export { default } from '../manager/CourtDetail';

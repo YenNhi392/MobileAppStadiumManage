@@ -15,7 +15,7 @@ import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import {
   adminBaoCaoService,
-  superadminBaoCaoService,
+  managerBaoCaoService,
   BaoCaoPreview,
 } from '../../services/baocao.service';
 import { getAuthSession } from '../../services/auth-session';
@@ -30,14 +30,14 @@ const fmtDate = (d: string) => {
 
 /**
  * Màn hình Xem trước Báo cáo Doanh thu
- * route.params: { macs, thang, nam, apiType: 'admin' | 'superadmin' }
+ * route.params: { macs, thang, nam, apiType: 'admin' | 'manager' }
  */
 const ReportPreviewScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { macs, thang, nam, apiType } = route.params;
 
-  const service = apiType === 'superadmin' ? superadminBaoCaoService : adminBaoCaoService;
+  const service = apiType === 'admin' ? adminBaoCaoService : managerBaoCaoService;
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
