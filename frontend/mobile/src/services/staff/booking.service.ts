@@ -62,7 +62,13 @@ export const staffBookingService = {
     maphieuthue: string
     paymentRef?: string
     bookingId?: string | null
+    tongtienthuesan?: number
+    tongtienthuedc?: number
     tongtienphieuthue: number
+    tonggiamgia?: number
+    tilegiamgia?: number
+    mahtv?: string | null
+    tenhangkhachhang?: string | null
     trangthai: string
     payment: StaffBookingPayment | null
   }> {

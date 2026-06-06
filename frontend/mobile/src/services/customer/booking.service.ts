@@ -50,6 +50,7 @@ export interface BookingHistoryItem {
     masan: string
     giobd: string
     giokt: string
+    giamgia?: number | null
     thanhtien: number
     san: { tensan: string } | null
   }[]
@@ -75,6 +76,7 @@ export interface BookingDetail {
     masan: string
     giobd: string
     giokt: string
+    giamgia?: number | null
     thanhtien: number
     san: {
       tensan: string
@@ -104,7 +106,13 @@ export const bookingService = {
     maphieuthue: string
     paymentRef?: string
     bookingId?: string | null
+    tongtienthuesan?: number
+    tongtienthuedc?: number
     tongtienphieuthue: number
+    tonggiamgia?: number
+    tilegiamgia?: number
+    mahtv?: string | null
+    tenhangkhachhang?: string | null
     trangthai: string
     payment: BookingPayment | null
   }> => {

@@ -44,6 +44,9 @@ export type BookingData = {
   courtTotal: number
   equipmentTotal: number
   grandTotal: number
+  discountAmount: number
+  discountRate: number
+  discountRankName: string
 }
 
 type BookingContextType = {
@@ -75,6 +78,9 @@ const defaultBooking: BookingData = {
   courtTotal: 0,
   equipmentTotal: 0,
   grandTotal: 0,
+  discountAmount: 0,
+  discountRate: 0,
+  discountRankName: '',
 }
 
 const BookingContext = createContext<BookingContextType>({
@@ -104,6 +110,9 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     ...draft,
     orderId: '',
     payment: null,
+    discountAmount: 0,
+    discountRate: 0,
+    discountRankName: '',
   })
 
   const setField = (macs: string, name: string, address: string) => {

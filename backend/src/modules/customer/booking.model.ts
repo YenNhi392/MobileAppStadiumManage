@@ -1,4 +1,5 @@
 import { supabaseAdminClient as supabase } from '../../config/supabase.js';
+import { getCustomerRankDiscount } from './customer-rank.service.js';
 
 export async function generateMaPhieuThue(): Promise<string> {
   const { data, error } = await supabase.from('phieuthue').select('maphieuthue');
@@ -123,17 +124,46 @@ export interface CreatePhieuThueInput {
   }[];
 }
 
-function computeTotals(input: CreatePhieuThueInput) {
-  const tongtienthuesan = input.slots.reduce((sum, slot) => sum + Number(slot.thanhtien ?? 0), 0);
+function getSlotBaseAmount(slot: CreatePhieuThueInput['slots'][number]) {
+  const amount = Math.round(Number(slot.thanhtien ?? 0));
+  if (!Number.isFinite(amount)) return 0;
+  return Math.max(0, amount);
+}
+
+async function computeTotals(input: CreatePhieuThueInput) {
+  const rankDiscount = await getCustomerRankDiscount(input.makh);
+  const discountRate = rankDiscount.tilegiamgia;
+  const pricedSlots = input.slots.map((slot) => {
+    const originalAmount = getSlotBaseAmount(slot);
+    const discountAmount = Math.min(
+      originalAmount,
+      Math.round((originalAmount * discountRate) / 100),
+    );
+
+    return {
+      ...slot,
+      originalAmount,
+      discountAmount,
+      finalAmount: originalAmount - discountAmount,
+    };
+  });
+
+  const tongtienthuesan = pricedSlots.reduce((sum, slot) => sum + slot.finalAmount, 0);
   const tongtienthuedc = input.equipment.reduce(
     (sum, item) => sum + Number(item.thanhtien ?? 0),
     0,
   );
+  const tonggiamgia = pricedSlots.reduce((sum, slot) => sum + slot.discountAmount, 0);
 
   return {
+    pricedSlots,
     tongtienthuesan,
     tongtienthuedc,
     tongtienphieuthue: tongtienthuesan + tongtienthuedc,
+    tonggiamgia,
+    tilegiamgia: discountRate,
+    mahtv: rankDiscount.mahtv,
+    tenhangkhachhang: rankDiscount.tenhtv,
   };
 }
 
@@ -325,7 +355,16 @@ export async function createPhieuThue(input: CreatePhieuThueInput) {
   await assertBookingAvailability(input);
 
   const maphieuthue = await generateMaPhieuThue();
-  const { tongtienthuesan, tongtienthuedc, tongtienphieuthue } = computeTotals(input);
+  const {
+    pricedSlots,
+    tongtienthuesan,
+    tongtienthuedc,
+    tongtienphieuthue,
+    tonggiamgia,
+    tilegiamgia,
+    mahtv,
+    tenhangkhachhang,
+  } = await computeTotals(input);
 
   const { error: phieuErr } = await supabase.from('phieuthue').insert({
     maphieuthue,
@@ -344,14 +383,14 @@ export async function createPhieuThue(input: CreatePhieuThueInput) {
   if (phieuErr) throw new Error(`Khong the tao phieu thue: ${phieuErr.message}`);
 
   const { error: ctSanErr } = await supabase.from('ct_thuesan').insert(
-    input.slots.map((slot) => ({
+    pricedSlots.map((slot) => ({
       maphieuthue,
       masan: slot.masan,
       giobd: slot.giobd,
       giokt: slot.giokt,
       phuthu: 0,
-      giamgia: 0,
-      thanhtien: Number(slot.thanhtien),
+      giamgia: slot.discountAmount,
+      thanhtien: slot.finalAmount,
     })),
   );
 
@@ -385,7 +424,13 @@ export async function createPhieuThue(input: CreatePhieuThueInput) {
 
   return {
     maphieuthue,
+    tongtienthuesan,
+    tongtienthuedc,
     tongtienphieuthue,
+    tonggiamgia,
+    tilegiamgia,
+    mahtv,
+    tenhangkhachhang,
     trangthai: input.trangthai ?? 'Chưa thanh toán',
   };
 }
@@ -436,7 +481,7 @@ export async function getHistoryByUserId(userId: string) {
       trangthai,
       macs,
       coso (tencs, diachi),
-      ct_thuesan (masan, giobd, giokt, thanhtien, san (tensan)),
+      ct_thuesan (masan, giobd, giokt, giamgia, thanhtien, san (tensan)),
       payments (order_code, payment_link_id, status, expires_at)
     `,
     )
@@ -464,7 +509,7 @@ export async function getDetailByMaPhieu(maphieuthue: string, userId: string) {
       macs,
       khachhang (hovaten, sdt),
       coso (tencs, diachi, hotline),
-      ct_thuesan (masan, giobd, giokt, thanhtien, san (tensan, dongiathuesan, loaithethao (tenloaithethao))),
+      ct_thuesan (masan, giobd, giokt, giamgia, thanhtien, san (tensan, dongiathuesan, loaithethao (tenloaithethao))),
       ct_thuedungcu (madc, soluong, dongiachothue, dungcu (loaidungcu (tenloaidc))),
       payments (order_code, payment_link_id, status, expires_at, paid_at, canceled_at)
     `,

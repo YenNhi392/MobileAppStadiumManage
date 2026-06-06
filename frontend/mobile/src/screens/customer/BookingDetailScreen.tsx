@@ -94,6 +94,11 @@ export function BookingDetailScreen() {
 
   const statusInfo = booking ? (STATUS_MAP[booking.trangthai] || { bg: '#F4F4F5', textColor: '#414752', label: booking.trangthai }) : null
   const ct = booking?.ct_thuesan?.[0]
+  const discountAmount = booking?.ct_thuesan?.reduce(
+    (sum, slot) => sum + Number(slot.giamgia ?? 0),
+    0,
+  ) ?? 0
+  const courtAmountBeforeDiscount = Number(booking?.tongtienthuesan ?? 0) + discountAmount
   
   // Logic hiển thị nút hủy (không cho hủy nếu đã qua ngày)
   const canCancel = booking && booking.trangthai !== 'Đã hủy' && booking.trangthai !== 'Hoàn thành'
@@ -235,8 +240,14 @@ export function BookingDetailScreen() {
             <View style={styles.pricingSection}>
               <View style={styles.pricingRow}>
                 <Text style={styles.pricingLabel}>Tiền thuê sân</Text>
-                <Text style={styles.pricingValue}>{formatPrice(booking.tongtienthuesan)}</Text>
+                <Text style={styles.pricingValue}>{formatPrice(courtAmountBeforeDiscount)}</Text>
               </View>
+              {discountAmount > 0 && (
+                <View style={styles.pricingRow}>
+                  <Text style={styles.pricingLabel}>Chiết khấu hạng</Text>
+                  <Text style={styles.discountValue}>-{formatPrice(discountAmount)}</Text>
+                </View>
+              )}
               {booking.tongtienthuedc > 0 && (
                 <View style={styles.pricingRow}>
                   <Text style={styles.pricingLabel}>Tiền thuê dụng cụ</Text>
@@ -330,6 +341,7 @@ const styles = StyleSheet.create({
   pricingRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
   pricingLabel: { fontSize: 14, fontFamily: 'Lexend', color: '#414752' },
   pricingValue: { fontSize: 14, fontFamily: 'Lexend', color: '#191C21' },
+  discountValue: { fontSize: 14, fontFamily: 'Lexend', fontWeight: '700', color: '#117500' },
   totalRow: { marginTop: 12, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#F0F2F5', marginBottom: 0 },
   totalLabel: { fontSize: 16, fontFamily: 'Lexend', fontWeight: '700', color: '#191C21' },
   totalValue: { fontSize: 18, fontFamily: 'Lexend', fontWeight: '700', color: '#005FAF' },

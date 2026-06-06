@@ -7,6 +7,7 @@ import {
   getPaymentHoldMinutes,
 } from './payos.service.js';
 import * as hoatdongModel from '../admin/hoatdong.model.js';
+import { addCustomerSpendingAndRefreshRank } from '../customer/customer-rank.service.js';
 
 type PaymentStatus =
   | 'PENDING'
@@ -167,7 +168,7 @@ async function updatePaymentRow(id: string, patch: Record<string, unknown>) {
 }
 
 async function markBookingPaid(maphieuthue: string) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('phieuthue')
     .update({
       trangthai: 'Đã xác nhận',
@@ -175,9 +176,17 @@ async function markBookingPaid(maphieuthue: string) {
       ngaythanhtoan: toIsoDateOnly(),
     })
     .eq('maphieuthue', maphieuthue)
-    .eq('trangthai', 'Chưa thanh toán');
+    .eq('trangthai', 'Chưa thanh toán')
+    .select('makh, tongtienphieuthue')
+    .maybeSingle();
 
   if (error) throw error;
+  if (data) {
+    await addCustomerSpendingAndRefreshRank(
+      (data as any).makh ?? null,
+      Number((data as any).tongtienphieuthue ?? 0),
+    );
+  }
 }
 
 async function markBookingCancelledIfUnpaid(maphieuthue: string) {

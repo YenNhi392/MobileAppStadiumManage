@@ -205,6 +205,11 @@ const AdminInvoiceDetail: React.FC = () => {
     (sum, cs) => sum + Number(cs?.thanhtien ?? 0),
     0,
   );
+  const tienGiamGia = ctSanList.reduce(
+    (sum, cs) => sum + Number(cs?.giamgia ?? 0),
+    0,
+  );
+  const tienSanTruocGiam = tienSan + tienGiamGia;
   // Bug #12: tổng tiền dụng cụ = cộng đơn giá cho thuê của từng dụng cụ
   const tienDC = ctDungCu.reduce(
     (sum, dc) => sum + Number(dc?.dongiachothue ?? 0),
@@ -325,8 +330,14 @@ const AdminInvoiceDetail: React.FC = () => {
         <View style={styles.totalCard}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabelText}>Phí thuê sân</Text>
-            <Text style={styles.totalValueText}>{fmtVND(tienSan)}</Text>
+            <Text style={styles.totalValueText}>{fmtVND(tienSanTruocGiam)}</Text>
           </View>
+          {tienGiamGia > 0 && (
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabelText}>Chiết khấu hạng</Text>
+              <Text style={styles.discountValueText}>-{fmtVND(tienGiamGia)}</Text>
+            </View>
+          )}
           {hasEquipment && (
             <View style={styles.totalRow}>
               <Text style={styles.totalLabelText}>Phí thuê dụng cụ</Text>
@@ -431,6 +442,7 @@ const styles = StyleSheet.create({
   totalRow: { flexDirection: 'row', justifyContent: 'space-between' },
   totalLabelText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#5A5C5C' },
   totalValueText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#5A5C5C' },
+  discountValueText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#117500' },
   divider: { height: 1, backgroundColor: '#E7E8E8', marginVertical: 4 },
   grandTotalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   grandTotalLabel: { fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#2D2F2F' },

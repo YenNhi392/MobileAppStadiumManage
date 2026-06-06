@@ -210,6 +210,11 @@ const InvoiceDetail: React.FC = () => {
   const tongtienthuedc = Number(detail?.tongtienthuedc ?? 0);
   const tongtienthechandc = Number(detail?.tongtienthechandc ?? 0);
   const tongtienphieuthue = Number(detail?.tongtienphieuthue ?? 0);
+  const discountAmount = (detail?.ct_thuesan ?? []).reduce(
+    (sum: number, slot: any) => sum + Number(slot?.giamgia ?? 0),
+    0,
+  );
+  const courtAmountBeforeDiscount = tongtienthuesan + discountAmount;
 
   if (loading) {
     return (
@@ -330,8 +335,14 @@ const InvoiceDetail: React.FC = () => {
         <View style={styles.totalCard}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabelText}>Phí thuê sân</Text>
-            <Text style={styles.totalValueText}>{formatVND(tongtienthuesan)}</Text>
+            <Text style={styles.totalValueText}>{formatVND(courtAmountBeforeDiscount)}</Text>
           </View>
+          {discountAmount > 0 && (
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabelText}>Chiết khấu hạng</Text>
+              <Text style={styles.discountValueText}>-{formatVND(discountAmount)}</Text>
+            </View>
+          )}
           {tongtienthuedc > 0 && (
             <View style={styles.totalRow}>
               <Text style={styles.totalLabelText}>Phí thuê dụng cụ</Text>
@@ -428,6 +439,7 @@ const styles = StyleSheet.create({
   totalRow: { flexDirection: 'row', justifyContent: 'space-between' },
   totalLabelText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#5A5C5C' },
   totalValueText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '500', color: '#5A5C5C' },
+  discountValueText: { fontSize: 16, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#117500' },
   divider: { height: 1, backgroundColor: '#E7E8E8', marginVertical: 4 },
   grandTotalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   grandTotalLabel: { fontSize: 20, fontFamily: 'Plus Jakarta Sans', fontWeight: '700', color: '#2D2F2F' },

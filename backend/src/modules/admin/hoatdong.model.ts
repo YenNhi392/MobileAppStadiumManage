@@ -14,7 +14,7 @@ export async function getHoatDongTrongNgay(macs: string | undefined, date: strin
       ngaylap,
       trangthai,
       macs,
-      ct_thuesan ( masan, giobd, giokt, san (tensan, hinhanh) ),
+      ct_thuesan ( masan, giobd, giokt, giamgia, san (tensan, hinhanh) ),
       ct_thuedungcu ( madc )
     `,
     )
@@ -62,7 +62,7 @@ export async function getChiTietPhieuThue(maphieuthue: string) {
       anhcccdmattruoc,
       anhcccdmatsau,
       coso (tencs, diachi, hotline),
-      ct_thuesan (masan, giobd, giokt, thanhtien, san (tensan, loaithethao (tenloaithethao))),
+      ct_thuesan (masan, giobd, giokt, giamgia, thanhtien, san (tensan, loaithethao (tenloaithethao))),
       ct_thuedungcu (madc, dongiachothue, soluong, dungcu (madc, loaidungcu (tenloaidc, phanbiet)))
     `,
     )
@@ -321,7 +321,7 @@ export async function getPhieuTraById(maphieutradc: string) {
         maphieuthue, makh, ngaylap, macs, tongtienphieuthue, tongtienthuedc, trangthai,
         anhcccdmattruoc, anhcccdmatsau,
         coso (tencs, diachi),
-        ct_thuesan (masan, giobd, giokt, san (tensan, loaithethao (tenloaithethao)))
+        ct_thuesan (masan, giobd, giokt, giamgia, san (tensan, loaithethao (tenloaithethao)))
       `,
       )
       .eq('maphieuthue', (header as any).maphieuthue)

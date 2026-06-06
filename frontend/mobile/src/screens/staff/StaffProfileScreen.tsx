@@ -12,11 +12,21 @@ import {
   Platform,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
+import { getAuthSession, clearAuthSession } from '../../services/auth-session';
 
 const { width } = Dimensions.get('window');
 
 const StaffProfileScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const session = getAuthSession();
+
+  const handleLogout = () => {
+    clearAuthSession();
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'Login' }],
+    });
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -30,15 +40,18 @@ const StaffProfileScreen: React.FC = () => {
         {/* Profile Card */}
         <View style={styles.profileCard}>
           <Image
-            source={{ uri: 'https://placehold.co/100x100' }}
+            source={{ uri: session.hinhanh || 'https://placehold.co/100x100' }}
             style={styles.avatar}
           />
-          <Text style={styles.StaffName}>Nhân viên</Text>
+          <Text style={styles.StaffName}>{session.hovaten || session.userId || 'Nhân viên'}</Text>
           <View style={styles.badgeContainer}>
             <Text style={styles.badgeText}>Nhân viên  •  </Text>
             <Text style={styles.activeText}>ACTIVE</Text>
             <View style={styles.activeDot} />
           </View>
+          {session.macs ? (
+            <Text style={styles.macsText}>Cơ sở: {session.macs}</Text>
+          ) : null}
         </View>
 
         {/* System Menu */}
@@ -67,10 +80,7 @@ const StaffProfileScreen: React.FC = () => {
         {/* Logout Button */}
         <TouchableOpacity 
           style={styles.logoutButton}
-          onPress={() => navigation.reset({
-            index: 0,
-            routes: [{ name: 'Login' }],
-          })}
+          onPress={handleLogout}
         >
           <Icon name="log-out" size={20} color="white" />
           <Text style={styles.logoutText}>ĐĂNG XUẤT</Text>
@@ -156,6 +166,13 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: '#106E00',
+  },
+  macsText: {
+    marginTop: 8,
+    fontSize: 12,
+    fontFamily: 'Plus Jakarta Sans',
+    fontWeight: '500',
+    color: '#717783',
   },
   sectionTitle: {
     fontSize: 18,
