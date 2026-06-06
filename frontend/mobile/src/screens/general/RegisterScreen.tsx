@@ -17,7 +17,6 @@ import {
 import Icon from 'react-native-vector-icons/Feather';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { RootStackParamList } from '../../navigation/types';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { http } from '../../services/http';
 
 const { width, height } = Dimensions.get('window');
@@ -191,7 +190,7 @@ const RegisterScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
       <BlurredOrb color="#FEC7EA" size={orbSize} opacity={0.3} style={{ top: -100, left: -100 }} />
       <BlurredOrb color="#FB5151" size={orbSize * 0.7} opacity={0.2} style={{ bottom: 100, left: -150 }} />
@@ -392,7 +391,7 @@ const RegisterScreen: React.FC = () => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 };
 
