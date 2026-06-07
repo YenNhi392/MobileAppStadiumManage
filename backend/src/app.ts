@@ -28,6 +28,7 @@ import dungcuCustomerRoute from "./routes/customer/dungcu.route.js";
 import profileCustomerRoute from "./routes/customer/profile.route.js";
 import loaithethaoRoute from "./routes/admin/loaithethao.route.js";
 import paymentRoute from "./routes/general/payment.route.js";
+import thamsoRouter from "./routes/admin/thamso.route.js";
 
 /** Application factory for HTTP server */
 export function createApp() {
@@ -65,6 +66,7 @@ export function createApp() {
   app.use("/customer/coso", cosoRoute);
   app.use("/admin/hangkhachhang", hangkhachhangRoute);
   app.use("/admin/khachhang", khachhangRoute);
+  app.use("/admin/thamso", thamsoRouter);
 
   app.use("/customer/booking", bookingCustomerRoute);
   app.use("/staff/booking", staffBookingRoute);

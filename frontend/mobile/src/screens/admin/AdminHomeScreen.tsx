@@ -130,7 +130,15 @@ const AdminHomeScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity 
-            style={styles.logoutBtn}
+            style={[styles.editProfileBtn, { backgroundColor: '#4b5563', marginTop: 12 }]} 
+            activeOpacity={0.8}
+            onPress={() => {navigation.navigate('AdminSystemParams')}}
+          >
+            <Text style={styles.btnTextWhite}>Cài đặt tham số hệ thống</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.logoutBtn, { marginTop: 12 }]}
             activeOpacity={0.8}
             onPress={handleLogout}
           >
