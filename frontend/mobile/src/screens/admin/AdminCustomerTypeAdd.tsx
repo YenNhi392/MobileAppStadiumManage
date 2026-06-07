@@ -22,6 +22,7 @@ const AdminCustomerTypeAdd = () => {
     const navigation = useNavigation();
     const [typeName, setTypeName] = useState('');
     const [discountRate, setDiscountRate] = useState('');
+    const [spendingCondition, setSpendingCondition] = useState('');
     const [saving, setSaving] = useState(false);
 
     const handleSave = async () => {
@@ -31,12 +32,19 @@ const AdminCustomerTypeAdd = () => {
         }
 
         const rate = parseFloat(discountRate.replace('%', '').trim());
+        if (!isNaN(rate) && rate > 40) {
+            Alert.alert('Lỗi', 'Tỉ lệ giảm giá không được vượt quá 40%.');
+            return;
+        }
+
+        const spending = parseFloat(spendingCondition.replace(/\D/g, '').trim());
 
         try {
             setSaving(true);
             const success = await hangKhachHangService.create({
                 tenhtv: typeName.trim(),
                 tilegiamgia: isNaN(rate) ? 0 : rate,
+                dk_chitieu: isNaN(spending) ? 0 : spending,
             });
 
             if (success) {
@@ -83,14 +91,39 @@ const AdminCustomerTypeAdd = () => {
 
                         {/* Tỉ lệ giảm giá */}
                         <View style={styles.inputGroup}>
-                            <Text style={styles.label}>TỈ LỆ GIẢM GIÁ</Text>
+                            <Text style={styles.label}>TỈ LỆ GIẢM GIÁ (%)</Text>
                             <View style={styles.inputWrapper}>
                                 <TextInput
                                     style={styles.input}
-                                    placeholder="Ví dụ: 5% hoặc 10"
+                                    placeholder="Ví dụ: 5 hoặc 10"
                                     placeholderTextColor="#717783"
                                     value={discountRate}
                                     onChangeText={setDiscountRate}
+                                    keyboardType="numeric"
+                                />
+                            </View>
+                            <Text style={styles.noteText}>* Tỉ lệ giảm giá cao nhất là 40%</Text>
+                        </View>
+
+                        {/* Điều kiện chi tiêu */}
+                        <View style={styles.inputGroup}>
+                            <Text style={styles.label}>ĐIỀU KIỆN CHI TIÊU (VNĐ)</Text>
+                            <View style={styles.inputWrapper}>
+                                <TextInput
+                                    style={styles.input}
+                                    placeholder="Ví dụ: 1000000"
+                                    placeholderTextColor="#717783"
+                                    value={spendingCondition}
+                                    onChangeText={(text) => {
+                                        // Chỉ cho phép nhập số và định dạng có dấu phẩy
+                                        const numericValue = text.replace(/\D/g, '');
+                                        if (numericValue) {
+                                            setSpendingCondition(parseInt(numericValue).toLocaleString('vi-VN'));
+                                        } else {
+                                            setSpendingCondition('');
+                                        }
+                                    }}
+                                    keyboardType="numeric"
                                 />
                             </View>
                         </View>
@@ -215,6 +248,13 @@ const styles = StyleSheet.create({
         fontFamily: 'Lexend',
         fontWeight: '400',
         color: '#1A1C1E',
+    },
+    noteText: {
+        color: '#DC2626',
+        fontSize: 12,
+        fontFamily: 'Lexend',
+        marginTop: 4,
+        marginLeft: 4,
     },
     buttonContainer: {
         gap: 16,
