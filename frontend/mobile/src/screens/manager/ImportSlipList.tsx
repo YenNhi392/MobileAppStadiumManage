@@ -34,21 +34,6 @@ const ImportSlipList: React.FC = () => {
     }, [fetchData]),
   );
 
-  const handleDelete = (item: PhieuNhapHeader) => {
-    Alert.alert('Xác nhận xóa', `Xóa phiếu nhập ${item.maphieunhap}?`, [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: async () => {
-          const { ok, error } = await managerPhieuNhapService.remove(item.maphieunhap);
-          if (ok) fetchData();
-          else Alert.alert('Lỗi', error ?? 'Không thể xóa.');
-        },
-      },
-    ]);
-  };
-
   const renderItem = ({ item }: { item: PhieuNhapHeader }) => (
     <TouchableOpacity
       style={styles.card}
@@ -57,9 +42,6 @@ const ImportSlipList: React.FC = () => {
     >
       <View style={styles.cardHeader}>
         <Text style={styles.code}>{item.maphieunhap}</Text>
-        <TouchableOpacity onPress={() => handleDelete(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Icon name="trash-2" size={18} color="#E75A5A" />
-        </TouchableOpacity>
       </View>
       <Text style={styles.cosoText}>{item.coso?.tencs ?? item.macs ?? '—'}</Text>
       <View style={styles.row}>
