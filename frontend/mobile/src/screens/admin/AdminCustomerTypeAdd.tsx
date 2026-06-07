@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -15,7 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
 import { hangKhachHangService } from '../../services/admin/hangkhachhang.service';
-import { AdminHeader } from '../../components/AdminHeader'
+import { AdminHeader } from '../../components/AdminHeader';
+import { http } from '../../services/http';
 
 const AdminCustomerTypeAdd = () => {
     const insets = useSafeAreaInsets();
@@ -24,6 +25,20 @@ const AdminCustomerTypeAdd = () => {
     const [discountRate, setDiscountRate] = useState('');
     const [spendingCondition, setSpendingCondition] = useState('');
     const [saving, setSaving] = useState(false);
+    const [maxAllowedDiscount, setMaxAllowedDiscount] = useState(40);
+
+    useEffect(() => {
+        (async () => {
+            try {
+                const res = await http.get('/admin/thamso');
+                if (res.data && res.data.maxDiscount) {
+                    setMaxAllowedDiscount(res.data.maxDiscount);
+                }
+            } catch (error) {
+                // Ignore error, fallback to 40
+            }
+        })();
+    }, []);
 
     const handleSave = async () => {
         if (!typeName.trim()) {
@@ -32,8 +47,8 @@ const AdminCustomerTypeAdd = () => {
         }
 
         const rate = parseFloat(discountRate.replace('%', '').trim());
-        if (!isNaN(rate) && rate > 40) {
-            Alert.alert('Lỗi', 'Tỉ lệ giảm giá không được vượt quá 40%.');
+        if (!isNaN(rate) && rate > maxAllowedDiscount) {
+            Alert.alert('Lỗi', `Tỉ lệ giảm giá không được vượt quá ${maxAllowedDiscount}%.`);
             return;
         }
 
@@ -102,7 +117,7 @@ const AdminCustomerTypeAdd = () => {
                                     keyboardType="numeric"
                                 />
                             </View>
-                            <Text style={styles.noteText}>* Tỉ lệ giảm giá cao nhất là 40%</Text>
+                            <Text style={styles.noteText}>* Tỉ lệ giảm giá cao nhất là {maxAllowedDiscount}%</Text>
                         </View>
 
                         {/* Điều kiện chi tiêu */}

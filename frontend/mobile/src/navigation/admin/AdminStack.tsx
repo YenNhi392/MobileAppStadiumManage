@@ -41,6 +41,7 @@ import ImportSlipList from '../../screens/admin/ImportSlipList'
 import ImportSlipAdd from '../../screens/admin/ImportSlipAdd'
 import ImportSlipDetail from '../../screens/admin/ImportSlipDetail'
 import ReportPreviewScreen from '../../screens/common/ReportPreviewScreen'
+import AdminSystemParamsScreen from '../../screens/admin/AdminSystemParamsScreen'
 
 const Stack = createNativeStackNavigator<AdminStackParamList>()
 
@@ -89,6 +90,7 @@ export function AdminStack() {
       <Stack.Screen name="ImportSlipAdd" component={ImportSlipAdd} />
       <Stack.Screen name="ImportSlipDetail" component={ImportSlipDetail} />
       <Stack.Screen name="ReportPreview" component={ReportPreviewScreen} />
+      <Stack.Screen name="AdminSystemParams" component={AdminSystemParamsScreen} />
     </Stack.Navigator>
   )
 }
