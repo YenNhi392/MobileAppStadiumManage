@@ -33,6 +33,7 @@ import BranchEquipmentChange from '../../screens/admin/BranchEquipmentChange'
 import BranchEquipmentAdd from '../../screens/admin/BranchEquipmentAdd'
 import AdminSportType from '../../screens/admin/AdminSportType'
 import AdminSportTypeAdd from '../../screens/admin/AdminSportTypedAdd'
+import AdminCustomerTypeEdit from '../../screens/admin/AdminCustomerTypeEdit';
 import AdminSportEquip from '../../screens/admin/AdminSportEquip'
 import AdminSportEquipAdd from '../../screens/admin/AdminSportEquipAdd'
 import AdminCustomerType from '../../screens/admin/AdminCustomerType'
@@ -86,6 +87,7 @@ export function AdminStack() {
       <Stack.Screen name="ManagerSportEquipmentAdd" component={AdminSportEquipAdd} />
       <Stack.Screen name="AdminCustomerType" component={AdminCustomerType} />
       <Stack.Screen name="AdminCustomerTypeAdd" component={AdminCustomerTypeAdd} />
+      <Stack.Screen name="AdminCustomerTypeEdit" component={AdminCustomerTypeEdit}/>
       <Stack.Screen name="ImportSlips" component={ImportSlipList} />
       <Stack.Screen name="ImportSlipAdd" component={ImportSlipAdd} />
       <Stack.Screen name="ImportSlipDetail" component={ImportSlipDetail} />

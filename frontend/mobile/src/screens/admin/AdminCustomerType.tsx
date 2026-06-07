@@ -112,10 +112,22 @@ const AdminCustomerType = () => {
                     </View>
                 </View>
 
-                {/* Nút xóa */}
-                <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
-                    <Icon name="trash-2" size={20} color="#BA1A1A" />
-                </TouchableOpacity>
+                {/* Nhóm nút hành động (Sửa & Xóa) */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                    {/* Nút sửa */}
+                    <TouchableOpacity 
+                        style={styles.editButton} 
+                        // Truyền ID sang màn hình Edit để biết đang sửa hạng nào
+                        onPress={() => (navigation as any).navigate('AdminCustomerTypeEdit', { id: item.id })}
+                    >
+                        <Icon name="edit-3" size={20} color="#59A2FF" />
+                    </TouchableOpacity>
+
+                    {/* Nút xóa */}
+                    <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
+                        <Icon name="trash-2" size={20} color="#BA1A1A" />
+                    </TouchableOpacity>
+                </View>
             </View>
         </View>
     );
@@ -315,6 +327,11 @@ const styles = StyleSheet.create({
         fontFamily: 'Lexend',
         fontWeight: '400',
         color: '#717783',
+    },
+    editButton: {
+        padding: 8,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     deleteButton: {
         padding: 8,
