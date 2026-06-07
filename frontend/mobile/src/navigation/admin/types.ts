@@ -113,6 +113,73 @@ export type AdminStackParamList = {
   AdminSportType: undefined
   AdminSportTypeAdd: undefined
   ManagerSportEquipment: undefined
+  AdminAccountDetail: {
+    accountId: string
+  }
+  FacilityCreate:
+    | undefined
+    | {
+        mode?: 'create' | 'edit'
+        facilityId?: string
+        name?: string
+        address?: string
+        detailAddress?: string
+        wardName?: string
+        provinceName?: string
+        hotline?: string
+        imageUrl?: string
+        openTime?: string
+        closeTime?: string
+      }
+  FacilityDetail: {
+    facilityId: string
+  }
+  ManagerVenue: undefined
+  ManagerInvoiceList: undefined
+  AdminInvoiceDetail: undefined | {
+    invoiceId: string
+  }
+  AdminBranchManagement: undefined
+  BranchFilter: undefined
+  AddBranch: undefined
+  BranchDetail: undefined | {
+    branchId: string
+  }
+  BranchChange: undefined | {
+    branchId: string
+  }
+  BranchCourtList: undefined | {
+    branchId: string
+  }
+  BranchCourtDetail: undefined | {
+    branchId: string
+    courtId: string
+  }
+  BranchCourtChange: undefined | {
+    branchId: string
+    courtId: string
+  }
+  BranchCourtAdd: undefined | {
+    branchId: string
+  }
+  BranchManagerVenue: undefined
+  BranchManagerDailyActivity: undefined
+  BranchManagerSportEquipment: undefined
+  BranchXacNhanChoThueDungCu: undefined
+  BranchXacNhanTraDungCu: undefined
+  BranchThanhToanPhatSinh: undefined
+  BranchEquipmentDetail: undefined | {
+    equipmentId: string
+  } 
+  BranchEquipmentChange: undefined | {
+    equipmentId: string
+  }
+  BranchEquipmentAdd: undefined | {
+    branchId: string
+  }
+  AdminSportType: undefined
+  AdminSportTypeAdd: undefined
+  ManagerSportEquipment: undefined
   ManagerSportEquipmentAdd: undefined
   AdminCustomerType: undefined
   AdminCustomerTypeAdd: undefined
@@ -120,4 +187,5 @@ export type AdminStackParamList = {
   ImportSlipAdd: undefined
   ImportSlipDetail: { maphieunhap: string }
   ReportPreview: { macs: string; thang: number; nam: number; apiType: 'admin' | 'manager' }
+  AdminSystemParams: undefined
 }

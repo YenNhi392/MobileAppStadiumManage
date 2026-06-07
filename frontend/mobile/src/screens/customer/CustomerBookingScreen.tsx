@@ -134,12 +134,33 @@ export function CustomerBookingScreen() {
   };
 
   const getVisibleSlots = (court: any) => {
+    const isToday = selectedDate.toDateString() === new Date().toDateString();
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+
+    const processedSlots = (court.khunggio || []).map((kg: any) => {
+      const [slotHour, slotMinute] = kg.giobatdau.split(':').map(Number);
+      const isPassed = isToday && (slotHour < currentHour || (slotHour === currentHour && slotMinute <= currentMinute));
+      return {
+        ...kg,
+        isBooked: kg.isBooked,
+        isPassed: isPassed,
+      };
+    });
+
     if (statusFilter === 'all') {
-      return court.khunggio || [];
+      return processedSlots;
     }
-    return (court.khunggio || []).filter((kg: any) =>
-      statusFilter === 'available' ? !kg.isBooked : kg.isBooked,
-    );
+    return processedSlots.filter((kg: any) => {
+      if (statusFilter === 'available') {
+        return !kg.isBooked && !kg.isPassed;
+      }
+      if (statusFilter === 'booked') {
+        return kg.isBooked;
+      }
+      return true;
+    });
   };
 
   return (
@@ -302,6 +323,8 @@ export function CustomerBookingScreen() {
                       kg.giobatdau,
                     );
                     const isBooked = kg.isBooked;
+                    const isPassed = kg.isPassed;
+                    const isDisabled = isBooked || isPassed;
 
                     return (
                       <TouchableOpacity
@@ -310,17 +333,19 @@ export function CustomerBookingScreen() {
                           styles.slotItem,
                           isSelected && styles.slotItemActive,
                           isBooked && styles.slotItemBooked,
+                          isPassed && !isBooked && styles.slotItemPassed,
                         ]}
                         onPress={() =>
-                          !isBooked && handleSelectSlot(court.masan, kg.giobatdau)
+                          !isDisabled && handleSelectSlot(court.masan, kg.giobatdau)
                         }
-                        disabled={isBooked}
+                        disabled={isDisabled}
                       >
                         <Text
                           style={[
                             styles.slotTime,
                             isSelected && styles.slotTimeActive,
                             isBooked && styles.slotTimeBooked,
+                            isPassed && !isBooked && styles.slotTimePassed,
                           ]}
                         >
                           {timeDisplay}
@@ -330,6 +355,7 @@ export function CustomerBookingScreen() {
                             styles.slotPrice,
                             isSelected && styles.slotPriceActive,
                             isBooked && styles.slotPriceBooked,
+                            isPassed && !isBooked && styles.slotPricePassed,
                           ]}
                         >
                           {kg.giathue.toLocaleString('vi-VN')}đ
@@ -734,6 +760,16 @@ const styles = StyleSheet.create({
   },
   slotPriceBooked: {
     color: '#93000A',
+  },
+  slotItemPassed: {
+    backgroundColor: '#F0F0F0',
+    borderColor: '#E0E2EA',
+  },
+  slotTimePassed: {
+    color: '#A1A1AA',
+  },
+  slotPricePassed: {
+    color: '#A1A1AA',
   },
   noSlotsText: {
     width: '100%',

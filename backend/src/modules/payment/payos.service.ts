@@ -28,7 +28,21 @@ export function getPayOSClient() {
   return cachedClient;
 }
 
+import fs from 'node:fs';
+import path from 'node:path';
+
 export function getPaymentHoldMinutes() {
+  try {
+    const THAMSO_PATH = path.resolve(process.cwd(), 'src', 'config', 'thamso.json');
+    if (fs.existsSync(THAMSO_PATH)) {
+      const data = JSON.parse(fs.readFileSync(THAMSO_PATH, 'utf-8'));
+      if (data && typeof data.holdTime === 'number' && data.holdTime > 0) {
+        return data.holdTime;
+      }
+    }
+  } catch (error) {
+    // Ignore error and fallback
+  }
   return Number.isFinite(env.PAYMENT_HOLD_MINUTES) && env.PAYMENT_HOLD_MINUTES > 0
     ? env.PAYMENT_HOLD_MINUTES
     : 10;

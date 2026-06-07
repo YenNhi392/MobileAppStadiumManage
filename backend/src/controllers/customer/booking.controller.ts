@@ -2,7 +2,12 @@ import { Request, Response } from 'express';
 import * as bookingModel from '../../modules/customer/booking.model.js';
 import * as paymentModel from '../../modules/payment/payment.model.js';
 
-function validateSlots(slots: any[]) {
+function validateSlots(slots: any[], ngaylap: string) {
+  const vnTime = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
+  const currentHour = vnTime.getUTCHours();
+  const currentMinute = vnTime.getUTCMinutes();
+  const todayStr = vnTime.toISOString().slice(0, 10);
+
   for (const slot of slots) {
     if (!slot.masan || !slot.giobd || !slot.giokt || slot.thanhtien === undefined) {
       return 'Thong tin slot san khong hop le.';
@@ -11,6 +16,12 @@ function validateSlots(slots: any[]) {
     const [hKt, mKt] = String(slot.giokt).split(':').map(Number);
     if (hBd * 60 + mBd >= hKt * 60 + mKt) {
       return `Gio bat dau phai truoc gio ket thuc (San ${slot.masan}).`;
+    }
+
+    if (ngaylap === todayStr) {
+      if (hBd < currentHour || (hBd === currentHour && mBd <= currentMinute)) {
+        return `Khong the dat san vao khung gio da qua (San ${slot.masan}, ${slot.giobd}).`;
+      }
     }
   }
   return null;
@@ -27,12 +38,13 @@ export const createPhieuThue = async (req: Request, res: Response) => {
       });
     }
 
-    const today = new Date().toISOString().slice(0, 10);
+    const vnTime = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
+    const today = vnTime.toISOString().slice(0, 10);
     if (ngaylap < today) {
       return res.status(400).json({ message: 'Khong the dat san cho ngay da qua.' });
     }
 
-    const slotError = validateSlots(slots);
+    const slotError = validateSlots(slots, ngaylap);
     if (slotError) {
       return res.status(400).json({ message: slotError });
     }
